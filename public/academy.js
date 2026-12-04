@@ -271,7 +271,13 @@ const subjectTips={
 "English":["Read the whole passage, identify the central idea and support answers with evidence.","Check tense, punctuation and subject–verb agreement while editing."],
 "Social Science":["For history, separate causes, events, effects and evidence. Use timelines.","For geography, combine map direction, scale, symbols and location."],
 "Hindi":["गद्यांश में मुख्य विचार और सहायक तथ्य पहचानें। उत्तर अपने शब्दों में लिखें।","व्याकरण में पहले शब्द या वाक्य का प्रकार पहचानें, फिर नियम और उदाहरण से जाँचें।"],
-"Computer Science":["Before coding, write input, expected output and algorithm steps.","Debug by reproducing the issue and testing one change at a time."]
+"Computer Science":["Before coding, write input, expected output and algorithm steps.","Debug by reproducing the issue and testing one change at a time."],
+"Physics":["Start by identifying known quantities, unknown quantities and the correct SI units.","Draw a force or ray diagram before choosing equations."],
+"Chemistry":["Identify the particles, bonds and conditions involved in a reaction.","Balance equations by counting each element on both sides."],
+"Biology":["Connect structure to function and use labelled diagrams to explain processes.","For genetics, identify alleles, possible combinations and the resulting pattern."],
+"Economics":["Separate the concept, assumptions and real-world example before drawing a conclusion.","Use labelled axes and explain what shifts a curve and why."],
+"Political Science":["Identify the institution, its constitutional role and the checks on its power.","Support arguments with rights, duties and examples from democratic institutions."],
+"Accountancy":["Identify the accounts affected and apply debit-credit rules consistently.","Check that every journal entry balances before posting to the ledger."]
 };
 function smartHomePage(){
  const names=Object.keys(smartSubjects).filter(n=>Number(state.classNo)>=11?!['Science','Social Science'].includes(n):!['Physics','Chemistry','Biology','Economics','Political Science','Accountancy'].includes(n)),m=state.subjectMastery||{},rank=names.filter(n=>m[n]).sort((a,b)=>m[a].score-m[b].score),weak=rank.filter(n=>m[n].score<70);
