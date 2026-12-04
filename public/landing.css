@@ -48,3 +48,5 @@
 .ef-mastery-track{height:8px;margin:10px 0 7px;background:#eaf2f8;border-radius:20px;overflow:hidden}.ef-mastery-track span{display:block;height:100%;background:linear-gradient(90deg,#2584c7,#8bd1f3);border-radius:20px}
 .ef-mastery-row small{font-size:10px;color:#8aa0b2}.ef-focus-recommendation{padding:18px;margin:14px 0;border-radius:15px;border:1px solid #d7e8f4;background:linear-gradient(120deg,#eef7fd,#fff)}
 .ef-focus-recommendation h3{font-size:19px;color:#214765;margin:8px 0}.ef-focus-recommendation p{font-size:12px;line-height:1.7;color:#6d879c;margin:0}
+
+.ef-public-actions>a{display:inline-flex;align-items:center;justify-content:center;min-height:49px;border-radius:13px;padding:13px 19px;text-decoration:none;font-weight:750}
