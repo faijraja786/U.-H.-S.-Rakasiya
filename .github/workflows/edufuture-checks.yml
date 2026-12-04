@@ -20,4 +20,7 @@ jobs:
           node --check functions/server.js
           node --input-type=module --check < public/app.js
           node --check public/sw.js
+          node --check public/academy.js
           node -e "JSON.parse(require('fs').readFileSync('public/manifest.webmanifest','utf8'))"
+      - name: Check Academy curriculum and question banks
+        run: node scripts/check-academy.js
