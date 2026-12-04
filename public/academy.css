@@ -39,3 +39,12 @@ body{background:linear-gradient(180deg,#f7fbff 0,#fff 420px);color:var(--ink)}
  .hero-art .hero-art-content{padding:18px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.mini-solver-band{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;padding:22px;margin:0 0 26px;border:1px solid #dceaf5;border-radius:18px;background:linear-gradient(120deg,#f2f9fe,#fff);box-shadow:0 10px 28px rgba(16,36,59,.04)}
+.mini-solver-copy h2{font-size:21px;letter-spacing:-.6px;margin:9px 0}.mini-solver-copy p{max-width:460px;color:var(--muted);font-size:12px;line-height:1.7}
+.mini-solver-controls{padding:16px;border:1px solid #e2edf5;border-radius:14px;background:#fff}
+.solver-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:10px}
+.solver-inputs label{font-size:10px;font-weight:800;color:var(--muted)}
+.solver-inputs .field{margin-top:5px}
+.mini-solver-controls #miniResult{min-height:32px;margin:10px 0 0;color:#38566f;font-size:11px;line-height:1.6}
+@media(max-width:720px){.mini-solver-band{grid-template-columns:1fr;padding:16px;gap:12px}.mini-solver-controls{padding:12px}}
