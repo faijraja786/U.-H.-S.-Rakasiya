@@ -48,3 +48,5 @@ body{background:linear-gradient(180deg,#f7fbff 0,#fff 420px);color:var(--ink)}
 .solver-inputs .field{margin-top:5px}
 .mini-solver-controls #miniResult{min-height:32px;margin:10px 0 0;color:#38566f;font-size:11px;line-height:1.6}
 @media(max-width:720px){.mini-solver-band{grid-template-columns:1fr;padding:16px;gap:12px}.mini-solver-controls{padding:12px}}
+
+@media(max-width:720px){.mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-nav button{font-size:8px}.mobile-nav button span{font-size:15px}}
