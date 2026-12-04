@@ -17,7 +17,9 @@ function localize(root){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  const keys=Object.keys(hiUI).sort((a,b)=>b.length-a.length);
- nodes.forEach(node=>{let value=node.nodeValue;keys.forEach(key=>{const escaped=key.replace(/[.*+?^${}()|[\]\\]/g,'\\function tr(en,hi){return state.lang==='hi'?hi:en}');value=value.replace(new RegExp(escaped,'g'),hiUI[key])});node.nodeValue=value});
+ nodes.forEach(node=>{let value=node.nodeValue;keys.forEach(key=>{value=value.split(key).join(hiUI[key])});node.nodeValue=value});
+}
+function tr(en,hi){return state.lang==='hi'?hi:en}');value=value.replace(new RegExp(escaped,'g'),hiUI[key])});node.nodeValue=value});
 }
 function tr(en,hi){return state.lang==='hi'?(hi||hiUI[en]||en):en}
 function classNo(){return Number(state.classNo)}
