@@ -19,8 +19,6 @@ function localize(root){
  const keys=Object.keys(hiUI).sort((a,b)=>b.length-a.length);
  nodes.forEach(node=>{let value=node.nodeValue;keys.forEach(key=>{value=value.split(key).join(hiUI[key])});node.nodeValue=value});
 }
-function tr(en,hi){return state.lang==='hi'?hi:en}');value=value.replace(new RegExp(escaped,'g'),hiUI[key])});node.nodeValue=value});
-}
 function tr(en,hi){return state.lang==='hi'?(hi||hiUI[en]||en):en}
 function classNo(){return Number(state.classNo)}
 const curriculum={
