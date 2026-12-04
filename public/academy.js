@@ -42,10 +42,155 @@ function chapterCard(c){const p=getProgress(c[0]);return '<article class="chapte
 function learnPage(){return '<div class="section-head"><div><span class="eyebrow">LEARN</span><h2>Class '+state.classNo+' chapter explorer</h2><p>'+state.board+' • '+(state.lang==='hi'?'हिंदी / Hinglish':'English')+' • Choose a chapter to begin.</p></div></div><div class="class-pills">'+[3,4,5,6,7,8,9,10].map(n=>'<button class="pill '+(n===classNo()?'active':'')+'" data-class="'+n+'">Class '+n+'</button>').join('')+'</div><div class="grid" style="margin-top:15px">'+allChapters().map(chapterCard).join('')+'</div>'}
 function chapterPage(){const d=topicFor(activeChapter||'');const id=chapterId(activeChapter);const p=state.practice[id]||{count:0,done:false};return '<div class="section-head"><div><span class="eyebrow">GUIDED CHAPTER • CLASS '+state.classNo+'</span><h2>'+esc(activeChapter)+'</h2><p>Five clear steps. Move at your own pace.</p></div><button class="secondary" data-go="learn">← Chapters</button></div><div class="lesson-layout"><div class="lesson-content"><div class="card"><span class="tag">STEP 1 • 2 MINUTES</span><h3>Warm-up & prerequisite check</h3><p>Try these three quick questions. If you are unsure, open the concept booster before continuing.</p>'+d.warm.map((q,i)=>'<label class="check-row"><input type="checkbox" class="warm-check"> '+esc(q)+'</label>').join('')+'<div class="notice" id="warmNotice">Tick each item after trying it. You can continue even if you need a refresher.</div><button class="soft-btn" data-booster>Quick Concept Booster</button></div><div class="card"><span class="tag">STEP 2 • CONCEPT LESSON</span><h3>Understand the idea</h3><p>'+esc(d.intro)+'</p><div class="formula">'+esc(d.formula)+'</div><p><b>Why this works:</b> '+esc(d.why)+'</p><div class="notice">Visual exploration: adjust the coefficient and notice how the expression changes.</div><label class="small muted">Coefficient a: <b id="coefVal">1</b></label><input type="range" id="coefSlider" min="1" max="5" value="1" style="width:100%;accent-color:var(--blue)"><div class="formula" id="coefPreview">x² + bx + c</div><p>Video lesson area: use the written explanation and worked examples below. No external video or paid service is required.</p></div><div class="card"><span class="tag">STEP 3 • NOTES & FORMULA VAULT</span><h3>Chapter notes</h3><p>'+esc(d.intro)+'</p><div class="formula">'+esc(d.formula)+'</div><button class="secondary" data-bookmark="'+esc(activeChapter)+'">☆ Bookmark Formula</button><button class="soft-btn" onclick="window.print()">Print / Reading mode</button><h3 style="margin-top:18px">Solved examples</h3>'+d.example.map((e,i)=>'<div class="example"><b>'+e[0]+'</b><p><strong>'+esc(e[1])+'</strong></p><p>'+esc(e[2])+'</p></div>').join('')+'<div class="notice"><b>Common mistake:</b> '+esc(d.trap)+'</div></div><div class="card"><span class="tag">STEP 4 • GUIDED HOMEWORK</span><h3>Practice worksheet</h3><p>Try first. Ask for a hint before opening the full explanation.</p><div id="chapterPractice">'+practiceQuestion(activeChapter)+'</div></div><div class="card"><span class="tag">STEP 5 • MASTERY CHECKPOINT</span><h3>Check what you have learned</h3><p>Complete a short 10-question checkpoint. Mastery is recorded when you score at least 8/10.</p><button class="primary" data-mastery="'+esc(activeChapter)+'">Start 10-question mastery check</button><p class="small muted">Current worksheet attempts: '+(p.count||0)+' • '+(p.done?'Mastered':'In progress')+'</p></div></div><aside><div class="card"><h3>Learning path</h3>'+['Warm-up','Concept lesson','Notes & formulas','Guided homework','Mastery check'].map((s,i)=>'<div class="step-line"><strong>'+(i+1)+'.</strong> '+s+'</div>').join('')+'</div><div class="card" style="margin-top:12px"><h3>Progress</h3><div class="mastery-ring" style="--pct:'+getProgress(activeChapter)+'%"><b>'+getProgress(activeChapter)+'%</b></div><p class="small muted">Your work is saved on this device.</p></div></aside></div>'}
 function practiceQuestion(name){const qs=questionSet(name);const q=qs[practiceIndex%qs.length];return '<div class="question-card"><div class="chapter-top"><span class="tag">QUESTION '+(practiceIndex+1)+'</span><span class="tag">Practice</span></div><h3>'+esc(q.q)+'</h3><div class="options">'+q.o.map((o,i)=>'<button class="option" data-practice-answer="'+i+'">'+esc(o)+'</button>').join('')+'</div><div class="question-actions"><button class="soft-btn" data-hint>Show Step 1 Hint</button><button class="secondary" data-solution>Show Full Step-by-Step Solution</button></div><div id="practiceFeedback" class="solver-result"></div><div class="question-actions"><button class="soft-btn" data-mark="Solved Myself">Solved Myself</button><button class="soft-btn" data-mark="Used Hint">Used Hint</button><button class="soft-btn" data-mark="Need Revision">Need Revision</button><button class="primary" data-next-practice>Next Question →</button></div></div>'}
-function questionSet(name){if(name==='Quadratic Equations'||name.includes('Quadratic'))return [{q:'Solve x² − 5x + 6 = 0.',o:['x = 2, 3','x = −2, −3','x = 1, 6','x = 0, 5'],a:0,h:'Look for two numbers whose product is 6 and sum is −5.',s:'x² − 5x + 6 = (x−2)(x−3). Set each factor to zero: x=2 or x=3.'},{q:'For x² − 9 = 0, the roots are:',o:['3 and −3','9 and −9','0 and 9','3 and 9'],a:0,h:'Use difference of two squares.',s:'x²−9=(x−3)(x+3)=0, so x=3 or −3.'},{q:'What is the discriminant of x² + 4x + 4 = 0?',o:['0','4','16','−4'],a:0,h:'Use D = b² − 4ac.',s:'D=4²−4(1)(4)=16−16=0.'}];if(name.includes('Fraction'))return [{q:'1/2 + 1/3 = ?',o:['5/6','2/5','1/6','3/5'],a:0,h:'Find the LCM of 2 and 3.',s:'LCM=6. Convert to 3/6 + 2/6 = 5/6.'},{q:'3/4 − 1/4 = ?',o:['1/2','2/8','1/4','3/8'],a:0,h:'The denominators are already equal.',s:'(3−1)/4 = 2/4 = 1/2.'},{q:'Equivalent fraction for 2/3 is:',o:['4/6','2/6','3/2','4/5'],a:0,h:'Multiply numerator and denominator by 2.',s:'2/3 = (2×2)/(3×2) = 4/6.'}];if(name.includes('Percent')||name.includes('Comparing'))return [{q:'25% of 200 is:',o:['50','25','75','100'],a:0,h:'25% = 25/100 = 1/4.',s:'200 × 1/4 = 50.'},{q:'A ₹500 item has 10% discount. Sale price?',o:['₹450','₹400','₹490','₹550'],a:0,h:'Find 10% of 500 first.',s:'Discount=₹50. Sale price=500−50=₹450.'},{q:'50 is what percent of 200?',o:['25%','20%','40%','50%'],a:0,h:'Part ÷ whole × 100.',s:'50/200 ×100 = 25%.'}];if(name.includes('Trigonometry'))return [{q:'sin 30° = ?',o:['1/2','√3/2','1','0'],a:0,h:'Recall the standard trigonometric values.',s:'sin 30° = 1/2.'},{q:'tan θ equals:',o:['sin θ / cos θ','cos θ / sin θ','1 / sin θ','1 / cos θ'],a:0,h:'Use the basic identity.',s:'tan θ = perpendicular/base = sin θ/cos θ.'},{q:'cos 60° = ?',o:['1/2','√3/2','1','0'],a:0,h:'cos 60° is a standard value.',s:'cos 60° = 1/2.'}];return [{q:'Solve 3x + 4 = 19.',o:['5','4','6','7'],a:0,h:'Subtract 4 from both sides.',s:'3x=15. Divide by 3: x=5.'},{q:'Area of a rectangle 8 cm by 3 cm:',o:['24 cm²','22 cm','11 cm²','24 cm³'],a:0,h:'Area = length × breadth.',s:'8×3=24 cm².'},{q:'What is 7²?',o:['49','14','42','56'],a:0,h:'7 squared means 7×7.',s:'7×7=49.'}]}
+function questionSet(name){
+ const q=(text,correct,w1,w2,w3,h,solution)=>({q:text,o:[correct,w1,w2,w3],a:0,h,s:solution});
+ const basic=[
+ q('What is 125 + 234?','359','349','369','459','Add hundreds, tens and ones separately.','125 + 234 = 359.'),
+ q('What is 500 − 178?','322','332','312','422','Subtract from right to left, regrouping where needed.','500 − 178 = 322.'),
+ q('What is 8 × 7?','56','54','48','64','Recall the 8 times table.','8 × 7 = 56.'),
+ q('What is 72 ÷ 8?','9','8','7','6','Think: 8 multiplied by what gives 72?','8 × 9 = 72, so 72 ÷ 8 = 9.'),
+ q('What is 3/4 of 20?','15','12','10','5','Divide 20 by 4, then multiply by 3.','20 ÷ 4 × 3 = 15.'),
+ q('A rectangle is 5 cm long and 3 cm wide. Its perimeter is:','16 cm','15 cm','8 cm','30 cm','Perimeter = 2 × (length + width).','2 × (5 + 3) = 16 cm.'),
+ q('How many minutes are in 1 hour 30 minutes?','90','80','100','130','One hour is 60 minutes.','60 + 30 = 90 minutes.'),
+ q('What is the place value of 4 in 345?','40','4','400','4000','The 4 is in the tens place.','4 tens = 40.'),
+ q('Complete the pattern: 2, 4, 6, 8, __','10','9','11','12','The pattern increases by 2 each time.','8 + 2 = 10.'),
+ q('Which fraction is equal to 1/2?','2/4','1/3','3/5','2/3','Multiply numerator and denominator by 2.','1/2 = 2/4.')
+ ];
+ const fractions=[
+ q('1/2 + 1/3 = ?','5/6','2/5','1/6','3/5','Find the LCM of 2 and 3.','3/6 + 2/6 = 5/6.'),
+ q('3/4 − 1/4 = ?','1/2','2/8','1/4','3/8','The denominators are already equal.','(3−1)/4 = 2/4 = 1/2.'),
+ q('An equivalent fraction for 2/3 is:','4/6','2/6','3/2','4/5','Multiply top and bottom by 2.','2/3 = 4/6.'),
+ q('Which is greater: 3/4 or 2/3?','3/4','2/3','They are equal','Cannot compare','Convert both to twelfths.','3/4 = 9/12 and 2/3 = 8/12.'),
+ q('0.5 as a fraction in simplest form is:','1/2','1/5','5/10','2/5','Read 0.5 as five tenths.','5/10 simplifies to 1/2.'),
+ q('What is 2/5 of 30?','12','10','15','6','Divide by 5 and multiply by 2.','30 ÷ 5 × 2 = 12.'),
+ q('3/6 in simplest form is:','1/2','1/3','2/3','3/2','Divide numerator and denominator by 3.','3/6 = 1/2.'),
+ q('1.25 + 0.5 = ?','1.75','1.3','1.7','1.25','Line up decimal points.','1.25 + 0.50 = 1.75.'),
+ q('What is 25% as a fraction?','1/4','1/2','1/5','3/4','25/100 can be simplified.','25/100 = 1/4.'),
+ q('Which is the smallest?','0.25','0.5','0.75','1.0','Compare the decimal values.','0.25 is the smallest.')
+ ];
+ const percent=[
+ q('25% of 200 is:','50','25','75','100','25% = one quarter.','200 ÷ 4 = 50.'),
+ q('A ₹500 item has a 10% discount. Sale price?','₹450','₹400','₹490','₹550','Find 10% of 500 first.','Discount = ₹50; sale price = ₹450.'),
+ q('50 is what percent of 200?','25%','20%','40%','50%','Part ÷ whole × 100.','50/200 × 100 = 25%.'),
+ q('Increase 80 by 25%.','100','90','105','95','25% of 80 is 20.','80 + 20 = 100.'),
+ q('A value falls from 100 to 80. Percentage decrease?','20%','10%','25%','80%','Decrease ÷ original × 100.','20/100 × 100 = 20%.'),
+ q('15% of 300 is:','45','30','60','15','10% is 30 and 5% is 15.','30 + 15 = 45.'),
+ q('A ₹800 item is discounted by 25%. Discount amount?','₹200','₹100','₹250','₹600','One quarter of 800.','800 ÷ 4 = ₹200.'),
+ q('If cost price is ₹100 and selling price is ₹120, profit is:','₹20','₹10','₹30','₹120','Profit = selling price − cost price.','120 − 100 = ₹20.'),
+ q('Convert 0.35 to a percentage.','35%','3.5%','0.35%','350%','Multiply a decimal by 100.','0.35 × 100 = 35%.'),
+ q('A number after a 10% increase is 220. Original number?','200','198','210','242','The new value is 110% of the original.','220 ÷ 1.1 = 200.')
+ ];
+ const algebra=[
+ q('Solve 3x + 4 = 19.','5','4','6','7','Subtract 4 from both sides.','3x = 15, so x = 5.'),
+ q('If x + 7 = 12, x = ?','5','19','7','4','Subtract 7 from both sides.','x = 12 − 7 = 5.'),
+ q('Solve 2x = 18.','9','8','16','20','Divide both sides by 2.','x = 18/2 = 9.'),
+ q('Simplify 3a + 2a.','5a','6a','a','5a²','Combine like terms.','3a + 2a = 5a.'),
+ q('If x = 3, evaluate 2x + 5.','11','10','8','13','Substitute 3 for x.','2(3) + 5 = 11.'),
+ q('Factorise x² − 9.','(x−3)(x+3)','(x−9)(x+1)','(x−3)²','(x+9)(x−1)','Use difference of two squares.','x² − 9 = (x−3)(x+3).'),
+ q('Solve x² − 5x + 6 = 0.','x = 2 or 3','x = −2 or −3','x = 1 or 6','x = 0 or 5','Find two numbers with product 6 and sum −5.','(x−2)(x−3)=0, so x=2 or 3.'),
+ q('Discriminant of x² + 4x + 4 = 0 is:','0','4','16','−4','Use D = b² − 4ac.','D = 16 − 16 = 0.'),
+ q('Solve 2x + 3 = 11.','4','7','5','3','Subtract 3, then divide by 2.','2x = 8, so x = 4.'),
+ q('For x² − 7x + 12 = 0, the roots are:','3 and 4','2 and 6','−3 and −4','1 and 12','Find factors of 12 that add to 7.','(x−3)(x−4)=0, so roots are 3 and 4.')
+ ];
+ const geometry=[
+ q('The sum of angles in a triangle is:','180°','90°','270°','360°','Use the angle-sum property.','Angles in every triangle add to 180°.'),
+ q('A right angle measures:','90°','45°','180°','360°','Recall the definition of a right angle.','A right angle is 90°.'),
+ q('How many sides does a hexagon have?','6','5','7','8','Hexa means six.','A hexagon has six sides.'),
+ q('Area of a rectangle 8 cm by 3 cm:','24 cm²','22 cm','11 cm²','24 cm³','Area = length × breadth.','8 × 3 = 24 cm².'),
+ q('A square has side 6 cm. Its perimeter is:','24 cm','36 cm','12 cm','18 cm','Perimeter = 4 × side.','4 × 6 = 24 cm.'),
+ q('Distance between (0,0) and (3,4):','5','7','4','3','Use the distance formula.','√(3² + 4²) = √25 = 5.'),
+ q('The area of a circle of radius r is:','πr²','2πr','πd','r²/2','Remember the area formula.','Area = π × radius × radius.'),
+ q('If two angles are complementary, their sum is:','90°','180°','360°','45°','Complementary angles form a right angle.','Their sum is 90°.'),
+ q('How many diagonals does a rectangle have?','2','1','3','4','Join both pairs of opposite corners.','A rectangle has two diagonals.'),
+ q('A triangle with all three equal sides is:','Equilateral','Isosceles','Scalene','Right-angled','Equal sides give equal angles.','An equilateral triangle has three equal sides.')
+ ];
+ const numbers=[
+ q('HCF of 12 and 18 is:','6','3','9','12','List common factors.','The greatest common factor is 6.'),
+ q('LCM of 4 and 6 is:','12','10','18','24','List multiples of both numbers.','The first common positive multiple is 12.'),
+ q('√81 = ?','9','8','7','10','Find the number whose square is 81.','9 × 9 = 81.'),
+ q('Which is irrational?','√2','1/2','0.25','3','An irrational number cannot be written as a ratio of integers.','√2 is irrational.'),
+ q('The decimal expansion of 1/4 is:','0.25','0.4','0.14','0.5','Divide 1 by 4.','1 ÷ 4 = 0.25.'),
+ q('Prime factorisation of 18 is:','2 × 3²','2² × 3','3 × 6','9 × 2²','Break 18 into prime factors.','18 = 2 × 3 × 3.'),
+ q('The HCF of two coprime numbers is:','1','0','2','Their product','Coprime numbers share only one positive factor.','Their HCF is 1.'),
+ q('Which number is divisible by 3?','123','124','125','127','The sum of digits must be divisible by 3.','1+2+3 = 6, divisible by 3.'),
+ q('The value of 2³ is:','8','6','9','12','2³ means 2 × 2 × 2.','2 × 2 × 2 = 8.'),
+ q('The zero of polynomial p(x)=x−5 is:','5','−5','0','1','Set p(x) equal to zero.','x−5=0 gives x=5.')
+ ];
+ const ap=[
+ q('The 10th term of AP 2, 5, 8, … is:','29','27','30','32','Use aₙ = a + (n−1)d.','a=2, d=3; a₁₀=2+9×3=29.'),
+ q('Common difference of 7, 11, 15, 19 is:','4','3','5','2','Subtract consecutive terms.','11−7 = 4.'),
+ q('The 5th term of 3, 6, 9, … is:','15','12','18','21','The first term is 3 and difference is 3.','a₅ = 3 + 4×3 = 15.'),
+ q('If a=4 and d=2, the 6th term is:','14','12','16','10','Use aₙ = a + (n−1)d.','a₆ = 4 + 5×2 = 14.'),
+ q('Which sequence is an AP?','2, 5, 8, 11','1, 2, 4, 8','1, 4, 9, 16','2, 3, 5, 8','Check for a constant difference.','The difference in the first sequence is always 3.'),
+ q('Sum of first 5 natural numbers is:','15','10','20','25','Add 1+2+3+4+5.','The sum is 15.'),
+ q('If common difference is zero, the AP is:','Constant','Increasing','Decreasing','Alternating','Every term changes by zero.','All terms are equal.'),
+ q('In an AP, a=5 and d=−2. Third term is:','1','3','−1','7','Use a₃ = a + 2d.','5 + 2(−2) = 1.'),
+ q('The common difference of 10, 7, 4, 1 is:','−3','3','−2','−4','Subtract the first term from the second.','7−10 = −3.'),
+ q('If aₙ = 2n + 1, the 4th term is:','9','8','7','6','Substitute n=4.','2(4)+1 = 9.')
+ ];
+ const trig=[
+ q('sin 30° = ?','1/2','√3/2','1','0','Recall standard trigonometric values.','sin 30° = 1/2.'),
+ q('cos 60° = ?','1/2','√3/2','1','0','Recall standard trigonometric values.','cos 60° = 1/2.'),
+ q('tan 45° = ?','1','0','√3','1/2','For 45°, opposite and adjacent sides are equal.','tan 45° = 1.'),
+ q('sin²θ + cos²θ = ?','1','0','2','tan θ','Use the fundamental identity.','sin²θ + cos²θ = 1.'),
+ q('tan θ equals:','sin θ / cos θ','cos θ / sin θ','1 / sin θ','1 / cos θ','Use the basic trigonometric identity.','tan θ = sin θ / cos θ.'),
+ q('If opposite=3 and hypotenuse=5, sin θ = ?','3/5','4/5','5/3','3/4','Sine = opposite ÷ hypotenuse.','sin θ = 3/5.'),
+ q('cos 0° = ?','1','0','1/2','−1','Recall the standard values.','cos 0° = 1.'),
+ q('sin 90° = ?','1','0','1/2','−1','Recall the standard values.','sin 90° = 1.'),
+ q('If tan θ = 3/4, the hypotenuse for sides 3 and 4 is:','5','6','7','4','Use Pythagoras theorem.','√(3²+4²)=5.'),
+ q('The value of sec θ is:','1 / cos θ','1 / sin θ','sin θ / cos θ','cos θ / sin θ','Secant is the reciprocal of cosine.','sec θ = 1/cos θ.')
+ ];
+ const mensuration=[
+ q('Volume of a cube of side 4 cm is:','64 cm³','16 cm³','48 cm³','12 cm³','Volume = side³.','4³ = 64 cm³.'),
+ q('Area of a circle of radius 7 cm is (π=22/7):','154 cm²','44 cm²','49 cm²','308 cm²','Area = πr².','22/7 × 7 × 7 = 154 cm².'),
+ q('Volume of a cuboid 2×3×4 cm is:','24 cm³','9 cm³','12 cm³','18 cm³','Volume = length × breadth × height.','2 × 3 × 4 = 24 cm³.'),
+ q('Circumference of a circle is:','2πr','πr²','πd²','r²','Use the circumference formula.','Circumference = 2πr.'),
+ q('Area of a triangle with base 10 cm and height 6 cm is:','30 cm²','60 cm²','16 cm²','36 cm²','Area = 1/2 × base × height.','1/2 × 10 × 6 = 30 cm².'),
+ q('Perimeter of a square of side 9 cm is:','36 cm','81 cm','18 cm','27 cm','Perimeter = 4 × side.','4 × 9 = 36 cm.'),
+ q('A cylinder has radius 3 cm and height 5 cm. Volume is:','45π cm³','15π cm³','30π cm³','90π cm³','Volume = πr²h.','π × 3² × 5 = 45π cm³.'),
+ q('Area of a rectangle 12 cm by 5 cm is:','60 cm²','34 cm²','17 cm²','120 cm²','Multiply length by breadth.','12 × 5 = 60 cm².'),
+ q('The total surface area of a cube of side a is:','6a²','4a²','a³','a²','A cube has six equal square faces.','Each face is a², so total is 6a².'),
+ q('If the radius of a circle doubles, its area becomes:','4 times','2 times','3 times','8 times','Area depends on the square of radius.','π(2r)² = 4πr².')
+ ];
+ const data=[
+ q('Mean of 2, 4 and 6 is:','4','3','5','6','Add values and divide by their count.','(2+4+6)/3 = 4.'),
+ q('Probability of a sure event is:','1','0','1/2','2','A sure event always occurs.','Its probability is 1.'),
+ q('Probability of an impossible event is:','0','1','1/2','−1','An impossible event never occurs.','Its probability is 0.'),
+ q('Median of 1, 3, 5 is:','3','1','5','4','The median is the middle ordered value.','The middle value is 3.'),
+ q('Mode of 2, 3, 3, 4 is:','3','2','4','4.5','Mode is the most frequent value.','3 occurs twice, more than any other value.'),
+ q('A die has how many possible outcomes?','6','4','5','8','A standard die has faces numbered 1 to 6.','There are 6 possible outcomes.'),
+ q('Probability of an even number on a fair die is:','1/2','1/3','1/6','2/3','Even outcomes are 2, 4 and 6.','3 favourable outcomes out of 6 gives 1/2.'),
+ q('Range of 4, 8, 10, 15 is:','11','10','15','19','Range = maximum − minimum.','15 − 4 = 11.'),
+ q('The sum of probabilities of all outcomes is:','1','0','100','Depends on event','All possible outcomes cover the sample space.','The total probability is 1.'),
+ q('A bar graph is useful for:','Comparing categories','Measuring angles only','Solving equations','Finding square roots','Bars make category sizes easy to compare.','Bar graphs compare values across categories.')
+ ];
+ let bank;
+ if(/fraction|decimal/i.test(name))bank=fractions;
+ else if(/percent|comparing|profit|ratio/i.test(name))bank=percent;
+ else if(/quadratic|polynomial|linear|algebra|equation/i.test(name))bank=classNo()>=9?algebra:basic;
+ else if(/trigonometry/i.test(name))bank=trig;
+ else if(/mensuration|area|volume|measurement|perimeter|circle/i.test(name))bank=mensuration;
+ else if(/statistics|probability|data/i.test(name))bank=data;
+ else if(/coordinate|triangle|geometry|shape|angle/i.test(name))bank=geometry;
+ else if(/progression|sequence|pattern/i.test(name))bank=ap;
+ else if(/number|integer|rational|factor|multiple/i.test(name))bank=numbers;
+ else bank=classNo()<=5?basic:(classNo()<=8?geometry:numbers);
+ return bank.map((item,i)=>{const shift=i%4,opts=item.o.slice(shift).concat(item.o.slice(0,shift));return {...item,o:opts,a:(item.a-shift+4)%4}});
+}
 function masterySet(name){const base=questionSet(name);const extras=[{q:'Which step should you write first?',o:['Identify the given values','Guess the answer','Skip the units','Change the question'],a:0,s:'Start by identifying the given values and what is asked.'},{q:'Why should you check your answer?',o:['To verify it satisfies the original question','To make it longer','It is never needed','To change the units'],a:0,s:'Substitution or estimation helps verify the result.'},{q:'Which is a good exam habit?',o:['Show clear working','Only write the answer','Ignore signs','Skip diagrams'],a:0,s:'Clear working helps communicate your reasoning.'},{q:'What should you do if a result seems unreasonable?',o:['Recheck the steps and units','Submit without checking','Erase the question','Change a random value'],a:0,s:'Recheck arithmetic, formula choice and units.'},{q:'A complete solution should include:',o:['Formula, substitution and result','Only a guess','Only a diagram','No units ever'],a:0,s:'Show the formula, substitution, steps and final answer.'},{q:'When using a formula, first:',o:['Check its conditions','Memorise without meaning','Ignore variables','Change its symbols'],a:0,s:'Check that the formula applies to the given situation.'},{q:'A useful way to revise is to:',o:['Practise and review mistakes','Only reread titles','Avoid questions','Skip feedback'],a:0,s:'Active practice and error review strengthen understanding.'}];return base.concat(extras).slice(0,10)}
 function practicePage(){const n=allChapters()[0][0];return '<div class="section-head"><div><span class="eyebrow">PRACTICE WORKSPACE</span><h2>Build confidence, one question at a time</h2><p>Hint first, full solution next. Your attempts stay on this device.</p></div></div><div class="grid two"><div class="card"><h3>Choose a chapter</h3><select class="field" id="practiceChapter">'+allChapters().map(c=>'<option>'+esc(c[0])+'</option>').join('')+'</select><p class="small muted">Each practice set has questions, hints and worked solutions. More sets can be added by topic.</p><button class="primary" id="openPracticeChapter">Open guided worksheet</button></div><div class="card"><h3>Your revision bank</h3><b style="font-size:28px">'+state.wrong.length+'</b><p class="small muted">Questions marked for revision or answered incorrectly.</p><button class="secondary" data-go="progress">Review progress</button></div></div><div class="section"><div class="section-head"><h2>Quick practice</h2></div>'+practiceQuestion(n)+'</div>'}
-function testQuestions(mode){const bank=[{q:'Solve x² − 5x + 6 = 0.',o:['x=2,3','x=−2,−3','x=1,6','x=0,5'],a:0,s:'Factorise: (x−2)(x−3)=0, so x=2 or 3.',topic:'Quadratics'},{q:'The discriminant of x² + 4x + 4 is:',o:['0','4','16','−4'],a:0,s:'D=b²−4ac=16−16=0.',topic:'Quadratics'},{q:'The 10th term of AP 2, 5, 8, … is:',o:['29','27','30','32'],a:0,s:'a=2, d=3. a₁₀=2+9×3=29.',topic:'AP'},{q:'sin 30° equals:',o:['1/2','√3/2','1','0'],a:0,s:'The standard value of sin 30° is 1/2.',topic:'Trigonometry'},{q:'Distance between (0,0) and (3,4):',o:['5','7','4','3'],a:0,s:'Distance=√(3²+4²)=√25=5.',topic:'Coordinate geometry'},{q:'25% of 240 is:',o:['60','40','80','24'],a:0,s:'25/100×240=60.',topic:'Percent'},{q:'If 2x+3=11, x is:',o:['4','7','5','3'],a:0,s:'2x=8, x=4.',topic:'Algebra'},{q:'Area of a circle of radius r:',o:['πr²','2πr','πd','r²'],a:0,s:'Area of a circle is πr².',topic:'Mensuration'},{q:'HCF of 12 and 18:',o:['6','3','9','12'],a:0,s:'Factors: 12→1,2,3,4,6,12; 18→1,2,3,6,9,18. HCF=6.',topic:'Numbers'},{q:'Probability of a sure event:',o:['1','0','1/2','2'],a:0,s:'A sure event has probability 1.',topic:'Probability'}];const selected=mode==='drill'?bank.slice(0,5):mode==='chapter'?bank.slice(0,8):bank;return selected.map((q,i)=>{const shift=i%4;const opts=q.o.slice(shift).concat(q.o.slice(0,shift));return {...q,o:opts,a:(q.a-shift+4)%4}})}
+function testQuestions(mode){
+ const chosen=$('#testChapter')?.value;
+ let bank;
+ if(mode==='chapter'&&chosen)bank=questionSet(chosen).map(q=>({...q,topic:chosen}));
+ else{
+  bank=allChapters().flatMap(ch=>questionSet(ch[0]).slice(0,2).map(q=>({...q,topic:ch[0]})));
+  const seen=new Set();bank=bank.filter(q=>{if(seen.has(q.q))return false;seen.add(q.q);return true});
+  if(bank.length<10)bank=bank.concat(questionSet(allChapters()[0][0]).slice(2).map(q=>({...q,topic:allChapters()[0][0]})));
+ }
+ const selected=mode==='drill'?bank.slice(0,5):mode==='chapter'?bank.slice(0,10):bank.slice(0,10);
+ return selected.map((q,i)=>{const shift=(i+1)%4,opts=q.o.slice(shift).concat(q.o.slice(0,shift));return {...q,o:opts,a:(q.a-shift+4)%4}});
+}
 function testPage(){if(test)return liveTestPage();return '<div class="section-head"><div><span class="eyebrow">EXAM SIMULATOR</span><h2>Practice like it is exam day</h2><p>Real timer, answer palette, review flags, instant score and worked solutions.</p></div></div><div class="grid">'+[['drill','Quick 10-Min Drill','5 questions • 10 minutes • quick revision'],['chapter','Full Chapter Test','8 questions • 20 minutes • mixed difficulty'],['board','Board Mock Exam','10 questions • 30 minutes • exam simulation']].map(x=>'<article class="feature-card"><div class="feature-icon">◷</div><h3>'+x[1]+'</h3><p>'+x[2]+'</p><button class="primary" data-start-test="'+x[0]+'">Select this test</button></article>').join('')+'</div><div class="card section"><h3>Test settings</h3><p class="small muted">Choose whether incorrect answers carry a penalty. Default is no negative marking.</p><label class="check-row"><input type="checkbox" id="negativeMark"> Apply −0.25 marks for each incorrect answer</label><div class="notice">The timer begins only after you press Start Test Now. If time reaches zero, the test submits automatically. Do not close or refresh the page during a test.</div></div><div class="section"><div class="section-head"><h2>Recent tests</h2></div>'+ (state.tests.length?state.tests.slice(-5).reverse().map(t=>'<div class="step-line">'+esc(t.title)+' — <b>'+t.score+'/'+t.max+'</b> • '+esc(t.date)+'</div>').join(''):'<div class="empty">No tests yet. Start a drill to see your scorecard here.</div>')+'</div>'}
 function startTest(mode,questions){const qs=questions||testQuestions(mode);test={mode,title:mode==='drill'?'Quick 10-Min Drill':mode==='chapter'?'Full Chapter Test':mode==='retry'?'Retry Wrong Questions':'Board Mock Exam',questions:qs.map(q=>({...q})),answers:{},visited:[0],marked:[],index:0,seconds:mode==='drill'?600:mode==='chapter'?1200:1800,started:Date.now(),negative:!!$('#negativeMark')?.checked};page='tests';render();testTimer=setInterval(()=>{if(!test)return;test.seconds--;const el=$('#timer');if(el){el.textContent=formatTime(test.seconds);el.classList.toggle('danger',test.seconds<=120)}if(test.seconds<=0)submitTest(true)},1000);render()}
 function formatTime(s){return String(Math.floor(Math.max(0,s)/60)).padStart(2,'0')+':'+String(Math.max(0,s)%60).padStart(2,'0')}
