@@ -56,3 +56,6 @@ body{background:linear-gradient(180deg,#f7fbff 0,#fff 420px);color:var(--ink)}
 .board-resource p{font-size:11px;line-height:1.65;color:var(--muted);max-width:760px}
 .board-resource a{display:inline-flex;margin-top:5px;color:#0878bd;font-size:12px;font-weight:800;text-decoration:none}
 .board-resource a:hover{text-decoration:underline}
+
+.mobile-import-label{position:relative;display:block;text-align:center;cursor:pointer}
+.mobile-import-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
