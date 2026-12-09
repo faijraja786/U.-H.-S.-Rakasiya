@@ -9,7 +9,7 @@ window.studyVaultPage=async function(){
  const lite=localStorage.getItem("ef_lite_mode")==="1";$("vaultLite").checked=lite;document.documentElement.classList.toggle("ef-lite-mode",lite);
  $("vaultLite").onchange=()=>{localStorage.setItem("ef_lite_mode",$("vaultLite").checked?"1":"0");document.documentElement.classList.toggle("ef-lite-mode",$("vaultLite").checked);};
  const prompts=["Describe a subject you enjoy studying and explain why.","Tell Jack about a goal you want to achieve this year.","Explain how you would help a new student find their classroom.","Speak for 30 seconds about a book or topic you recently learned."];
- const day=Math.floor(Date.now()/86400000);$("vaultChallengePrompt").textContent=prompts[day%prompts.length];$("vaultStartJack").onclick=()=>window.jackSpokenPage();
+ const day=Math.floor(Date.now()/86400000);$("vaultChallengePrompt").textContent=prompts[day%prompts.length];$("vaultStartJack").onclick=()=>{sessionStorage.setItem("ef_jack_tab","challenge");window.jackSpokenPage();};
  let data={settings:{},mistakes:[],bookmarks:[]};try{data=await api("get-study-vault");}catch(e){$("vaultCountdown").textContent=e.message;}
  $("vaultExamDate").value=data.settings?.examDate||"";$("vaultGoal").value=data.settings?.dailyGoalMinutes||60;updateCountdown();
  $("vaultExamDate").onchange=updateCountdown;
