@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "collections": {
+    "users": {
+      "document": {
+        "displayName": "string",
+        "className": "Class 6-12",
+        "board": "CBSE | Bihar Board | UP Board | other state board",
+        "medium": "Hindi | English | Hinglish",
+        "completedTopics": [
+          "string"
+        ],
+        "weakAreas": [
+          "string"
+        ],
+        "testScores": [
+          {
+            "topic": "string",
+            "score": "number",
+            "at": "timestamp"
+          }
+        ],
+        "dailyStreak": "number",
+        "lastStudyDate": "timestamp"
+      }
+    },
+    "studentLearning": {
+      "diagnostics": [
+        {
+          "id": "string",
+          "className": "string",
+          "board": "string",
+          "subject": "string",
+          "topic": "string",
+          "questions": "array",
+          "answers": "array",
+          "score": "number",
+          "level": "Beginner | Intermediate | Advanced",
+          "createdAt": "timestamp"
+        }
+      ],
+      "knowledgeGraph": [
+        {
+          "topic": "string",
+          "mastery": "number",
+          "weakAreas": [
+            "string"
+          ],
+          "completedMicroConcepts": [
+            "string"
+          ],
+          "updatedAt": "timestamp"
+        }
+      ],
+      "jackSessions": [
+        {
+          "mode": "repeat | vocab | interview | grammar",
+          "transcript": "string",
+          "feedback": "string",
+          "scores": {
+            "fluency": "number",
+            "grammar": "number",
+            "vocabulary": "number",
+            "confidence": "number"
+          },
+          "createdAt": "timestamp"
+        }
+      ]
+    }
+  },
+  "boards": [
+    "CBSE",
+    "Bihar Board",
+    "UP Board",
+    "Maharashtra Board",
+    "Other State Board"
+  ],
+  "classes": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ]
+}
