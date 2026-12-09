@@ -1181,7 +1181,7 @@ async function run(name, req) {
       let out;try{out=JSON.parse(String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,"").trim())}catch{fail("unavailable","Jack का feedback format गलत है।");}
       const scores={};for(const k of ["fluency","grammar","vocabulary","confidence"])scores[k]=Math.max(0,Math.min(10,Number(out.scores?.[k])||0));
       await db.collection("studentLearning").doc(uid).collection("jackSessions").add({mode,scenario,transcript:answer,feedback:String(out.reply||"").slice(0,2500),scores,createdAt:FieldValue.serverTimestamp()});
-      if(mode==="challenge"){const fillers=(answer.toLowerCase().match(/\\b(umm+|uh+|um+|like|actually|basically|matlab)\\b/g)||[]);await db.collection("studentLearning").doc(uid).collection("speakingChallenges").add({scenario,transcript:answer,fillerWords:fillers,feedback:String(out.reply||"").slice(0,2500),scores,createdAt:FieldValue.serverTimestamp()});}
+      if(mode==="challenge"){const fillers=(answer.toLowerCase().match(/\b(umm+|uh+|um+|like|actually|basically|matlab)\b/g)||[]);await db.collection("studentLearning").doc(uid).collection("speakingChallenges").add({scenario,transcript:answer,fillerWords:fillers,feedback:String(out.reply||"").slice(0,2500),scores,createdAt:FieldValue.serverTimestamp()});}
       return {reply:String(out.reply||"Keep practising. Small steps make progress."),scores};
     }
     case "evaluate-speech": {
