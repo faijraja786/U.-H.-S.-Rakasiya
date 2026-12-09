@@ -204,11 +204,13 @@ async function run(name, req) {
       if (currentRole !== "student") fail("permission-denied", "केवल Student अपना profile पूरा कर सकता है।");
       const displayName = String(d.displayName || "").trim().replace(/\s+/g, " ").slice(0, 80);
       const className = String(d.className || "").trim().slice(0, 30);
+      const board = ["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"].includes(d.board) ? d.board : "Other State Board";
+      const medium = ["Hindi","English","Hinglish"].includes(d.medium) ? d.medium : "Hindi";
       if (displayName.length < 2 || !className) fail("invalid-argument", "पूरा नाम और कक्षा भरना जरूरी है।");
       await auth.updateUser(uid, { displayName });
       await db.doc("roles/" + uid).set({
         role: "student", email: (req.user.email || "").toLowerCase(),
-        displayName, className, profileCompleted: true,
+        displayName, className, board, medium, profileCompleted: true,
         updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
       return { ok: true, displayName, className };
