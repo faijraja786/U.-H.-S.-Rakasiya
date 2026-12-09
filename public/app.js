@@ -62,7 +62,7 @@ function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app"
 $("landingLogin").onclick=$("landingLoginBottom").onclick=$("landingLoginPlan").onclick=$("loginBack").onclick=()=>openLogin();
 async function startGuest(target){
  const status=$("guestStatus");if(status)status.textContent="Opening guest learning…";
- try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",$("guestClass").value||"Class 10");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
+ try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",$("guestClass").value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
  catch(e){sessionStorage.removeItem("ef_guest_target");if(status)status.textContent="Guest access is not enabled yet. Sign In, or enable Anonymous sign-in in Firebase Authentication.";}
 }
 $("landingGuestAI").onclick=()=>startGuest("aichat");
@@ -100,7 +100,7 @@ onAuthStateChanged(auth,async u=>{
     let profileSnap=await getDoc(doc(db,"roles",u.uid));
     let profile=profileSnap.exists()?profileSnap.data():{};
     if(u.isAnonymous&&!profile.className){
-      await call("saveStudentProfile",{displayName:"Guest Learner",className:sessionStorage.getItem("ef_guest_class")||"Class 10"});
+      await call("saveStudentProfile",{displayName:"Guest Learner",className:sessionStorage.getItem("ef_guest_class")||"Class 10",board:sessionStorage.getItem("ef_guest_board")||"Other State Board",medium:sessionStorage.getItem("ef_guest_medium")||"Hindi"});
       profileSnap=await getDoc(doc(db,"roles",u.uid));profile=profileSnap.exists()?profileSnap.data():{};
     }
     const displayName=profile.displayName||u.displayName||u.email||"Guest Learner";
@@ -115,7 +115,7 @@ onAuthStateChanged(auth,async u=>{
     openApp();
     tab="home";
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className)){showStudentProfileSetup(u,profile);return;}
-    if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");if(["aichat","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
+    if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
   }catch(e){
     console.error("EduFuture role verification failed:",e);
@@ -126,13 +126,13 @@ onAuthStateChanged(auth,async u=>{
 });
 
 async function showStudentProfileSetup(current,profile={}){
-  panel("Complete Your Student Profile",'<div class="profile-setup-card"><span class="eyebrow">EDUFUTURE • STUDENT PROFILE</span><h2>What is your name and class?</h2><p>This information helps display your identity correctly across the Student, Teacher, and Admin workspaces.</p><label for="studentFullName">Full Name</label><input id="studentFullName" maxlength="80" value="'+esc(profile.displayName||current.displayName||"")+'" placeholder="अपना Full Name"><label for="studentClassName">कक्षा</label><input id="studentClassName" maxlength="30" value="'+esc(profile.className||"")+'" placeholder="For example, Class 10"><button id="saveStudentProfile" class="success-action">Save Profile & Continue</button><p id="profileSetupStatus" class="hint" role="status"></p></div>');
+  panel("Complete Your Student Profile",'<div class="profile-setup-card"><span class="eyebrow">EDUFUTURE • STUDENT PROFILE</span><h2>Set up your learning profile</h2><p>Choose your class, board and study language so lessons match your school level.</p><label for="studentFullName">Full Name</label><input id="studentFullName" maxlength="80" value="'+esc(profile.displayName||current.displayName||"")+'" placeholder="Your full name"><label for="studentClassName">Class</label><select id="studentClassName">'+[6,7,8,9,10,11,12].map(n=>'<option value="Class '+n+'" '+(String(profile.className||"").toLowerCase().includes(String(n))?"selected":"") +'>Class '+n+'</option>').join("")+'</select><label for="studentBoard">Board</label><select id="studentBoard">'+["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"].map(x=>'<option '+((profile.board||"Bihar Board")===x?"selected":"")+'>'+x+'</option>').join("")+'</select><label for="studentMedium">Learning Medium</label><select id="studentMedium">'+["Hindi","English","Hinglish"].map(x=>'<option '+((profile.medium||"Hindi")===x?"selected":"")+'>'+x+'</option>').join("")+'</select><button id="saveStudentProfile" class="success-action">Save Profile</button><p id="profileSetupStatus" class="hint" role="status"></p></div>');
   $("saveStudentProfile").onclick=async()=>{
     const button=$("saveStudentProfile"),displayName=$("studentFullName").value.trim(),className=$("studentClassName").value.trim();
     if(displayName.length<2||!className){$("profileSetupStatus").textContent="Full Name और कक्षा दोनों भरें।";return}
     button.disabled=true;$("profileSetupStatus").textContent="Saving profile…";
     try{
-      const saved=await call("saveStudentProfile",{displayName,className});
+      const saved=await call("saveStudentProfile",{displayName,className,board,medium});
       await updateProfile(current,{displayName:saved.displayName});
       $("identity").textContent=saved.displayName;$("avatarInitial").textContent=saved.displayName.charAt(0).toLocaleUpperCase("hi-IN");$("profileName").textContent=saved.displayName;
       if($("profileClass"))$("profileClass").textContent="Class: "+saved.className;
