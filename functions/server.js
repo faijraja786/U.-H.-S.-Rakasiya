@@ -469,6 +469,22 @@ async function run(name, req) {
           total: totalMarks, pendingReview, releaseAt, submittedAt: FieldValue.serverTimestamp()
         });
       });
+
+      const mistakeWriter=db.bulkWriter();
+      answerSnap.forEach(x=>{
+        const answerData=x.data(),q=questionById.get(x.id)||{};
+        if(answerData.type!=="subjective"&&q.type!=="subjective"&&Number.isInteger(answers[x.id])&&answers[x.id]!==answerData.answer){
+          const options=Array.isArray(q.options)?q.options:[];
+          mistakeWriter.set(db.collection("studentLearning").doc(uid).collection("mistakes").doc(),{
+            question:String(q.text||"Quiz question").slice(0,1200),
+            correctAnswer:String(options[answerData.answer]??("Option "+(Number(answerData.answer)+1))).slice(0,1200),
+            studentAnswer:String(options[answers[x.id]]??("Option "+(Number(answers[x.id])+1))).slice(0,1200),
+            topic:String(quizData.topic||quizData.title||"Quiz").slice(0,140),
+            subject:String(quizData.subject||"").slice(0,80),source:"quiz",reviewed:false,createdAt:FieldValue.serverTimestamp()
+          });
+        }
+      });
+      await mistakeWriter.close();
       return { submitted: true, objectiveScore, pendingReview, releaseAt: releaseAt.toDate().toISOString() };
     }
     case "getLeaderboard": {
