@@ -1064,6 +1064,79 @@ async function run(name, req) {
       if(clean.some(q=>!q.question||q.options.length!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))fail("unavailable","AI ने कुछ अधूरे प्रश्न दिए। फिर कोशिश करें।");
       return {questions:clean,className,subject,topic,difficulty};
     }
+
+    case "diagnostic-test": {
+      const profileSnap=await db.doc("roles/"+uid).get(),profile=profileSnap.exists?profileSnap.data():{};
+      const className=String(d.className||profile.className||"").trim().slice(0,30),subject=String(d.subject||"").trim().slice(0,80),topic=String(d.topic||"").trim().slice(0,140);
+      if(!className||!subject||!topic)fail("invalid-argument","Class, subject और topic चुनें।");
+      const apiKey=String(process.env.GEMINI_API_KEY||"").trim();if(!apiKey)fail("failed-precondition","AI key अभी configure नहीं है।");
+      const prior=await db.collection("studentLearning").doc(uid).collection("topics").where("topic","==",topic).limit(1).get();
+      const history=prior.empty?"No previous topic record.":JSON.stringify(prior.docs[0].data()).slice(0,1200);
+      const prompt=["Create exactly 4 short diagnostic questions for an Indian school learner.","Class: "+className,"Subject: "+subject,"Topic: "+topic,"Previous learning context: "+history,"Questions should progress from basic to challenging, mix conceptual and simple application questions, and be answerable without long writing.","Return ONLY JSON: {\"questions\":[{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}]} Each answer is an index 0-3."].join("\n");
+      const endpoint="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey);
+      const response=await geminiHttpsRequest(endpoint,JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:2400,temperature:0.25,responseMimeType:"application/json"}}),90000);
+      let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Diagnostic test generate नहीं हुआ।");
+      const raw=String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,"").trim();
+      let parsed;try{parsed=JSON.parse(raw)}catch{fail("unavailable","AI से सही diagnostic format नहीं मिला।");}
+      const questions=(parsed.questions||[]).slice(0,5).map(q=>({question:String(q.question||"").slice(0,700),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x).slice(0,220)):[],answer:Number(q.answer),explanation:String(q.explanation||"").slice(0,500)}));
+      if(questions.length<3||questions.some(q=>!q.question||q.options.length!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))fail("unavailable","Diagnostic questions अधूरे हैं। फिर कोशिश करें।");
+      const ref=await db.collection("studentLearning").doc(uid).collection("diagnostics").add({className,subject,topic,questions,createdAt:FieldValue.serverTimestamp(),status:"pending"});
+      return {diagnosticId:ref.id,className,subject,topic,questions:questions.map(({answer,explanation,...q})=>q)};
+    }
+    case "adaptive-tutor": {
+      const diagnosticId=String(d.diagnosticId||"").trim(),answers=Array.isArray(d.answers)?d.answers.slice(0,5).map(Number):[];
+      if(!diagnosticId||!answers.length)fail("invalid-argument","Diagnostic answers जरूरी हैं।");
+      const ref=db.collection("studentLearning").doc(uid).collection("diagnostics").doc(diagnosticId),snap=await ref.get();
+      if(!snap.exists)fail("not-found","Diagnostic session नहीं मिला।");
+      const record=snap.data(),questions=record.questions||[],count=Math.min(questions.length,answers.length);
+      let correct=0;for(let i=0;i<count;i++)if(answers[i]===questions[i].answer)correct++;
+      const score=count?correct/count:0,level=score<0.4?"Beginner":score<0.8?"Intermediate":"Advanced";
+      const apiKey=String(process.env.GEMINI_API_KEY||"").trim();if(!apiKey)fail("failed-precondition","AI key अभी configure नहीं है।");
+      const prompt=["You are EduFuture's adaptive one-to-one school tutor. Teach ONLY one micro-concept now; do not dump a full chapter.","Class: "+record.className,"Subject: "+record.subject,"Topic: "+record.topic,"Diagnostic level: "+level,"Student score: "+correct+"/"+count,"Use simple Hindi with familiar Indian classroom examples. Keep the lesson concise and step-by-step. Include one simple text flow diagram using arrows, then one 3-option mini-test.","Return ONLY JSON: {\"level\":\"Beginner|Intermediate|Advanced\",\"conceptTitle\":\"...\",\"lesson\":\"...\",\"diagram\":\"A → B → C\",\"miniTest\":{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}}"].join("\n");
+      const endpoint="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey);
+      const response=await geminiHttpsRequest(endpoint,JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:2200,temperature:0.3,responseMimeType:"application/json"}}),90000);
+      let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Adaptive lesson नहीं बन सका।");
+      let lesson;try{lesson=JSON.parse(String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,"").trim())}catch{fail("unavailable","AI lesson format गलत है।");}
+      await ref.set({answers,correct,count,level,status:"lesson_ready",updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      await db.collection("studentLearning").doc(uid).collection("topics").add({className:record.className,subject:record.subject,topic:record.topic,level,diagnosticScore:Math.round(score*100),weakAreas:level==="Beginner"?[record.topic]:[],updatedAt:FieldValue.serverTimestamp()});
+      return {diagnosticId,correct,count,score:Math.round(score*100),level,lesson};
+    }
+    case "jack-spoken": {
+      const role=await roleOf(uid);if(!["student","admin","superadmin"].includes(role))fail("permission-denied","Jack केवल Student और Admin के लिए उपलब्ध है।");
+      const mode=["grammar","interview","conversation"].includes(d.mode)?d.mode:"conversation",answer=String(d.answer||"").trim().slice(0,1800),scenario=String(d.scenario||"School introduction").slice(0,100);
+      if(!answer)fail("invalid-argument","अपना जवाब लिखें या बोलें।");
+      const apiKey=String(process.env.GEMINI_API_KEY||"").trim();if(!apiKey)fail("failed-precondition","Gemini API Key Render में configure नहीं है।");
+      const prompt=["You are Jack, a kind and encouraging spoken-English coach for Indian school students. Keep feedback age-appropriate, respectful and practical.","Mode: "+mode,"Scenario: "+scenario,"Student text: "+answer,"For grammar mode, give a natural corrected English sentence and explain the main correction simply in Hindi.","For interview mode, respond like an interviewer, give 2-3 actionable tips in simple language, and estimate scores from 1 to 10 for fluency, grammar, vocabulary and confidence based only on the written transcript. Do not claim to measure voice tone or actual confidence.","Return ONLY JSON: {\"reply\":\"...\",\"scores\":{\"fluency\":0,\"grammar\":0,\"vocabulary\":0,\"confidence\":0}}"].join("\n");
+      const endpoint="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey);
+      const response=await geminiHttpsRequest(endpoint,JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1200,temperature:0.35,responseMimeType:"application/json"}}),90000);
+      let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Jack अभी जवाब नहीं दे पाया।");
+      let out;try{out=JSON.parse(String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,"").trim())}catch{fail("unavailable","Jack का feedback format गलत है।");}
+      const scores={};for(const k of ["fluency","grammar","vocabulary","confidence"])scores[k]=Math.max(0,Math.min(10,Number(out.scores?.[k])||0));
+      await db.collection("studentLearning").doc(uid).collection("jackSessions").add({mode,scenario,transcript:answer,feedback:String(out.reply||"").slice(0,2500),scores,createdAt:FieldValue.serverTimestamp()});
+      return {reply:String(out.reply||"Keep practising. Small steps make progress."),scores};
+    }
+    case "evaluate-speech": {
+      const expected=String(d.expected||"").slice(0,300),transcript=String(d.transcript||"").slice(0,500);
+      if(!expected||!transcript)fail("invalid-argument","Expected sentence और transcript जरूरी हैं।");
+      const clean=s=>s.toLowerCase().replace(/[^a-z0-9' ]/g,"").split(/\s+/).filter(Boolean);
+      const a=clean(expected),b=clean(transcript);let pos=0;const words=a.map(word=>{const at=b.indexOf(word,pos);if(at<0)return {word,matched:false};pos=at+1;return {word,matched:true};});
+      const matched=words.filter(x=>x.matched).length,score=Math.round(matched/Math.max(1,words.length)*100);
+      await db.collection("studentLearning").doc(uid).collection("jackSessions").add({mode:"repeat",expected,transcript,matchScore:score,createdAt:FieldValue.serverTimestamp()});
+      return {words,score,notice:"This is transcript word matching, not acoustic pronunciation assessment."};
+    }
+    case "generate-notes": {
+      const role=await roleOf(uid);if(!["student","admin","superadmin"].includes(role))fail("permission-denied","Notes generation is for students and admins.");
+      const className=String(d.className||"").trim().slice(0,30),subject=String(d.subject||"").trim().slice(0,80),topic=String(d.topic||"").trim().slice(0,140);
+      if(!className||!subject||!topic)fail("invalid-argument","Class, subject और chapter भरें।");
+      const apiKey=String(process.env.GEMINI_API_KEY||"").trim();if(!apiKey)fail("failed-precondition","Gemini API Key Render में configure नहीं है।");
+      const prompt=["Create concise, accurate revision notes for an Indian school student.","Class: "+className,"Subject: "+subject,"Topic: "+topic,"Use simple Hindi, headings, definitions, short examples, key points, formulas if relevant, and 5 revision questions with answers.","Include one simple text-only concept map using arrows. Do not invent board-specific page numbers or citations. Keep the level suitable for the class."].join("\n");
+      const endpoint="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey);
+      const response=await geminiHttpsRequest(endpoint,JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:5000,temperature:0.3}}),100000);
+      let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Notes generate नहीं हुए।");
+      const notes=String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim();if(!notes)fail("unavailable","AI Notes खाली मिले।");
+      const ref=await db.collection("studentLearning").doc(uid).collection("notes").add({className,subject,topic,notes,createdAt:FieldValue.serverTimestamp()});
+      return {id:ref.id,className,subject,topic,notes};
+    }
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
