@@ -4,6 +4,13 @@ import {API_BASE} from "./firebase-config.js";
 const auth=getAuth(),db=getFirestore(),$=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(name,data={}){const u=auth.currentUser;if(!u)throw Error("Please sign in first.");const token=await u.getIdToken();const r=await fetch(API_BASE.replace(/\/+$/,"")+"/api/"+encodeURIComponent(name),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({data})});const p=await r.json().catch(()=>({}));if(!r.ok)throw Error(p.error?.message||"Unable to connect.");return p.data;}
+
+function diagramSvg(value){
+ const nodes=String(value||"Concept → Example → Practice").split(/→|->|\|/).map(x=>x.trim()).filter(Boolean).slice(0,4);
+ const labels=nodes.length?nodes:["Concept","Example","Practice"],width=labels.length*150+20;
+ return '<svg viewBox="0 0 '+width+' 116" role="img" aria-label="Concept flow diagram" width="100%" height="116">'+labels.map((label,i)=>'<g><rect x="'+(i*150+8)+'" y="28" width="126" height="58" rx="12" fill="#E5E9EC" stroke="#D1B1CB" stroke-width="2"/><text x="'+(i*150+71)+'" y="62" text-anchor="middle" font-size="12" fill="#7C616C">'+esc(label.slice(0,20))+'</text></g>'+(i<labels.length-1?'<path d="M'+(i*150+135)+' 57 h12 m-5 -5 l5 5 -5 5" stroke="#7C616C" stroke-width="2" fill="none"/>':"")).join("")+'</svg>';
+}
+
 const subjects=["Mathematics","Science","Physics","Chemistry","Biology","Social Science","History","Geography","Civics","Economics","English","Hindi","Sanskrit"];
 window.adaptiveTutorPage=async function(){
  let profile={};try{const s=await getDoc(doc(db,"roles",auth.currentUser.uid));profile=s.exists()?s.data():{};}catch{}
