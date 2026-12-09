@@ -1138,19 +1138,19 @@ async function run(name, req) {
 
     case "diagnostic-test": {
       const profileSnap=await db.doc("roles/"+uid).get(),profile=profileSnap.exists?profileSnap.data():{};
-      const className=String(d.className||profile.className||"").trim().slice(0,30),subject=String(d.subject||"").trim().slice(0,80),topic=String(d.topic||"").trim().slice(0,140);
+      const className=String(d.className||profile.className||"").trim().slice(0,30),board=String(d.board||profile.board||"Other State Board").trim().slice(0,80),subject=String(d.subject||"").trim().slice(0,80),topic=String(d.topic||"").trim().slice(0,140);
       if(!className||!subject||!topic)fail("invalid-argument","Class, subject और topic चुनें।");
       if(!process.env.CUSTOM_MODEL_URL&&!process.env.GEMINI_API_KEY)fail("failed-precondition","Gemini या Custom Model configure नहीं है।");
       const prior=await db.collection("studentLearning").doc(uid).collection("topics").where("topic","==",topic).limit(1).get();
       const history=prior.empty?"No previous topic record.":JSON.stringify(prior.docs[0].data()).slice(0,1200);
-      const prompt=["Create exactly 4 short diagnostic questions for an Indian school learner.","Class: "+className,"Subject: "+subject,"Topic: "+topic,"Previous learning context: "+history,"Questions should progress from basic to challenging, mix conceptual and simple application questions, and be answerable without long writing.","Return ONLY JSON: {\"questions\":[{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}]} Each answer is an index 0-3."].join("\n");
+      const prompt=["Create exactly 4 short diagnostic questions for an Indian school learner.","Class: "+className,"Board: "+board,"Subject: "+subject,"Topic: "+topic,"Previous learning context: "+history,"Questions should progress from basic to challenging, mix conceptual and simple application questions, and be answerable without long writing.","Return ONLY JSON: {\"questions\":[{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}]} Each answer is an index 0-3."].join("\n");
       const response=await learningModelRequest(prompt,{maxOutputTokens:2400,temperature:0.25,json:true});
       let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Diagnostic test generate नहीं हुआ।");
       const raw=String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,"").trim();
       let parsed;try{parsed=JSON.parse(raw)}catch{fail("unavailable","AI से सही diagnostic format नहीं मिला।");}
       const questions=(parsed.questions||[]).slice(0,5).map(q=>({question:String(q.question||"").slice(0,700),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x).slice(0,220)):[],answer:Number(q.answer),explanation:String(q.explanation||"").slice(0,500)}));
       if(questions.length<3||questions.some(q=>!q.question||q.options.length!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))fail("unavailable","Diagnostic questions अधूरे हैं। फिर कोशिश करें।");
-      const ref=await db.collection("studentLearning").doc(uid).collection("diagnostics").add({className,subject,topic,questions,createdAt:FieldValue.serverTimestamp(),status:"pending"});
+      const ref=await db.collection("studentLearning").doc(uid).collection("diagnostics").add({className,board,subject,topic,questions,createdAt:FieldValue.serverTimestamp(),status:"pending"});
       return {diagnosticId:ref.id,className,subject,topic,questions:questions.map(({answer,explanation,...q})=>q)};
     }
     case "adaptive-tutor": {
@@ -1162,7 +1162,7 @@ async function run(name, req) {
       let correct=0;for(let i=0;i<count;i++)if(answers[i]===questions[i].answer)correct++;
       const score=count?correct/count:0,level=score<0.4?"Beginner":score<0.8?"Intermediate":"Advanced";
       if(!process.env.CUSTOM_MODEL_URL&&!process.env.GEMINI_API_KEY)fail("failed-precondition","Gemini या Custom Model configure नहीं है।");
-      const prompt=["You are EduFuture's adaptive one-to-one school tutor. Teach ONLY one micro-concept now; do not dump a full chapter.","Class: "+record.className,"Subject: "+record.subject,"Topic: "+record.topic,"Diagnostic level: "+level,"Student score: "+correct+"/"+count,"Use simple Hindi with familiar Indian classroom examples. Keep the lesson concise and step-by-step. Include one simple text flow diagram using arrows, then one 3-option mini-test.","Return ONLY JSON: {\"level\":\"Beginner|Intermediate|Advanced\",\"conceptTitle\":\"...\",\"lesson\":\"...\",\"diagram\":\"A → B → C\",\"miniTest\":{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}}"].join("\n");
+      const prompt=["You are EduFuture's adaptive one-to-one school tutor. Teach ONLY one micro-concept now; do not dump a full chapter.","Class: "+record.className,"Board: "+(record.board||"Other State Board"),"Subject: "+record.subject,"Topic: "+record.topic,"Diagnostic level: "+level,"Student score: "+correct+"/"+count,"Use simple Hindi with familiar Indian classroom examples. Keep the lesson concise and step-by-step. Include one simple text flow diagram using arrows, then one 3-option mini-test.","Return ONLY JSON: {\"level\":\"Beginner|Intermediate|Advanced\",\"conceptTitle\":\"...\",\"lesson\":\"...\",\"diagram\":\"A → B → C\",\"miniTest\":{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}}"].join("\n");
       const response=await learningModelRequest(prompt,{maxOutputTokens:2200,temperature:0.3,json:true});
       let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Adaptive lesson नहीं बन सका।");
       let lesson;try{lesson=JSON.parse(String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,"").trim())}catch{fail("unavailable","AI lesson format गलत है।");}
