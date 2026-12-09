@@ -108,13 +108,13 @@ onAuthStateChanged(auth,async u=>{
     $("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");
     $("profileName").textContent=displayName;
     $("profileEmail").textContent=u.email||"";
-    if($("profileClass"))$("profileClass").textContent=profile.className?"Class: "+profile.className:"";
+    if($("profileClass"))$("profileClass").textContent=[profile.className,profile.board,profile.medium].filter(Boolean).join(" • ");
     $("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"?"Teacher":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
     openApp();
     tab="home";
-    if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className)){showStudentProfileSetup(u,profile);return;}
+    if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
   }catch(e){
@@ -135,7 +135,7 @@ async function showStudentProfileSetup(current,profile={}){
       const saved=await call("saveStudentProfile",{displayName,className,board,medium});
       await updateProfile(current,{displayName:saved.displayName});
       $("identity").textContent=saved.displayName;$("avatarInitial").textContent=saved.displayName.charAt(0).toLocaleUpperCase("hi-IN");$("profileName").textContent=saved.displayName;
-      if($("profileClass"))$("profileClass").textContent="Class: "+saved.className;
+      if($("profileClass"))$("profileClass").textContent=[saved.className,board,medium].filter(Boolean).join(" • ");
       render();
     }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false}
   };
