@@ -25,7 +25,7 @@ body,.app-shell,.app-main,.content{background:var(--ef-mint)!important;color:var
 
 /* Strict five-colour theme override: wins over legacy module stylesheets. */
 :root{color-scheme:light;--ef-mint:#EAFDF8;--ef-card:#E5E9EC;--ef-lilac:#DDCAD9;--ef-orchid:#D1B1CB;--ef-mauve:#7C616C}
-*,*::before,*::after{color:#7C616C!important;border-color:#D1B1CB!important;box-shadow:none!important;background-image:none!important}
+*,*::before,*::after{background-color:transparent!important;color:#7C616C!important;border-color:#D1B1CB!important;box-shadow:none!important;background-image:none!important}
 html,body,#publicHome,.app-shell,.app-main,.content,#view{background-color:#EAFDF8!important;color:#7C616C!important}
 section,main,.content>div,.content>section,.content>article,.panel,.card,.stat,.dashboard-card,.quiz-card,.jack-card,.adaptive-card,.adaptive-hero,.vault-card,.ef-public-art-card,.ef-public-feature,.ef-public-cta,.profile-setup-card,.auth-card{background-color:#E5E9EC!important;color:#7C616C!important}
 header,.topbar,.sidebar,.nav,.mobile-bottom-nav,.ef-public-nav{background-color:#7C616C!important;color:#EAFDF8!important}
