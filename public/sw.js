@@ -1,5 +1,5 @@
-const CACHE="edufuture-static-v46";
-const STATIC=["./","./index.html","./style.css","./redesign.css","./landing.css","./edufuture-theme.css","./jack-spoken.js","./adaptive-learning.js","./app.js","./firebase-config.js","./question-bank-tools.js","./ai-learning.js","./learning-lab.js","./learning-lab.css","./manifest.webmanifest","./icon.svg"];
+const CACHE="edufuture-static-v47";
+const STATIC=["./","./index.html","./style.css","./redesign.css","./landing.css","./edufuture-theme.css","./jack-spoken.js","./adaptive-learning.js","./study-vault.js","./app.js","./firebase-config.js","./question-bank-tools.js","./ai-learning.js","./learning-lab.js","./learning-lab.css","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
