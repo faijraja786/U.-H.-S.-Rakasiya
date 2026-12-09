@@ -7,7 +7,8 @@ const vocab=[["Curious","जिज्ञासु","Interested in learning","ind
 let recognition=null,lastTranscript="",wordIndex=0;
 function status(msg,error=false){const el=$("jackStatus");if(el){el.textContent=msg;el.dataset.error=error?"1":"0";}}
 function speak(text,slow=false){if(!("speechSynthesis"in window)){status("Text-to-speech is not supported in this browser.",true);return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-IN";u.rate=slow?.72:0.94;speechSynthesis.speak(u);}
-function fillerWords(actual){return (actual.toLowerCase().match(/\b(umm+|uh+|um+|like|actually|basically|matlab)\b/g)||[]);}\nfunction compareWords(expected,actual){const a=expected.toLowerCase().replace(/[^a-z0-9' ]/g,"").split(/\s+/),b=actual.toLowerCase().replace(/[^a-z0-9' ]/g,"").split(/\s+/);let j=0;return a.map(w=>{const ok=b.slice(j,j+2).includes(w);if(ok)j=b.indexOf(w,j)+1;return {word:w,ok};});}
+function fillerWords(actual){return (actual.toLowerCase().match(/\b(umm+|uh+|um+|like|actually|basically|matlab)\b/g)||[]);}
+function compareWords(expected,actual){const a=expected.toLowerCase().replace(/[^a-z0-9' ]/g,"").split(/\s+/),b=actual.toLowerCase().replace(/[^a-z0-9' ]/g,"").split(/\s+/);let j=0;return a.map(w=>{const ok=b.slice(j,j+2).includes(w);if(ok)j=b.indexOf(w,j)+1;return {word:w,ok};});}
 window.jackSpokenPage=async function(){
  const page=$("view");page.innerHTML=`<section class="jack-page">
  <header class="jack-hero"><div><span class="jack-kicker">EDUFUTURE • SPOKEN ENGLISH STUDIO</span><h1>Meet <em>Jack</em></h1><p>Listen, speak, practise and build confidence—one small step at a time.</p></div><div class="jack-avatar" aria-label="Jack tutor avatar"><span>J</span><i></i></div></header>
