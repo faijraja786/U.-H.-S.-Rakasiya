@@ -1140,7 +1140,7 @@ async function run(name, req) {
       const profileSnap=await db.doc("roles/"+uid).get(),profile=profileSnap.exists?profileSnap.data():{};
       const className=String(d.className||profile.className||"").trim().slice(0,30),subject=String(d.subject||"").trim().slice(0,80),topic=String(d.topic||"").trim().slice(0,140);
       if(!className||!subject||!topic)fail("invalid-argument","Class, subject और topic चुनें।");
-      const apiKey=String(process.env.GEMINI_API_KEY||"").trim();if(!apiKey)fail("failed-precondition","AI key अभी configure नहीं है।");
+      if(!process.env.CUSTOM_MODEL_URL&&!process.env.GEMINI_API_KEY)fail("failed-precondition","Gemini या Custom Model configure नहीं है।");
       const prior=await db.collection("studentLearning").doc(uid).collection("topics").where("topic","==",topic).limit(1).get();
       const history=prior.empty?"No previous topic record.":JSON.stringify(prior.docs[0].data()).slice(0,1200);
       const prompt=["Create exactly 4 short diagnostic questions for an Indian school learner.","Class: "+className,"Subject: "+subject,"Topic: "+topic,"Previous learning context: "+history,"Questions should progress from basic to challenging, mix conceptual and simple application questions, and be answerable without long writing.","Return ONLY JSON: {\"questions\":[{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}]} Each answer is an index 0-3."].join("\n");
@@ -1174,7 +1174,7 @@ async function run(name, req) {
       const role=await roleOf(uid);if(!["student","admin","superadmin"].includes(role))fail("permission-denied","Jack केवल Student और Admin के लिए उपलब्ध है।");
       const mode=["grammar","interview","conversation","challenge"].includes(d.mode)?d.mode:"conversation",answer=String(d.answer||"").trim().slice(0,1800),scenario=String(d.scenario||"School introduction").slice(0,100);
       if(!answer)fail("invalid-argument","अपना जवाब लिखें या बोलें।");
-      const apiKey=String(process.env.GEMINI_API_KEY||"").trim();if(!apiKey)fail("failed-precondition","Gemini API Key Render में configure नहीं है।");
+      if(!process.env.CUSTOM_MODEL_URL&&!process.env.GEMINI_API_KEY)fail("failed-precondition","Gemini या Custom Model configure नहीं है।");
       const prompt=["You are Jack, a kind and encouraging spoken-English coach for Indian school students. Keep feedback age-appropriate, respectful and practical.","Mode: "+mode,"Scenario: "+scenario,"Student text: "+answer,"For grammar mode, give a natural corrected English sentence and explain the main correction simply in Hindi.","For interview mode, respond like an interviewer, give 2-3 actionable tips in simple language, and estimate scores from 1 to 10 for fluency, grammar, vocabulary and confidence based only on the written transcript. Do not claim to measure voice tone or actual confidence.","Return ONLY JSON: {\"reply\":\"...\",\"scores\":{\"fluency\":0,\"grammar\":0,\"vocabulary\":0,\"confidence\":0}}"].join("\n");
       const response=await learningModelRequest(prompt,{maxOutputTokens:1200,temperature:0.35,json:true});
       let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Jack अभी जवाब नहीं दे पाया।");
