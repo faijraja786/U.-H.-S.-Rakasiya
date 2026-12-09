@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "collections": {
     "users": {
       "document": {
@@ -21,7 +21,9 @@
           }
         ],
         "dailyStreak": "number",
-        "lastStudyDate": "timestamp"
+        "lastStudyDate": "timestamp",
+        "examDate": "date | null",
+        "dailyGoalMinutes": "number"
       }
     },
     "studentLearning": {
@@ -63,6 +65,50 @@
             "vocabulary": "number",
             "confidence": "number"
           },
+          "createdAt": "timestamp"
+        }
+      ],
+      "mistakes": [
+        {
+          "question": "string",
+          "correctAnswer": "string",
+          "studentAnswer": "string",
+          "topic": "string",
+          "source": "quiz | jack | practice | tutor",
+          "reviewed": "boolean",
+          "createdAt": "timestamp"
+        }
+      ],
+      "bookmarks": [
+        {
+          "title": "string",
+          "content": "string",
+          "kind": "formula | concept | date | diagram | doubt",
+          "subject": "string",
+          "className": "string",
+          "createdAt": "timestamp"
+        }
+      ],
+      "settings": {
+        "examDate": "date | null",
+        "dailyGoalMinutes": "number",
+        "updatedAt": "timestamp"
+      },
+      "whySessions": [
+        {
+          "topic": "string",
+          "subject": "string",
+          "step": "string",
+          "explanation": "object",
+          "createdAt": "timestamp"
+        }
+      ],
+      "speakingChallenges": [
+        {
+          "prompt": "string",
+          "transcript": "string",
+          "fillerWords": "array",
+          "scores": "object",
           "createdAt": "timestamp"
         }
       ]
