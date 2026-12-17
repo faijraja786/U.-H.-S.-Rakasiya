@@ -139,7 +139,7 @@
       if (status) status.textContent = selected + " selected. Start learning whenever you are ready.";
     }));
     document.addEventListener("click", event => {
-      if (event.target.closest("#landingGuestAI, #landingPractice, [data-guest-target], [data-open-gyan]")) openGyan(event);
+      if (event.target.closest("[data-open-gyan]")) openGyan(event);
     }, true);
   </script>
 </body>
