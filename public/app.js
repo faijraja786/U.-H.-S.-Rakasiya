@@ -51,7 +51,25 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("EduFuture: browser persistence unavailable; continuing with default Firebase Auth persistence.",e)}
 let user=null, role="student", tab="home", activeQuiz=null, answers={}, timer=null, activeQrStop=null;
 
-function msg(t,ok=false){$("authMessage").textContent=t;$("authMessage").className=ok?"success":"error"}
+function friendlyAuthError(error){
+  const code=String(error?.code||"");
+  const messages={
+    "auth/invalid-credential":"Email या password सही नहीं है। दोनों जाँचकर फिर कोशिश करें।",
+    "auth/user-not-found":"इस email से account नहीं मिला। पहले account बनाएँ।",
+    "auth/wrong-password":"Password सही नहीं है। Forgot Password से नया password बना सकते हैं।",
+    "auth/invalid-email":"Email address का format सही नहीं है।",
+    "auth/user-disabled":"यह account अभी disabled है। सहायता के लिए EduFuture support से संपर्क करें।",
+    "auth/too-many-requests":"बहुत बार कोशिश हुई है। थोड़ी देर बाद फिर कोशिश करें।",
+    "auth/network-request-failed":"Internet connection नहीं मिल रहा। Connection जाँचकर फिर कोशिश करें।",
+    "auth/operation-not-allowed":"Email/Password sign-in Firebase project में enabled नहीं है।",
+    "auth/email-already-in-use":"इस email से account पहले से बना है। Sign In करें।",
+    "auth/weak-password":"Password कम से कम 6 characters का रखें।",
+    "auth/popup-blocked":"Google sign-in popup browser ने block किया। Popup allow करके फिर कोशिश करें।",
+    "auth/popup-closed-by-user":"Google sign-in बंद हो गया। फिर कोशिश कर सकते हैं।"
+  };
+  return messages[code]||String(error?.message||"Sign-in में समस्या आई। कृपया फिर कोशिश करें।").replace(/^Firebase: /,"").replace(/ \(auth\/[^)]+\)\.?$/,"");
+}
+function msg(t,ok=false){const node=$("authMessage");if(!node)return;node.textContent=t;node.className=ok?"success":"error";node.setAttribute("aria-live","polite")}
 function alertMsg(t){window.alert(t)}
 function panel(title,body){$("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">U.H.S. RAKASIYA • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+body+'</div></section>'}
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
@@ -69,10 +87,25 @@ $("landingGuestAI").onclick=()=>startGuest("aichat");
 $("landingGuestLab").onclick=()=>startGuest("learning");
 $("landingPractice").onclick=()=>startGuest("aichat");
 document.querySelectorAll("[data-guest-target]").forEach(b=>b.onclick=()=>startGuest(b.dataset.guestTarget));
-$("signup").onclick=async()=>{try{const name=$("name").value.trim(),email=$("email").value.trim(),password=$("password").value;if(!name||!email||password.length<6)throw Error("Enter your name, email, and a password of at least 6 characters.");const c=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(c.user,{displayName:name})}catch(e){msg(e.message)}};
-$("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){msg(e.message)}};
+$("signup").onclick=async()=>{
+  const button=$("signup"),name=$("name").value.trim(),email=$("email").value.trim(),password=$("password").value;
+  if(!name||!email||password.length<6){msg("अपना नाम, सही email और कम से कम 6 characters का password भरें।");return}
+  button.disabled=true;button.dataset.oldText=button.textContent;button.textContent="Account बना रहे हैं…";msg("");
+  try{const c=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(c.user,{displayName:name})}
+  catch(e){msg(friendlyAuthError(e))}
+  finally{button.disabled=false;button.textContent=button.dataset.oldText||"Create Student Account"}
+};
+$("login").onclick=async()=>{
+  const button=$("login"),email=$("email").value.trim(),password=$("password").value;
+  if(!email||!password){msg("अपना email और password दोनों भरें।");(!email?$("email"):$("password")).focus();return}
+  button.disabled=true;button.dataset.oldText=button.textContent;button.textContent="Signing in…";msg("");
+  try{await signInWithEmailAndPassword(auth,email,password)}
+  catch(e){msg(friendlyAuthError(e))}
+  finally{button.disabled=false;button.textContent=button.dataset.oldText||"Sign In"}
+};
+["email","password"].forEach(id=>$(id).addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();$("login").click()}}));
 $("togglePassword").onclick=()=>{const field=$("password"),show=field.type==="password";field.type=show?"text":"password";$("togglePassword").textContent=show?"Hide":"Show";$("togglePassword").setAttribute("aria-label",show?"Hide password":"Show password");$("togglePassword").setAttribute("aria-pressed",String(show))};
-$("google").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){msg(e.message)}};
+$("google").onclick=async()=>{const button=$("google");button.disabled=true;button.dataset.oldText=button.textContent;button.textContent="Google sign-in खुल रहा है…";msg("");try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){msg(friendlyAuthError(e))}finally{button.disabled=false;button.textContent=button.dataset.oldText||"Continue with Google"}};
 $("reset").onclick=async()=>{try{const email=$("email").value.trim();if(!email)throw Error("Enter your email first.");await sendPasswordResetEmail(auth,email);msg("Password reset link ईमेल पर भेज दिया गया है।",true)}catch(e){msg(e.message)}};
 $("profileToggle").onclick=()=>{const menu=$("profileMenu"),open=menu.hidden;menu.hidden=!open;$("profileToggle").setAttribute("aria-expanded",String(open))};
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")){$("profileMenu").hidden=true;$("profileToggle").setAttribute("aria-expanded","false")}});
