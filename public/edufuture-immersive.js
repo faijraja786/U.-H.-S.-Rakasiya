@@ -5,11 +5,15 @@ function bindStage(stage){
  stage.addEventListener("pointermove",event=>{
   if(event.pointerType==="touch")return;
   const r=stage.getBoundingClientRect(),x=clamp((event.clientX-r.left)/r.width,0,1),y=clamp((event.clientY-r.top)/r.height,0,1);
-  stage.style.setProperty("--efs-mx",((x-.5)*2).toFixed(3));
-  stage.style.setProperty("--efs-my",((y-.5)*2).toFixed(3));
+  const mx=(x-.5)*2,my=(y-.5)*2;
+  stage.style.setProperty("--efs-laptop-x",(-mx*9).toFixed(1)+"px");stage.style.setProperty("--efs-laptop-y",(-my*7).toFixed(1)+"px");stage.style.setProperty("--efs-laptop-r",(-mx*4).toFixed(1)+"deg");
+  stage.style.setProperty("--efs-book-x",(mx*8).toFixed(1)+"px");stage.style.setProperty("--efs-book-y",(my*6).toFixed(1)+"px");
+  stage.style.setProperty("--efs-note-x",(-mx*7).toFixed(1)+"px");stage.style.setProperty("--efs-note-y",(my*5).toFixed(1)+"px");
+  stage.style.setProperty("--efs-sticky-x",(mx*7).toFixed(1)+"px");stage.style.setProperty("--efs-sticky-y",(-my*8).toFixed(1)+"px");
+  stage.style.setProperty("--efs-float-x",(-mx*12).toFixed(1)+"px");stage.style.setProperty("--efs-float-y",(-my*9).toFixed(1)+"px");
   stage.classList.add("is-active");
  });
- stage.addEventListener("pointerleave",()=>{stage.style.setProperty("--efs-mx","0");stage.style.setProperty("--efs-my","0");stage.classList.remove("is-active")});
+ stage.addEventListener("pointerleave",()=>{["laptop-x","laptop-y","laptop-r","book-x","book-y","note-x","note-y","sticky-x","sticky-y","float-x","float-y"].forEach(key=>stage.style.removeProperty("--efs-"+key));stage.classList.remove("is-active")});
  stage.addEventListener("focusin",()=>stage.classList.add("is-active"));
  stage.addEventListener("focusout",()=>stage.classList.remove("is-active"));
 }
