@@ -51,7 +51,7 @@ function addLearningLab(root=document){
   <button type="button" data-lab-mode="math" aria-pressed="false">Maths · Graph</button>
  </div>
  <div class="efs-lab-stage" data-mode="physics">
-  <div class="efs-lab-visual" aria-hidden="true"><div class="efs-lab-ring"></div><div class="efs-lab-orb" data-mode="physics"></div></div>
+  <div class="efs-lab-visual" aria-hidden="true"><div class="efs-lab-ring"></div><div class="efs-lab-orb" data-mode="physics"></div><div class="efs-lab-electrons"></div><svg class="efs-lab-graph" viewBox="0 0 120 120" role="presentation"><path d="M0 98 H120 M60 0 V120" class="efs-graph-axis"/><path d="M0 8 Q30 118 60 110 Q90 118 120 8" class="efs-graph-curve"/><circle data-graph-dot cx="80" cy="98" r="5"/></svg></div>
   <div class="efs-lab-controls"><h3 data-lab-title>Motion Explorer</h3><p data-lab-copy>गति, दूरी और समय के संबंध को बदलकर देखें।</p>
    <label for="efsLabRange">Speed: <output data-lab-value>5 m/s</output></label><input id="efsLabRange" type="range" min="1" max="20" value="5" step="1">
    <div class="efs-lab-result" data-lab-result>10 seconds में दूरी = 50 metres</div><p class="efs-lab-note" data-lab-note>Formula: दूरी = चाल × समय</p>
@@ -59,7 +59,7 @@ function addLearningLab(root=document){
  </div>`;
  if(isPublic&&host.classList.contains("ef-public-features"))host.insertAdjacentElement("afterend",lab);else if(isStudy&&host.classList.contains("article")){const related=host.querySelector(".related");if(related)related.insertAdjacentElement("beforebegin",lab);else host.append(lab)}else host.append(lab);
  const stage=lab.querySelector(".efs-lab-stage"),orb=lab.querySelector(".efs-lab-orb"),range=lab.querySelector("#efsLabRange"),value=lab.querySelector("[data-lab-value]"),result=lab.querySelector("[data-lab-result]");
- const title=lab.querySelector("[data-lab-title]"),copy=lab.querySelector("[data-lab-copy]"),note=lab.querySelector("[data-lab-note]"),ring=lab.querySelector(".efs-lab-ring");
+ const title=lab.querySelector("[data-lab-title]"),copy=lab.querySelector("[data-lab-copy]"),note=lab.querySelector("[data-lab-note]"),ring=lab.querySelector(".efs-lab-ring"),electrons=lab.querySelector(".efs-lab-electrons"),graphDot=lab.querySelector("[data-graph-dot]");\n for(let i=0;i<8;i++){const electron=document.createElement("i");electron.className="efs-electron";electrons.append(electron)}
  const configs={
   physics:{title:"Motion Explorer",copy:"गति, दूरी और समय के संबंध को बदलकर देखें।",label:"Speed",unit:"m/s",min:1,max:20,initial:5,result:v=>"10 seconds में दूरी = "+(v*10)+" metres",note:"Formula: दूरी = चाल × समय",mode:"physics"},
   atom:{title:"Atom Explorer",copy:"परमाणु के मॉडल में इलेक्ट्रॉन संख्या बदलें। यह एक सरल शैक्षिक मॉडल है।",label:"Electrons",unit:"",min:1,max:8,initial:2,result:v=>"Model में "+v+" electron दिखाए गए हैं।",note:"ध्यान दें: यह Bohr model का सरल दृश्य है, वास्तविक परमाणु का पूरा चित्र नहीं।",mode:"atom"},
@@ -72,7 +72,7 @@ function addLearningLab(root=document){
   lab.querySelectorAll("[data-lab-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.labMode===mode)));
   ring.hidden=false;
  }
- range.addEventListener("input",()=>{const c=configs[stage.dataset.mode],v=Number(range.value);value.textContent=v+(c.unit?" "+c.unit:"");result.textContent=c.result(v);if(c.mode==="physics")stage.style.setProperty("--efs-motion-x",(v*5)+"px");if(c.mode==="atom"){ring.style.width=(190+v*12)+"px";ring.style.height=(70+v*5)+"px"}if(c.mode==="math")orb.style.setProperty("--lab-y",(v*v-4)+"")});
+ range.addEventListener("input",()=>{const c=configs[stage.dataset.mode],v=Number(range.value);value.textContent=v+(c.unit?" "+c.unit:"");result.textContent=c.result(v);if(c.mode==="physics")stage.style.setProperty("--efs-motion-x",(v*5)+"px");if(c.mode==="atom"){ring.style.width=(190+v*12)+"px";ring.style.height=(70+v*5)+"px";electrons.querySelectorAll(".efs-electron").forEach((el,i)=>el.style.display=i<v?"block":"none")}if(c.mode==="math"){graphDot.setAttribute("cx",String((v+6)*10));graphDot.setAttribute("cy",String(110-((v*v-4)+4)*2.8))}});
  lab.querySelectorAll("[data-lab-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.labMode)));
  setMode("physics");
 }
