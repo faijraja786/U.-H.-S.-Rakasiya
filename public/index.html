@@ -122,7 +122,7 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=ultimate-20261209-2"></script>
+  <script type="module" src="./app.js?v=auth-fix-20261217-1"></script>
   <script type="module" src="./question-bank-tools.js"></script>
   <script type="module" src="./ai-learning.js?v=ultimate-20261128-3"></script>
   <script type="module" src="./learning-lab.js?v=backend-wiring-20261118-5"></script>
@@ -133,7 +133,7 @@
     const openGyan = event => { event.preventDefault(); event.stopImmediatePropagation(); window.location.href = "./learn.html"; };
     document.querySelectorAll("[data-pick-class]").forEach(button => button.addEventListener("click", () => {
       const selected = button.dataset.pickClass;
-      document.getElementById("guestClass").value = selected;
+      sessionStorage.setItem("ef_selected_class", selected);
       document.querySelectorAll("[data-pick-class]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       const status = document.getElementById("guestStatus");
       if (status) status.textContent = selected + " selected. Start learning whenever you are ready.";
