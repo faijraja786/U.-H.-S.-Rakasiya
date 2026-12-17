@@ -71,7 +71,10 @@ function friendlyAuthError(error){
 }
 function msg(t,ok=false){const node=$("authMessage");if(!node)return;node.textContent=t;node.className=ok?"success":"error";node.setAttribute("aria-live","polite")}
 function alertMsg(t){window.alert(t)}
-function panel(title,body){$("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">U.H.S. RAKASIYA • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+body+'</div></section>'}
+function panel(title,body){
+  const warning=window.__efApiWarning?'<p class="ef-api-warning" role="status">आपका account sign in है। कुछ online tools server connection लौटने तक उपलब्ध नहीं हो सकते।</p>':"";
+  $("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">U.H.S. RAKASIYA • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+warning+body+'</div></section>'
+}
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
 function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").hidden=false }
 function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
@@ -120,10 +123,11 @@ $("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
   user=u;if(!u){openPublicHome();return}
   try{
-    const roleInfo=await call("ensureStudentRole");
+    let backendReady=true,roleInfo={role:"student"};
+    try{roleInfo=await call("ensureStudentRole")}catch(backendError){backendReady=false;window.__efApiWarning=true;console.warn("EduFuture API unavailable after Firebase sign-in:",backendError)}
     role=roleInfo?.role||"student";
-    // The first configured bootstrap email is promoted automatically; all other students remain students.
-    if(role==="student"&&!u.isAnonymous){
+    // Bootstrap promotion is attempted only when the API is reachable.
+    if(backendReady&&role==="student"&&!u.isAnonymous){
       try{const promoted=await call("bootstrapFirstAdmin");role=promoted?.role||"superadmin"}catch{}
     }
     // Refresh the authoritative role once after bootstrap; never infer access from the visible label.
@@ -133,8 +137,8 @@ onAuthStateChanged(auth,async u=>{
     let profileSnap=await getDoc(doc(db,"roles",u.uid));
     let profile=profileSnap.exists()?profileSnap.data():{};
     if(u.isAnonymous&&!profile.className){
-      await call("saveStudentProfile",{displayName:"Guest Learner",className:sessionStorage.getItem("ef_guest_class")||"Class 10",board:sessionStorage.getItem("ef_guest_board")||"Other State Board",medium:sessionStorage.getItem("ef_guest_medium")||"Hindi"});
-      profileSnap=await getDoc(doc(db,"roles",u.uid));profile=profileSnap.exists()?profileSnap.data():{};
+      const guestProfile={displayName:"Guest Learner",className:sessionStorage.getItem("ef_guest_class")||"Class 10",board:sessionStorage.getItem("ef_guest_board")||"Other State Board",medium:sessionStorage.getItem("ef_guest_medium")||"Hindi"};
+      if(backendReady){try{await call("saveStudentProfile",guestProfile);profileSnap=await getDoc(doc(db,"roles",u.uid));profile=profileSnap.exists()?profileSnap.data():guestProfile}catch(guestError){window.__efApiWarning=true;profile=guestProfile;console.warn("Guest profile sync unavailable:",guestError)}}else profile=guestProfile;
     }
     const displayName=profile.displayName||u.displayName||u.email||"Guest Learner";
     $("identity").textContent=displayName;
@@ -151,9 +155,9 @@ onAuthStateChanged(auth,async u=>{
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
   }catch(e){
-    console.error("EduFuture role verification failed:",e);
-    openApp();
-    panel("Connection issue",'<p class="error">We could not verify your account right now. Your sign-in session has been kept safe. Check your internet connection and try again.</p><button id="retryRoleVerification" class="primary">Retry</button>');
+    console.error("EduFuture workspace setup failed after sign-in:",e);
+    window.__efApiWarning=true;role="student";openApp();
+    panel("You are signed in",'<p>Your Firebase sign-in session is active, but the workspace could not finish loading because a data service did not respond. Your account has not been signed out.</p><button id="retryRoleVerification" class="primary" type="button">Try again ↗</button>');
     $("retryRoleVerification").onclick=()=>window.location.reload();
   }
 });
