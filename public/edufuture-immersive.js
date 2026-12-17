@@ -59,7 +59,8 @@ function addLearningLab(root=document){
  </div>`;
  if(isPublic&&host.classList.contains("ef-public-features"))host.insertAdjacentElement("afterend",lab);else if(isStudy&&host.classList.contains("article")){const related=host.querySelector(".related");if(related)related.insertAdjacentElement("beforebegin",lab);else host.append(lab)}else host.append(lab);
  const stage=lab.querySelector(".efs-lab-stage"),orb=lab.querySelector(".efs-lab-orb"),range=lab.querySelector("#efsLabRange"),value=lab.querySelector("[data-lab-value]"),result=lab.querySelector("[data-lab-result]");
- const title=lab.querySelector("[data-lab-title]"),copy=lab.querySelector("[data-lab-copy]"),note=lab.querySelector("[data-lab-note]"),ring=lab.querySelector(".efs-lab-ring"),electrons=lab.querySelector(".efs-lab-electrons"),graphDot=lab.querySelector("[data-graph-dot]");\n for(let i=0;i<8;i++){const electron=document.createElement("i");electron.className="efs-electron";electrons.append(electron)}
+ const title=lab.querySelector("[data-lab-title]"),copy=lab.querySelector("[data-lab-copy]"),note=lab.querySelector("[data-lab-note]"),ring=lab.querySelector(".efs-lab-ring"),electrons=lab.querySelector(".efs-lab-electrons"),graphDot=lab.querySelector("[data-graph-dot]");
+ for(let i=0;i<8;i++){const electron=document.createElement("i");electron.className="efs-electron";electrons.append(electron)}
  const configs={
   physics:{title:"Motion Explorer",copy:"गति, दूरी और समय के संबंध को बदलकर देखें।",label:"Speed",unit:"m/s",min:1,max:20,initial:5,result:v=>"10 seconds में दूरी = "+(v*10)+" metres",note:"Formula: दूरी = चाल × समय",mode:"physics"},
   atom:{title:"Atom Explorer",copy:"परमाणु के मॉडल में इलेक्ट्रॉन संख्या बदलें। यह एक सरल शैक्षिक मॉडल है।",label:"Electrons",unit:"",min:1,max:8,initial:2,result:v=>"Model में "+v+" electron दिखाए गए हैं।",note:"ध्यान दें: यह Bohr model का सरल दृश्य है, वास्तविक परमाणु का पूरा चित्र नहीं।",mode:"atom"},
