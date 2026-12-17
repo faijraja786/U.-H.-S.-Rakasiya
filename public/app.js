@@ -59,10 +59,10 @@ function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").h
 function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
 function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true }
 
-$("landingLogin").onclick=$("landingLoginBottom").onclick=$("landingLoginPlan").onclick=$("loginBack").onclick=()=>openLogin();
+["landingLogin","landingLoginBottom","landingLoginPlan","loginBack"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",openLogin)});
 async function startGuest(target){
  const status=$("guestStatus");if(status)status.textContent="Opening guest learning…";
- try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",$("guestClass").value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
+ try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",sessionStorage.getItem("ef_selected_class")||$("guestClass")?.value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
  catch(e){sessionStorage.removeItem("ef_guest_target");if(status)status.textContent="Guest access is not enabled yet. Sign In, or enable Anonymous sign-in in Firebase Authentication.";}
 }
 $("landingGuestAI").onclick=()=>startGuest("aichat");
