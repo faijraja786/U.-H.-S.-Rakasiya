@@ -71,7 +71,7 @@ function addLearningLab(root=document){
   title.textContent=c.title;copy.textContent=c.copy;lab.querySelector("label").firstChild.textContent=c.label+": ";
   value.textContent=c.initial+(c.unit?" "+c.unit:"");result.textContent=c.result(c.initial);note.textContent=c.note;
   lab.querySelectorAll("[data-lab-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.labMode===mode)));
-  ring.hidden=false;
+  ring.hidden=false;electrons.querySelectorAll(".efs-electron").forEach((el,i)=>el.style.display=mode==="atom"&&i<c.initial?"block":"none");graphDot.setAttribute("cx",String((c.initial+6)*10));graphDot.setAttribute("cy",String(110-((c.initial*c.initial-4)+4)*2.8));
  }
  range.addEventListener("input",()=>{const c=configs[stage.dataset.mode],v=Number(range.value);value.textContent=v+(c.unit?" "+c.unit:"");result.textContent=c.result(v);if(c.mode==="physics")stage.style.setProperty("--efs-motion-x",(v*5)+"px");if(c.mode==="atom"){ring.style.width=(190+v*12)+"px";ring.style.height=(70+v*5)+"px";electrons.querySelectorAll(".efs-electron").forEach((el,i)=>el.style.display=i<v?"block":"none")}if(c.mode==="math"){graphDot.setAttribute("cx",String((v+6)*10));graphDot.setAttribute("cy",String(110-((v*v-4)+4)*2.8))}});
  lab.querySelectorAll("[data-lab-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.labMode)));
