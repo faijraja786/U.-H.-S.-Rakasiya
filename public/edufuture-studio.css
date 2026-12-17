@@ -69,7 +69,7 @@ label{color:var(--efs-ink)!important;font-weight:700!important}
 .ef-public-feature{padding:24px!important;transition:transform .25s ease,box-shadow .25s ease!important}
 .ef-public-feature:nth-child(3n+2){background:linear-gradient(145deg,#F1ECF7,#E8EFEA)!important}
 .ef-public-feature:nth-child(3n){background:linear-gradient(145deg,#F8EEE5,#F0E8D8)!important}
-.ef-public-feature:hover{transform:translateY(-7px)!important;box-shadow:var(--efs-shadow)!important}
+.ef-public-feature:hover{box-shadow:var(--efs-shadow)!important}
 .ef-public-feature h3{color:var(--efs-ink)!important}
 .ef-feature-icon{color:var(--efs-teal)!important}
 .ef-public-cta{padding:clamp(24px,4vw,44px)!important}
@@ -120,11 +120,11 @@ label{color:var(--efs-ink)!important;font-weight:700!important}
 .ef-public-feature:after,.study-card:after,.vault-card:after,.adaptive-card:after,.jack-card:after{content:"";position:absolute;right:18px;top:18px;width:23px;height:23px;border-radius:8px;background:linear-gradient(145deg,var(--efs-lav),var(--efs-blue));opacity:.26;transform:rotateY(32deg) rotateX(25deg);box-shadow:7px 7px 0 rgba(47,119,112,.12);pointer-events:none}
 .ef-3d-stage{perspective:1400px!important;transform-style:preserve-3d!important}
 .ef-3d-laptop,.ef-3d-book,.ef-3d-notebook,.ef-3d-sticky,.ef-3d-pen,.ef-3d-float{filter:drop-shadow(0 16px 15px rgba(38,68,66,.12))}
-.ef-3d-laptop{transform:translate3d(calc(var(--efs-mx,0)*-9px),calc(var(--efs-my,0)*-7px),24px) rotateY(calc(var(--efs-mx,0)*-4deg))!important}
-.ef-3d-book{transform:translate3d(calc(var(--efs-mx,0)*8px),calc(var(--efs-my,0)*6px),32px)!important}
-.ef-3d-notebook{transform:translate3d(calc(var(--efs-mx,0)*-7px),calc(var(--efs-my,0)*5px),42px) rotateZ(12deg)!important}
-.ef-3d-sticky{transform:translate3d(calc(var(--efs-mx,0)*7px),calc(var(--efs-my,0)*-8px),58px) rotate(8deg)!important}
-.ef-3d-float{transform:translate3d(calc(var(--efs-mx,0)*-12px),calc(var(--efs-my,0)*-9px),70px)!important}
+.ef-3d-laptop{transform:translate3d(var(--efs-laptop-x,0px),var(--efs-laptop-y,0px),24px) rotateY(var(--efs-laptop-r,0deg))!important}
+.ef-3d-book{transform:translate3d(var(--efs-book-x,0px),var(--efs-book-y,0px),32px)!important}
+.ef-3d-notebook{transform:translate3d(var(--efs-note-x,0px),var(--efs-note-y,0px),42px) rotateZ(12deg)!important}
+.ef-3d-sticky{transform:translate3d(var(--efs-sticky-x,0px),var(--efs-sticky-y,0px),58px) rotate(8deg)!important}
+.ef-3d-float{transform:translate3d(var(--efs-float-x,0px),var(--efs-float-y,0px),70px)!important}
 .ef-3d-crystal{position:absolute;right:12%;bottom:110px;width:76px;height:92px;z-index:5;transform-style:preserve-3d;animation:efsCrystal 7s ease-in-out infinite;pointer-events:none}
 .ef-3d-crystal:before,.ef-3d-crystal:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(184,168,216,.8),rgba(102,140,168,.35));clip-path:polygon(50% 0,100% 28%,78% 100%,22% 100%,0 28%);border:1px solid rgba(255,255,255,.65);box-shadow:inset 0 0 20px rgba(255,255,255,.5)}
 .ef-3d-crystal:after{transform:translateZ(-18px) rotateY(22deg);opacity:.65}
@@ -150,3 +150,6 @@ label{color:var(--efs-ink)!important;font-weight:700!important}
 @media(max-width:900px){.ef-3d-stage{min-height:440px!important}.ef-3d-crystal{right:5%;bottom:80px;scale:.8}.ef-3d-globe{right:0;top:20px;scale:.8}.ef-3d-molecule{left:0;bottom:110px;scale:.8}}
 @media(max-width:600px){.ef-public-hero{min-height:0!important;padding-top:28px!important}.ef-public-copy h1{font-size:clamp(40px,12vw,58px)!important}.ef-3d-stage{min-height:390px!important;scale:.96;transform-origin:top center}.ef-3d-crystal{scale:.62;right:0}.ef-3d-globe{scale:.65}.ef-3d-molecule{scale:.62;left:-6px}.ef-public-feature-grid{grid-template-columns:1fr!important}}
 @media(prefers-reduced-motion:reduce){.ef-3d-crystal,.ef-3d-molecule,.ef-3d-globe,.ef-page-heading:after{animation:none!important}}
+
+.ef-public-feature[data-efs-card="1"],.study-card[data-efs-card="1"],.vault-card[data-efs-card="1"],.adaptive-card[data-efs-card="1"],.jack-card[data-efs-card="1"]{transform:perspective(900px) rotateX(var(--efs-card-x,0deg)) rotateY(var(--efs-card-y,0deg))!important;transition:transform .22s ease,box-shadow .22s ease!important}
+.ef-public-feature[data-efs-card="1"]:hover,.study-card[data-efs-card="1"]:hover,.vault-card[data-efs-card="1"]:hover,.adaptive-card[data-efs-card="1"]:hover,.jack-card[data-efs-card="1"]:hover{box-shadow:var(--efs-shadow)!important}
