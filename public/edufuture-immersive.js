@@ -33,4 +33,51 @@ function enhance(root=document){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>enhance());else enhance();
 const target=document.getElementById("view");
 if(target&&"MutationObserver"in window)new MutationObserver(()=>enhance(target)).observe(target,{childList:true,subtree:true});
+
+function addLearningLab(root=document){
+ const isPublic=root===document&&document.querySelector(".ef-public-home");
+ const isStudy=root===document&&(document.querySelector(".study-library")||document.querySelector(".study-lesson"));
+ const view=root===document?document.querySelector("#view"):root;
+ const isStudentView=view&&(/student|learning|study|dashboard|class|lesson|quiz/i.test(view.innerText||"")||view.querySelector(".dashboard-hero"));
+ if(!isPublic&&!isStudy&&!isStudentView)return;
+ const host=isPublic?document.querySelector(".ef-public-cta")||document.querySelector(".ef-public-features")||document.querySelector(".ef-public-home"):isStudy?document.querySelector(".study-library")||document.querySelector(".study-lesson"):view;
+ if(!host||host.querySelector(":scope > .efs-learning-lab")||host.querySelector(".efs-learning-lab"))return;
+ const lab=document.createElement("section");lab.className="efs-learning-lab";lab.setAttribute("aria-label","Interactive 3D learning laboratory");
+ lab.innerHTML=`
+ <div class="efs-lab-head"><div><span class="efs-lab-kicker">TOUCH • EXPLORE • UNDERSTAND</span><h2>3D Learning Lab</h2><p>पढ़ाई को सिर्फ पढ़ें नहीं—मॉडल को बदलकर देखें और समझें कि concept कैसे काम करता है।</p></div></div>
+ <div class="efs-lab-tabs" role="group" aria-label="Choose learning activity">
+  <button type="button" data-lab-mode="physics" aria-pressed="true">Physics · Motion</button>
+  <button type="button" data-lab-mode="atom" aria-pressed="false">Chemistry · Atom</button>
+  <button type="button" data-lab-mode="math" aria-pressed="false">Maths · Graph</button>
+ </div>
+ <div class="efs-lab-stage" data-mode="physics">
+  <div class="efs-lab-visual" aria-hidden="true"><div class="efs-lab-ring"></div><div class="efs-lab-orb" data-mode="physics"></div></div>
+  <div class="efs-lab-controls"><h3 data-lab-title>Motion Explorer</h3><p data-lab-copy>गति, दूरी और समय के संबंध को बदलकर देखें।</p>
+   <label for="efsLabRange">Speed: <output data-lab-value>5 m/s</output></label><input id="efsLabRange" type="range" min="1" max="20" value="5" step="1">
+   <div class="efs-lab-result" data-lab-result>10 seconds में दूरी = 50 metres</div><p class="efs-lab-note" data-lab-note>Formula: दूरी = चाल × समय</p>
+  </div>
+ </div>`;
+ host.append(lab);
+ const stage=lab.querySelector(".efs-lab-stage"),orb=lab.querySelector(".efs-lab-orb"),range=lab.querySelector("#efsLabRange"),value=lab.querySelector("[data-lab-value]"),result=lab.querySelector("[data-lab-result]");
+ const title=lab.querySelector("[data-lab-title]"),copy=lab.querySelector("[data-lab-copy]"),note=lab.querySelector("[data-lab-note]"),ring=lab.querySelector(".efs-lab-ring");
+ const configs={
+  physics:{title:"Motion Explorer",copy:"गति, दूरी और समय के संबंध को बदलकर देखें।",label:"Speed",unit:"m/s",min:1,max:20,initial:5,result:v=>"10 seconds में दूरी = "+(v*10)+" metres",note:"Formula: दूरी = चाल × समय",mode:"physics"},
+  atom:{title:"Atom Explorer",copy:"परमाणु के मॉडल में इलेक्ट्रॉन संख्या बदलें। यह एक सरल शैक्षिक मॉडल है।",label:"Electrons",unit:"",min:1,max:8,initial:2,result:v=>"Model में "+v+" electron दिखाए गए हैं।",note:"ध्यान दें: यह Bohr model का सरल दृश्य है, वास्तविक परमाणु का पूरा चित्र नहीं।",mode:"atom"},
+  math:{title:"Quadratic Explorer",copy:"x का मान बदलें और y = x² − 4 का परिणाम देखें।",label:"x value",unit:"",min:-6,max:6,initial:2,result:v=>"जब x = "+v+", तब y = "+(v*v-4),note:"Formula: y = x² − 4 · Vertex: (0, −4)",mode:"math"}
+ };
+ function setMode(mode){
+  const c=configs[mode];if(!c)return;stage.dataset.mode=mode;orb.dataset.mode=mode;range.min=c.min;range.max=c.max;range.value=c.initial;range.step=1;
+  title.textContent=c.title;copy.textContent=c.copy;lab.querySelector("label").firstChild.textContent=c.label+": ";
+  value.textContent=c.initial+(c.unit?" "+c.unit:"");result.textContent=c.result(c.initial);note.textContent=c.note;
+  lab.querySelectorAll("[data-lab-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.labMode===mode)));
+  ring.hidden=false;
+ }
+ range.addEventListener("input",()=>{const c=configs[stage.dataset.mode],v=Number(range.value);value.textContent=v+(c.unit?" "+c.unit:"");result.textContent=c.result(v);if(c.mode==="physics")stage.style.setProperty("--efs-motion-x",(v*5)+"px");if(c.mode==="atom"){ring.style.width=(190+v*12)+"px";ring.style.height=(70+v*5)+"px"}if(c.mode==="math")orb.style.setProperty("--lab-y",(v*v-4)+"")});
+ lab.querySelectorAll("[data-lab-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.labMode)));
+ setMode("physics");
+}
+
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>addLearningLab());else addLearningLab();
+const labObserverTarget=document.getElementById("view");
+if(labObserverTarget&&"MutationObserver"in window)new MutationObserver(()=>addLearningLab(labObserverTarget)).observe(labObserverTarget,{childList:true,subtree:true});
 })();
