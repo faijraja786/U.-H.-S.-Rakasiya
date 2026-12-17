@@ -25,7 +25,8 @@
   <link rel="stylesheet" href="./edufuture-theme.css?v=edufuture-design-20261217">
   <link rel="stylesheet" href="./edufuture-complete.css?v=20261217-1">
   <link rel="stylesheet" href="./edufuture-3d.css?v=20261217-2">
-<link rel="stylesheet" href="./edufuture-premium.css?v=20261217-3"></head>
+<link rel="stylesheet" href="./edufuture-premium.css?v=20261217-3">  <link rel="stylesheet" href="./edufuture-studio.css?v=20261217-1">
+</head>
 <body>
   <main id="publicHome" class="ef-public-home">
 <header class="ef-public-nav"><a class="ef-public-brand" href="./"><span class="ef-public-logo">EF</span><span><b>EduFuture</b><small>U.H.S. Rakasiya</small></span></a><nav><a href="#learningFeatures">Explore</a><a href="./about.html">About</a><button id="landingLogin" class="ef-public-login" type="button">Sign In</button></nav></header>
@@ -122,7 +123,14 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=auth-fix-20261217-1"></script>
+  <script type="module">
+    import("./app.js?v=studio-auth-20261217-1").catch(error=>{
+      console.error("EduFuture application failed to load:",error);
+      const home=document.getElementById("publicHome"),auth=document.getElementById("auth"),message=document.getElementById("authMessage");
+      if(home)home.hidden=true;if(auth)auth.hidden=false;
+      if(message){message.textContent="EduFuture sign-in module load नहीं हो पाया। Internet connection जाँचकर page refresh करें।";message.className="error";}
+    });
+  </script>
   <script type="module" src="./question-bank-tools.js"></script>
   <script type="module" src="./ai-learning.js?v=ultimate-20261128-3"></script>
   <script type="module" src="./learning-lab.js?v=backend-wiring-20261118-5"></script>
@@ -142,5 +150,6 @@
       if (event.target.closest("[data-open-gyan]")) openGyan(event);
     }, true);
   </script>
+  <script defer src="./edufuture-immersive.js?v=20261217-1"></script>
 </body>
 </html>
