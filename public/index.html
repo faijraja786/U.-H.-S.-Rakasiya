@@ -42,6 +42,18 @@
   <div class="ef-3d-sticky"><b>Today's goal</b><span>Learn something<br>new ✦</span></div>
   <div class="ef-3d-caption"><span class="ef-caption-dot"></span> A smarter space to learn</div>
 </div></section>
+<section class="ef-class-showcase" aria-labelledby="efClassHeading">
+  <div class="ef-public-section-head"><span class="ef-public-kicker">YOUR GRADE • YOUR NEXT CHAPTER</span><h2 id="efClassHeading">Choose your <em>class</em></h2><p>Pick your school level to personalise your learning journey.</p></div>
+  <div class="ef-class-grid">
+    <button class="ef-class-tile" type="button" data-pick-class="Class 6" aria-pressed="false"><span class="ef-class-number">6</span><span class="ef-class-label">CLASS</span><span class="ef-class-sub">Build strong basics</span><span class="ef-class-arrow">↗</span></button>
+    <button class="ef-class-tile" type="button" data-pick-class="Class 7" aria-pressed="false"><span class="ef-class-number">7</span><span class="ef-class-label">CLASS</span><span class="ef-class-sub">Build strong basics</span><span class="ef-class-arrow">↗</span></button>
+    <button class="ef-class-tile" type="button" data-pick-class="Class 8" aria-pressed="false"><span class="ef-class-number">8</span><span class="ef-class-label">CLASS</span><span class="ef-class-sub">Build strong basics</span><span class="ef-class-arrow">↗</span></button>
+    <button class="ef-class-tile" type="button" data-pick-class="Class 9" aria-pressed="false"><span class="ef-class-number">9</span><span class="ef-class-label">CLASS</span><span class="ef-class-sub">Master core concepts</span><span class="ef-class-arrow">↗</span></button>
+    <button class="ef-class-tile" type="button" data-pick-class="Class 10" aria-pressed="true"><span class="ef-class-number">10</span><span class="ef-class-label">CLASS</span><span class="ef-class-sub">Master core concepts</span><span class="ef-class-arrow">↗</span></button>
+    <button class="ef-class-tile" type="button" data-pick-class="Class 11" aria-pressed="false"><span class="ef-class-number">11</span><span class="ef-class-label">CLASS</span><span class="ef-class-sub">Prepare for what's next</span><span class="ef-class-arrow">↗</span></button>
+    <button class="ef-class-tile" type="button" data-pick-class="Class 12" aria-pressed="false"><span class="ef-class-number">12</span><span class="ef-class-label">CLASS</span><span class="ef-class-sub">Prepare for what's next</span><span class="ef-class-arrow">↗</span></button>
+  </div>
+</section>
 <section id="learningFeatures" class="ef-public-features"><div class="ef-public-section-head"><span class="ef-public-kicker">ONE PLACE FOR YOUR STUDIES</span><h2>Everything you need to <em>learn better</em></h2><p>Learn, practise and save progress locally — no student account required.</p></div><div class="ef-public-feature-grid">
 <article class="ef-public-feature"><span class="ef-feature-icon">✦</span><h3>AI Study Tutor</h3><p>Ask school questions and understand concepts step by step.</p><button data-guest-target="aichat" type="button">Ask a question →</button></article>
 <article class="ef-public-feature"><span class="ef-feature-icon">⚗</span><h3>Interactive Lab</h3><p>Explore science and maths concepts with digital activities.</p><button data-guest-target="learning" type="button">Explore lab →</button></article>
@@ -119,6 +131,13 @@
   <script type="module" src="./study-vault.js?v=vault-20261209-1"></script>
   <script type="module">
     const openGyan = event => { event.preventDefault(); event.stopImmediatePropagation(); window.location.href = "./learn.html"; };
+    document.querySelectorAll("[data-pick-class]").forEach(button => button.addEventListener("click", () => {
+      const selected = button.dataset.pickClass;
+      document.getElementById("guestClass").value = selected;
+      document.querySelectorAll("[data-pick-class]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      const status = document.getElementById("guestStatus");
+      if (status) status.textContent = selected + " selected. Start learning whenever you are ready.";
+    }));
     document.addEventListener("click", event => {
       if (event.target.closest("#landingGuestAI, #landingPractice, [data-guest-target], [data-open-gyan]")) openGyan(event);
     }, true);
