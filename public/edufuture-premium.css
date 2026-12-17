@@ -237,3 +237,34 @@ button.danger,.danger button{background:#F1E4E1!important;color:#8A4947!importan
 .auth-card label{display:block!important;margin:13px 0 6px!important;color:#405866!important}
 .ef-public-home button,.app-shell button,.content button{box-sizing:border-box}
 @media(max-width:520px){.auth-card{width:calc(100% - 28px)!important;margin:14px auto!important;padding:22px 18px!important}.auth-card button{min-height:48px!important}}
+
+
+/* Site-wide boxed action controls (overrides legacy transparent-button reset). */
+button,.btn,.button,.topic,.premium-top-action,.premium-select-plan{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:8px!important;min-height:40px!important;padding:10px 15px!important;
+  border:1px solid #C9D5CF!important;border-radius:12px!important;
+  background:linear-gradient(145deg,#FBFAF6,#E8ECE6)!important;
+  color:#315D63!important;font:inherit!important;font-size:14px!important;
+  font-weight:700!important;line-height:1.35!important;text-decoration:none!important;
+  white-space:normal;box-sizing:border-box!important;cursor:pointer!important;
+}
+button.primary,button.success-action,.primary-action,.ef-public-primary,.ef-public-cta button,.premium-select-plan{
+  background:linear-gradient(135deg,#315D63,#477B7D)!important;color:#fff!important;border-color:#315D63!important;
+}
+button.secondary,.ef-public-secondary,.ef-public-login,.jack-btn.secondary{
+  background:linear-gradient(145deg,#F7F8F3,#E5E9E2)!important;color:#38545A!important;border-color:#CFD9D2!important;
+}
+button.text-button,.auth-card .text-button{
+  min-height:36px!important;padding:8px 12px!important;background:transparent!important;
+  border-color:transparent!important;color:#477B7D!important;
+}
+button:disabled,.btn:disabled{opacity:.58!important;box-shadow:none!important;transform:none!important}
+button:not(:disabled):hover,.btn:hover,.button:hover,.topic:hover{
+  transform:translateY(-1px);box-shadow:0 8px 18px rgba(49,93,99,.13)!important;text-decoration:none!important;
+}
+.sidebar button,.side button{background:rgba(255,255,255,.10)!important;color:#F7F6F1!important;border-color:rgba(255,255,255,.18)!important}
+.sidebar .nav button,.side .nav button{background:transparent!important;border-color:transparent!important;color:#F1F3EF!important}
+.menu-toggle,.profile-trigger{min-height:40px!important;padding:8px 10px!important}
+.mobile-bottom-nav button{min-height:38px!important;padding:7px 9px!important;border-radius:10px!important}
+@media(max-width:560px){button,.btn,.button,.topic{min-height:42px!important;padding:10px 13px!important;max-width:100%}}
