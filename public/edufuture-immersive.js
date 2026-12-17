@@ -36,11 +36,11 @@ if(target&&"MutationObserver"in window)new MutationObserver(()=>enhance(target))
 
 function addLearningLab(root=document){
  const isPublic=root===document&&document.querySelector(".ef-public-home");
- const isStudy=root===document&&(document.querySelector(".study-library")||document.querySelector(".study-lesson"));
+ const isStudy=root===document&&(document.querySelector(".study-library")||document.querySelector(".study-lesson")||document.querySelector(".article")||document.title.toLowerCase().includes("learn and practise"));
  const view=root===document?document.querySelector("#view"):root;
  const isStudentView=view&&(/student|learning|study|dashboard|class|lesson|quiz/i.test(view.innerText||"")||view.querySelector(".dashboard-hero"));
  if(!isPublic&&!isStudy&&!isStudentView)return;
- const host=isPublic?document.querySelector(".ef-public-cta")||document.querySelector(".ef-public-features")||document.querySelector(".ef-public-home"):isStudy?document.querySelector(".study-library")||document.querySelector(".study-lesson"):view;
+ const host=isPublic?document.querySelector(".ef-public-features")||document.querySelector(".ef-public-home"):isStudy?document.querySelector(".study-library")||document.querySelector(".study-lesson")||document.querySelector(".article")||document.querySelector(".content"):view;
  if(!host||host.querySelector(":scope > .efs-learning-lab")||host.querySelector(".efs-learning-lab"))return;
  const lab=document.createElement("section");lab.className="efs-learning-lab";lab.setAttribute("aria-label","Interactive 3D learning laboratory");
  lab.innerHTML=`
@@ -57,7 +57,7 @@ function addLearningLab(root=document){
    <div class="efs-lab-result" data-lab-result>10 seconds में दूरी = 50 metres</div><p class="efs-lab-note" data-lab-note>Formula: दूरी = चाल × समय</p>
   </div>
  </div>`;
- host.append(lab);
+ if(isPublic&&host.classList.contains("ef-public-features"))host.insertAdjacentElement("afterend",lab);else if(isStudy&&host.classList.contains("article")){const related=host.querySelector(".related");if(related)related.insertAdjacentElement("beforebegin",lab);else host.append(lab)}else host.append(lab);
  const stage=lab.querySelector(".efs-lab-stage"),orb=lab.querySelector(".efs-lab-orb"),range=lab.querySelector("#efsLabRange"),value=lab.querySelector("[data-lab-value]"),result=lab.querySelector("[data-lab-result]");
  const title=lab.querySelector("[data-lab-title]"),copy=lab.querySelector("[data-lab-copy]"),note=lab.querySelector("[data-lab-note]"),ring=lab.querySelector(".efs-lab-ring");
  const configs={
