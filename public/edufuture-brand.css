@@ -119,3 +119,41 @@ input:focus,textarea:focus,select:focus{border-color:var(--ef-blue)!important;bo
 .ef-public-feature:hover,.study-card:hover,.adaptive-card:hover,.jack-card:hover,.vault-card:hover,.question:hover,.quiz-card:hover,.dashboard-card:hover,.stat:hover{transform:perspective(900px) translateY(-5px) rotateX(2deg)!important}
 .ef-page-heading h2{ text-shadow:0 2px 0 #d8eaff,0 7px 18px #087bfa18!important}
 .ef-public-copy h1{ text-shadow:0 2px 0 #d8eaff,0 10px 26px #087bfa14!important}
+
+/* Full workspace design pass: student, teacher, admin, super-admin and exam views */
+:root{--ef-blue:#087BFA;--ef-cyan:#20D8F2;--ef-gold:#F5B938;--ef-navy:#071B3A;--ef-paper:#F4F9FF;--ef-ink:#102744;--ef-muted:#52677F}
+#app{background:linear-gradient(145deg,#f7fbff,#edf6ff 60%,#f8fbff)!important;color:var(--ef-ink)!important}
+#view{min-width:0;color:var(--ef-ink)!important}
+#view .panel,#view .ef-page-panel,#view .ef-feature-page,#view .ef-exam-shell{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--ef-ink)!important}
+#view .ef-page-heading{padding:8px 0 20px!important;margin-bottom:24px!important;border-bottom:1px solid #cbdff2!important}
+#view .ef-page-heading h2,#view h1,#view h2,#view h3{color:var(--ef-navy)!important;letter-spacing:-.025em}
+#view p,#view .hint,#view .muted{color:#52677f}
+#view .grid{display:grid;gap:clamp(16px,2vw,28px)!important;align-items:stretch}
+#view .stat{position:relative!important;min-width:0;padding:16px 4px 18px!important;background:transparent!important;border:0!important;border-bottom:2px solid #c7ddf3!important;border-radius:0!important;box-shadow:none!important;transform-style:preserve-3d;transition:transform .25s ease,border-color .25s ease!important}
+#view .stat:before{content:"";display:block;width:42px;height:4px;margin-bottom:13px;background:linear-gradient(90deg,var(--ef-blue),var(--ef-cyan),var(--ef-gold))}
+#view .stat strong{display:block;color:var(--ef-blue)!important;font-size:clamp(28px,3vw,40px)!important;font-weight:950!important;line-height:1.1;text-shadow:0 5px 14px #087bfa1b}
+#view .stat span{display:block;color:#52677f!important;font-weight:700!important}
+#view .item,#view .notice-card,#view .question,#view .quiz-card,#view .dashboard-card,#view .study-card,#view .adaptive-card,#view .vault-card,#view .jack-card,#view .ef-page-body>section{background:transparent!important;color:var(--ef-ink)!important;border:0!important;border-bottom:1px solid #d5e5f5!important;border-radius:0!important;box-shadow:none!important;padding:18px 4px!important}
+#view .dashboard-hero,#view .ef-dashboard-hero,#view .overview-hero,#view .teacher-hero,#view .admin-hero,#view .super-hero{position:relative!important;overflow:hidden!important;padding:clamp(22px,3.5vw,42px)!important;background:radial-gradient(ellipse at 90% 5%,#20d8f233,transparent 38%),linear-gradient(125deg,#e7f4ff,#f9fcff 58%,#fff8e7)!important;border:0!important;border-left:4px solid var(--ef-blue)!important;border-radius:0!important;box-shadow:0 18px 40px #0b376b14!important}
+#view .dashboard-hero h2,#view .ef-dashboard-hero h2{font-size:clamp(28px,4vw,44px)!important;font-weight:950!important;color:var(--ef-navy)!important}
+#view .dashboard-shortcuts,#view .overview-actions,#view .ef-hero-actions{display:flex!important;flex-wrap:wrap!important;gap:20px!important;align-items:center}
+#view button:not(.nav-link):not(.mobile-bottom-nav button),#view .btn{border-radius:0!important;background:transparent!important;color:#075fc8!important;border:0!important;border-bottom:2px solid #9dc8f3!important;box-shadow:none!important;padding:10px 2px!important;font-weight:850!important;min-height:40px;transition:transform .2s ease,color .2s ease,border-color .2s ease!important}
+#view button:hover{color:#043f91!important;border-color:var(--ef-gold)!important;transform:translateY(-2px)!important}
+#view input,#view textarea,#view select{border-radius:10px!important;background:#fff!important;color:#102744!important;border:1px solid #b9d1eb!important;box-shadow:0 3px 12px #0b376b0a!important}
+#view label{color:#294966!important}
+#view .timer{color:var(--ef-navy)!important;background:#e8f5ff!important;border:1px solid #b8dcff!important;border-radius:12px!important;padding:10px 16px!important;font-weight:900}
+#view .ef-exam-header{background:linear-gradient(120deg,#eaf6ff,#fff)!important;border:0!important;border-bottom:2px solid var(--ef-blue)!important;border-radius:0!important;padding:22px 0!important}
+#view .ef-exam-question,#view .exam-question{background:transparent!important;border:0!important;border-bottom:1px solid #d5e5f5!important;border-radius:0!important;box-shadow:none!important}
+#view .locked-note,#view .super-welcome-note,#view .ef-api-warning{background:#edf6ff!important;color:#183c62!important;border-left:4px solid var(--ef-cyan)!important;border-radius:0!important;padding:14px 16px!important}
+#view table{border-collapse:collapse!important;width:100%!important}
+#view th{background:#e7f3ff!important;color:var(--ef-navy)!important;text-align:left}
+#view td,#view th{padding:12px!important;border-bottom:1px solid #d5e5f5!important}
+#view .progress-bar,#view progress{accent-color:var(--ef-blue)}
+#view .progress-bar>span{background:linear-gradient(90deg,var(--ef-blue),var(--ef-cyan),var(--ef-gold))!important}
+#view .empty-state{color:#52677f!important;border-bottom:1px dashed #b9d1eb!important;padding:30px 8px!important}
+#nav .nav-link{font-size:13px!important;letter-spacing:.01em}
+#nav .nav-link .nav-icon{filter:drop-shadow(0 3px 5px #20d8f255);color:#7ceeff!important}
+#nav .nav-link.active .nav-icon{color:var(--ef-gold)!important}
+#profileMenu{background:#fff!important;color:var(--ef-ink)!important;border:1px solid #cbdff2!important;box-shadow:0 18px 42px #0b376b20!important}
+@media(max-width:760px){#view .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#view .dashboard-hero,#view .ef-dashboard-hero{padding:20px 16px!important}#view .stat{padding:12px 2px!important}#view table{display:block;overflow-x:auto}}
+@media(max-width:420px){#view .grid{grid-template-columns:1fr!important}#view .stat strong{font-size:30px!important}}
