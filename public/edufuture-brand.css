@@ -109,3 +109,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--ef-blue)!important;bo
 @media(max-width:900px){.ef-3d-stage{min-height:500px!important}.ef-boy-scene{scale:.88;bottom:11%}.app-orb{scale:.85}}
 @media(max-width:560px){.ef-3d-stage{min-height:410px!important;margin:0 -10px!important}.ef-boy-scene{scale:.72;bottom:8%}.app-orb{scale:.68}.ef-logo-reveal img{width:52%}.ef-scene-caption{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.ef-app-cloud *,.ef-scene-orbit,.ef-logo-reveal{animation:none!important}.ef-logo-reveal{opacity:1!important}}
+
+/* Use the approved app emblem consistently in every navigation shell */
+.sidebar-logo,.brand-mark,.logo{background-image:url("./icon.svg")!important;background-size:cover!important;background-position:center!important;font-size:0!important;color:transparent!important}
+.ef-public-logo{display:inline-block!important;width:46px!important;height:46px!important;flex:0 0 46px!important}
+.sidebar-logo,.brand-mark,.logo{overflow:hidden!important}
+/* Dimensional interactions without turning the interface into a grid of cards */
+.ef-public-feature,.ef-class-tile,.study-card,.adaptive-card,.jack-card,.vault-card,.question,.quiz-card,.dashboard-card,.stat,.study-library-hero{transform-style:preserve-3d;backface-visibility:hidden;transition:transform .28s ease,border-color .28s ease!important}
+.ef-public-feature:hover,.study-card:hover,.adaptive-card:hover,.jack-card:hover,.vault-card:hover,.question:hover,.quiz-card:hover,.dashboard-card:hover,.stat:hover{transform:perspective(900px) translateY(-5px) rotateX(2deg)!important}
+.ef-page-heading h2{ text-shadow:0 2px 0 #d8eaff,0 7px 18px #087bfa18!important}
+.ef-public-copy h1{ text-shadow:0 2px 0 #d8eaff,0 10px 26px #087bfa14!important}
