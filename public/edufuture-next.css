@@ -258,3 +258,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--ef-blue)!important;bo
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+/* Mobile workspace menu uses the app-level state toggled by app.js */
+@media(max-width:850px){
+ .app-shell .sidebar{transform:translateX(-105%)!important}
+ .app-shell.menu-open .sidebar{transform:translateX(0)!important}
+ .app-shell .sidebar-overlay{display:none!important;position:fixed!important;inset:0!important;z-index:65!important;background:rgba(5,20,39,.48)!important;border:0!important}
+ .app-shell.menu-open .sidebar-overlay{display:block!important}
+}
+@media(min-width:851px){.app-shell .sidebar-overlay{display:none!important}}
