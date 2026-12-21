@@ -72,7 +72,7 @@ function friendlyAuthError(error){
 function msg(t,ok=false){const node=$("authMessage");if(!node)return;node.textContent=t;node.className=ok?"success":"error";node.setAttribute("aria-live","polite")}
 function alertMsg(t){window.alert(t)}
 function panel(title,body){
-  const warning=window.__efApiWarning?'<p class="ef-api-warning" role="status">आपका account sign in है। कुछ online tools server connection लौटने तक उपलब्ध नहीं हो सकते।</p>':"";
+  const warning=window.__efApiWarning?'<p class="ef-api-status" role="status"><span aria-hidden="true">●</span> आपका account सुरक्षित रूप से sign in है। कुछ online सुविधाएँ server connection बहाल होने पर फिर उपलब्ध होंगी।</p>':"";
   $("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">U.H.S. RAKASIYA • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+warning+body+'</div></section>'
 }
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
