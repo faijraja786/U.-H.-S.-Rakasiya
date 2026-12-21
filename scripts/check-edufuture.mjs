@@ -1,0 +1,55 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const failures = [];
+const pass = message => console.log("✓ " + message);
+const fail = message => failures.push(message);
+
+const app = read("public/app.js");
+const server = read("functions/server.js");
+const css = read("public/edufuture-next.css");
+const sw = read("public/sw.js");
+
+const clientCalls = [...new Set([...app.matchAll(/\bcall\(\s*["']([^"']+)["']/g)].map(match => match[1]))];
+const serverCases = new Set([...server.matchAll(/\bcase\s+["']([^"']+)["']\s*:/g)].map(match => match[1]));
+const missing = clientCalls.filter(name => !serverCases.has(name));
+if (missing.length) fail("Client API calls missing backend handlers: " + missing.join(", "));
+else pass(clientCalls.length + " core frontend API calls have backend handlers.");
+
+if (!server.includes('app.post("/api/:name", authenticate')) fail("Authenticated dynamic API route is missing.");
+else pass("Backend API dispatcher requires Firebase authentication.");
+
+const htmlFiles = [];
+function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else if (entry.isFile() && entry.name.endsWith(".html")) htmlFiles.push(full);
+  }
+}
+walk(path.join(root, "public"));
+const missingStyles = htmlFiles.filter(file => !fs.readFileSync(file, "utf8").includes("edufuture-next.css"));
+if (missingStyles.length) fail("Unified design stylesheet missing from: " + missingStyles.map(file => path.relative(root, file)).join(", "));
+else pass("Unified design stylesheet is linked from all " + htmlFiles.length + " HTML pages.");
+
+if (!sw.includes('"./edufuture-next.css"')) fail("Service worker does not precache the unified design stylesheet.");
+else pass("Service worker precaches the unified design stylesheet.");
+
+const opens = (css.match(/{/g) || []).length;
+const closes = (css.match(/}/g) || []).length;
+if (opens !== closes) fail("Design CSS brace mismatch: " + opens + " opening / " + closes + " closing.");
+else pass("Design CSS braces are balanced (" + opens + ").");
+
+const rules = read("firestore.rules");
+if (!rules.includes("allow read, write: if false;")) fail("Firestore rules do not include the deny-by-default fallback.");
+else pass("Firestore rules retain deny-by-default fallback.");
+
+if (failures.length) {
+  console.error("\nEduFuture integrity checks failed:");
+  for (const failure of failures) console.error("✗ " + failure);
+  process.exitCode = 1;
+} else {
+  console.log("\nEduFuture static integration checks passed.");
+}
