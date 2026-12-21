@@ -113,7 +113,7 @@ $("reset").onclick=async()=>{try{const email=$("email").value.trim();if(!email)t
 $("profileToggle").onclick=()=>{const menu=$("profileMenu"),open=menu.hidden;menu.hidden=!open;$("profileToggle").setAttribute("aria-expanded",String(open))};
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")){$("profileMenu").hidden=true;$("profileToggle").setAttribute("aria-expanded","false")}});
 $("menuToggle").onclick=()=>{
-  const mobile=window.matchMedia("(max-width: 800px)").matches;
+  const mobile=window.matchMedia("(max-width: 850px)").matches;
   if(mobile){const open=!$("app").classList.contains("menu-open");$("app").classList.toggle("menu-open",open);$("menuToggle").setAttribute("aria-expanded",String(open))}
   else $("app").classList.toggle("sidebar-collapsed");
 };
