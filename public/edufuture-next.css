@@ -453,3 +453,117 @@ input,textarea,select{
  .sidebar .nav-link.active{color:#174ea6!important}
  .mobile-bottom-nav{background:#fff!important}
 }
+
+
+/* EduFuture 2026 — dimensional workspace, open layout, no warning panels */
+.ef-api-status{
+ display:flex!important;align-items:center;gap:10px!important;
+ margin:0 0 22px!important;padding:0 0 12px!important;
+ color:#52647a!important;background:transparent!important;
+ border:0!important;border-bottom:1px solid #e7edf5!important;
+ border-radius:0!important;box-shadow:none!important;
+ font-size:12px!important;line-height:1.6!important;
+}
+.ef-api-status span{font-size:9px!important;color:#0b9b82!important;text-shadow:0 0 12px rgba(11,155,130,.35)}
+.ef-api-warning{display:none!important}
+
+/* A dimensional visual language without stacking boxed panels */
+:root{
+ --ef-bg:#fff;--ef-ink:#101c32;--ef-muted:#53647a;
+ --ef-blue:#1759c7;--ef-cyan:#08a7b8;--ef-gold:#d3a33a;
+ --ef-line:#e6edf5;
+}
+#view{isolation:isolate}
+#view .ef-page-heading{
+ position:relative;padding:8px 0 22px!important;margin-bottom:20px!important;
+ border-bottom:1px solid #e6edf5!important;
+}
+#view .ef-page-heading h2{
+ font-size:clamp(30px,4vw,46px)!important;line-height:1.06!important;
+ letter-spacing:-.055em!important;color:#122440!important;
+}
+#view .dashboard-hero,#view .admin-welcome,#view .ef-dashboard-hero,
+#view .overview-hero,#view .teacher-hero,#view .admin-hero,#view .super-hero{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:30px!important;min-height:180px!important;padding:30px clamp(22px,4vw,42px)!important;
+ margin:10px 0 30px!important;border:0!important;border-radius:24px!important;
+ background:radial-gradient(ellipse at 82% 18%,rgba(74,222,238,.45),transparent 28%),
+ linear-gradient(112deg,#10284b 0%,#124d78 58%,#087f91 100%)!important;
+ box-shadow:0 22px 45px rgba(13,55,93,.20),inset 0 1px rgba(255,255,255,.22)!important;
+ transform:translateZ(0);
+}
+#view .dashboard-hero:before,#view .admin-welcome:before,#view .ef-dashboard-hero:before,
+#view .overview-hero:before,#view .teacher-hero:before,#view .admin-hero:before,#view .super-hero:before{
+ content:"";position:absolute;z-index:-1;right:5%;top:-62px;width:220px;height:220px;
+ border:1px solid rgba(199,246,255,.55);border-radius:50%;
+ box-shadow:inset -14px -10px 30px rgba(255,255,255,.10),0 0 0 17px rgba(255,255,255,.045),0 0 45px rgba(73,220,242,.22);
+ background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.28),rgba(49,190,211,.12) 48%,transparent 72%);
+}
+#view .dashboard-hero:after,#view .admin-welcome:after,#view .ef-dashboard-hero:after{
+ content:"";position:absolute;z-index:-1;right:9%;bottom:-95px;width:280px;height:130px;
+ border:1px solid rgba(255,255,255,.20);border-radius:50%;transform:rotate(-18deg);
+ box-shadow:0 0 0 13px rgba(255,255,255,.035),0 0 0 27px rgba(255,255,255,.025);
+}
+#view .dashboard-hero h2,#view .admin-welcome h2,#view .ef-dashboard-hero h2,
+#view .overview-hero h2,#view .teacher-hero h2,#view .admin-hero h2,#view .super-hero h2,
+#view .dashboard-hero h1{color:#fff!important;text-shadow:0 2px 18px rgba(0,0,0,.16)!important}
+#view .dashboard-hero p,#view .admin-welcome p,#view .ef-dashboard-hero p,
+#view .overview-hero p,#view .teacher-hero p,#view .admin-hero p,#view .super-hero p,
+#view .dashboard-hero .eyebrow{color:#d8f4fb!important}
+#view .dashboard-hero button,#view .admin-welcome button,#view .ef-dashboard-hero button{
+ position:relative;z-index:1;min-height:42px!important;padding:0 17px!important;
+ border:1px solid rgba(255,255,255,.25)!important;border-radius:999px!important;
+ background:linear-gradient(135deg,#fff,#dff8ff)!important;color:#12385d!important;
+ box-shadow:0 8px 18px rgba(0,0,0,.16),inset 0 1px #fff!important;
+ transition:transform .2s,box-shadow .2s!important;
+}
+#view .dashboard-hero button:hover,#view .admin-welcome button:hover,#view .ef-dashboard-hero button:hover{
+ transform:translateY(-3px)!important;box-shadow:0 13px 24px rgba(0,0,0,.2)!important;
+}
+#view .ef-hero-art{filter:drop-shadow(0 18px 24px rgba(0,0,0,.22))!important}
+#view .ef-hero-symbol{
+ display:grid!important;place-items:center!important;width:100px!important;height:100px!important;
+ border-radius:28px!important;background:linear-gradient(145deg,#e8fbff,#62d9e8 55%,#1766bd)!important;
+ color:#0b3157!important;font-size:34px!important;font-weight:950!important;
+ box-shadow:inset 0 2px 3px #fff,0 22px 36px rgba(0,0,0,.24)!important;
+ transform:rotateY(-18deg) rotateX(9deg)!important;
+}
+#view .ef-orbit{border-color:rgba(190,246,255,.58)!important;box-shadow:0 0 22px rgba(104,225,245,.18)!important}
+#view .ef-float{border:1px solid rgba(255,255,255,.35)!important;border-radius:14px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(206,246,255,.78))!important;
+ color:#12385d!important;box-shadow:0 12px 25px rgba(0,0,0,.20)!important;backdrop-filter:blur(10px)}
+#view .ef-section-heading{margin:26px 0 8px!important}
+#view .ef-section-heading h3{font-size:clamp(21px,2.5vw,28px)!important;letter-spacing:-.04em!important}
+#view .ef-live-label{color:#66768a!important}
+#view .ef-dashboard-stats{gap:0!important}
+#view .ef-dashboard-stats .stat{
+ position:relative!important;padding:18px 18px 20px 0!important;margin:0!important;
+ background:transparent!important;border:0!important;border-top:1px solid #e6edf5!important;
+ border-radius:0!important;box-shadow:none!important;
+}
+#view .ef-dashboard-stats .stat strong{
+ display:block!important;font-size:clamp(30px,3.2vw,42px)!important;line-height:1!important;
+ color:#173e70!important;letter-spacing:-.06em!important;
+}
+#view .ef-dashboard-stats .stat span{color:#63738a!important;font-size:12px!important}
+#view .item,#view .question,#view .result-card,#view .dashboard-card,#view .quiz-card,
+#view .study-card,#view .notice-card,#view .adaptive-card,#view .vault-card,#view .jack-card{
+ border-radius:0!important;box-shadow:none!important;background:transparent!important;
+}
+#view button.primary,#view button[type=submit],#view .primary-action,#view .success-action{
+ border-radius:999px!important;background:linear-gradient(110deg,#12365f,#1764b8 70%,#0797a8)!important;
+ box-shadow:0 9px 20px rgba(23,89,199,.19),inset 0 1px rgba(255,255,255,.22)!important;
+}
+@media(max-width:850px){
+ #view .dashboard-hero,#view .admin-welcome,#view .ef-dashboard-hero,
+ #view .overview-hero,#view .teacher-hero,#view .admin-hero,#view .super-hero{
+  min-height:160px!important;padding:23px 19px!important;border-radius:18px!important;
+ }
+ #view .dashboard-hero:before,#view .admin-welcome:before,#view .ef-dashboard-hero:before{right:-70px;opacity:.7}
+}
+@media(max-width:560px){
+ #view .dashboard-hero,#view .admin-welcome,#view .ef-dashboard-hero{align-items:flex-start!important}
+ #view .ef-hero-art{transform:scale(.72)!important;transform-origin:right center!important;margin-left:-45px}
+ #view .ef-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
