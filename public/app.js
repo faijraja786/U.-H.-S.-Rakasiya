@@ -121,7 +121,7 @@ $("sidebarOverlay").onclick=closeWorkspaceMenu;
 $("logout").onclick=()=>signOut(auth);
 
 onAuthStateChanged(auth,async u=>{
-  user=u;if(!u){openPublicHome();return}
+  user=u;if(!u){if(new URLSearchParams(location.search).get("signIn")==="course")openLogin();else openPublicHome();return}
   try{
     let backendReady=true,roleInfo={role:"student"};
     try{roleInfo=await call("ensureStudentRole")}catch(backendError){backendReady=false;window.__efApiWarning=true;console.warn("StudyMeld API unavailable after Firebase sign-in:",backendError)}
@@ -152,7 +152,8 @@ onAuthStateChanged(auth,async u=>{
     $("profileMenu").hidden=true;
     openApp();
     tab="home";
-    if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!Array.isArray(profile.learningPaths)||!profile.learningPaths.length||(profile.learningPaths.includes("school")&&(!profile.className||!profile.board||!profile.medium)))){showStudentProfileSetup(u,profile);return;}\n    if(!u.isAnonymous&&continuePendingCourseEnrollment())return;
+    if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!Array.isArray(profile.learningPaths)||!profile.learningPaths.length||(profile.learningPaths.includes("school")&&(!profile.className||!profile.board||!profile.medium)))){showStudentProfileSetup(u,profile);return;}
+    if(!u.isAnonymous&&continuePendingCourseEnrollment())return;\n    if(!u.isAnonymous&&continuePendingCourseEnrollment())return;
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
   }catch(e){
