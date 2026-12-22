@@ -130,3 +130,14 @@ button{max-width:100%;white-space:normal}
 .sm-dashboard-tool-grid button small{font-size:11px;line-height:1.4;color:#78899b}
 @media(max-width:760px){.sm-dashboard-welcome{grid-template-columns:minmax(0,1fr) 92px;gap:10px}.sm-dashboard-orbit{width:84px;height:84px;border-radius:26px}.sm-dashboard-orbit span{font-size:24px}.sm-dashboard-orbit:before{inset:-8px}.sm-dashboard-orbit:after{inset:-14px}.sm-class-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}.sm-dashboard-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.sm-dashboard-welcome{grid-template-columns:minmax(0,1fr);}.sm-dashboard-orbit{display:none}.sm-dashboard-section{padding:16px}.sm-dashboard-section-head{align-items:flex-start;flex-direction:column}.sm-dashboard-tracks{grid-template-columns:1fr}.sm-dashboard-cta-row>*{flex:1 1 100%}}
+
+
+/* Stable 3D scene stacking: keep every object above the stage background */
+.ef-3d-stage{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#f5fffb 0%,#f4f8ff 58%,#edf5ff 100%);border-radius:28px;overflow:hidden;min-height:510px}
+.ef-3d-stage>.ef-3d-glow{z-index:0;pointer-events:none}
+.ef-3d-stage>.ef-3d-orbit{z-index:1;pointer-events:none}
+.ef-3d-stage>.ef-3d-desk{z-index:1;pointer-events:none}
+.ef-3d-stage>.ef-3d-laptop,.ef-3d-stage>.ef-3d-book,.ef-3d-stage>.ef-3d-notebook,.ef-3d-stage>.ef-3d-pen,.ef-3d-stage>.ef-3d-sticky,.ef-3d-stage>.ef-3d-float{z-index:2;backface-visibility:hidden}
+.ef-3d-stage>.ef-3d-caption{z-index:3}
+.ef-3d-stage .ef-laptop-screen,.ef-3d-stage .ef-laptop-base,.ef-3d-stage .ef-book-page{backface-visibility:hidden}
+@media(max-width:560px){.ef-3d-stage{min-height:365px;border-radius:20px}}
