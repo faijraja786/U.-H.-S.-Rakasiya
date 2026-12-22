@@ -1,6 +1,6 @@
 # StudyMeld AI — self-hosted inference foundation
 
-This service is the first step toward running StudyMeld's own AI model. It serves a locally hosted GGUF model through an OpenAI-compatible chat-completions endpoint. StudyMeld's existing Node API already supports a custom OpenAI-compatible endpoint through server-side configuration, so the browser never receives the model-service key.
+This service is the first step toward running StudyMeld's own AI model. It serves a locally hosted GGUF model through an OpenAI-compatible chat-completions endpoint. StudyMeld's existing Node API supports a custom OpenAI-compatible endpoint through server-side configuration, so the browser never receives the model-service key.
 
 ## What this does — and does not do
 
@@ -9,7 +9,23 @@ This service is the first step toward running StudyMeld's own AI model. It serve
 - Protects inference with a server-to-server bearer key.
 - Does not call Gemini, OpenAI, or another model provider.
 - Does not include model weights, training data, or a pretrained model.
-- Is not a trained StudyMeld foundation model yet. Fine-tuning and evaluation are separate later stages.
+- Is not a newly trained StudyMeld foundation model yet. Fine-tuning and evaluation are later stages.
+
+## First model candidate (not yet production-approved)
+
+The first candidate to benchmark is **Qwen3-1.7B GGUF, Q4_K_M**:
+
+- The published GGUF file is about **1.28 GB**.
+- The Qwen3 family advertises multilingual support, including 100+ languages.
+- The upstream Qwen3 model card identifies Apache-2.0 licensing; verify the exact source repository's LICENSE and notices again before redistribution or commercial deployment.
+- This is a practical *initial benchmark candidate*, not a claim that it will meet StudyMeld's educational quality target.
+- A 4B model is a later quality candidate for a server with more memory; do not assume it will run well on an 8 GB development PC.
+
+Sources:
+- https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF
+- https://huggingface.co/Qwen/Qwen3-4B-GGUF
+
+No model has been downloaded, bundled, or deployed by this change. Model weights must stay out of Git.
 
 ## Required environment
 
@@ -33,7 +49,7 @@ Never commit model weights or real secrets to Git. Mount model weights from priv
 4. Start with `uvicorn app:app --host 127.0.0.1 --port 8000` from this directory.
 5. Check `/health`, then send an authenticated OpenAI-compatible request to `/v1/chat/completions`.
 
-## Connect it to StudyMeld
+## StudyMeld connection
 
 Configure the existing Node backend (Render) with:
 
@@ -45,13 +61,26 @@ The values belong in the hosting provider's secret environment settings, never i
 
 ## Deployment reality
 
-A small quantized model may run on a developer machine, but reliable multi-user production inference generally needs sufficient RAM/VRAM, persistent model storage, monitoring, rate limits and backups. The current free Node backend is not a suitable place to assume large-model inference capacity. Do not deploy the model service to a CPU-only free instance and call it production-ready without load and memory tests.
+Reliable multi-user inference generally needs sufficient RAM/VRAM, persistent model storage, monitoring, rate limits and backups. The existing free Node backend is not a suitable place to assume large-model inference capacity. Do not deploy a CPU-only free instance and call it production-ready without load and memory tests. Production hosting may have an ongoing cost.
+
+## Evaluation before training
+
+Run the original, non-copyrighted benchmark prompts in `evaluation/benchmark.jsonl` against each candidate model. Score each response for:
+- factual correctness and age-appropriate explanation;
+- Hindi/Hinglish clarity and English clarity;
+- correct Class 6–12 level and board context;
+- admitting uncertainty instead of inventing facts;
+- following the user's requested language and format;
+- safe handling of health, privacy and other sensitive questions.
+
+Keep a human-reviewed answer key separate from the model. Do not train on private student chats by default. Use explicit, appropriate consent and privacy review before any data is considered for training.
 
 ## Next engineering stages
 
-1. Select a model whose exact version has a compatible license and test its Hindi/English/Class 6–12 quality.
-2. Benchmark it on available hardware and choose quantization/context settings.
-3. Add a reviewed StudyMeld tutoring dataset and evaluation set; keep student data out of training unless there is explicit, appropriate consent.
-4. Fine-tune only after the base model passes quality, safety and privacy checks.
-5. Add retrieval from verified board-specific content, citations/source tracking and a correction workflow.
-6. Integrate with existing auth, quotas and dashboards; run authenticated end-to-end tests before production rollout.
+1. Benchmark Qwen3-1.7B Q4_K_M on the actual development machine and compare quality with a larger server candidate.
+2. Verify exact model license, provenance and file hash before hosting.
+3. Select hosting based on measured RAM/VRAM, throughput, concurrency and budget.
+4. Build a reviewed StudyMeld tutoring dataset and evaluation suite.
+5. Fine-tune only after the base model passes quality, safety and privacy checks.
+6. Add retrieval from verified board-specific content, citations/source tracking and a correction workflow.
+7. Integrate with existing auth, quotas and dashboards; run authenticated end-to-end tests before production rollout.
