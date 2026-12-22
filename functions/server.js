@@ -1655,6 +1655,97 @@ async function run(name, req) {
       await recordAdminActivity(uid,"edit","questionBank",id,{topic:String(edited.topic??original.topic??"")});
       return { ok: true };
     }
+    case "getCourseCatalog": {
+      return { courses: [
+        {id:"artificial-intelligence",title:"Artificial Intelligence Foundations",category:"Technology",level:"Beginner",duration:"8 weeks",description:"AI concepts, machine learning basics, responsible AI and practical examples.",skills:["AI basics","Machine learning","Responsible AI"]},
+        {id:"python-programming",title:"Python Programming",category:"Technology",level:"Beginner",duration:"8 weeks",description:"Learn Python from variables and conditions to functions, files and small projects.",skills:["Python","Problem solving","Projects"]},
+        {id:"html-css",title:"HTML & CSS Web Design",category:"Technology",level:"Beginner",duration:"6 weeks",description:"Build accessible web pages with semantic HTML, responsive layouts and CSS.",skills:["HTML","CSS","Responsive design"]},
+        {id:"javascript",title:"JavaScript Essentials",category:"Technology",level:"Beginner",duration:"8 weeks",description:"Learn JavaScript fundamentals, DOM interaction, events and browser projects.",skills:["JavaScript","DOM","Web projects"]},
+        {id:"law-awareness",title:"Law & Citizens’ Rights Awareness",category:"Law & Society",level:"Beginner",duration:"6 weeks",description:"Understand basic rights, public services, legal terminology and how to find official help. Educational awareness only, not legal advice.",skills:["Constitution basics","Rights awareness","Legal processes"]},
+        {id:"spoken-english",title:"Spoken English",category:"Communication",level:"Beginner",duration:"6 weeks",description:"Build everyday speaking, vocabulary, grammar and confidence through guided text practice.",skills:["Speaking","Vocabulary","Grammar"]},
+        {id:"digital-literacy",title:"Digital Literacy",category:"Technology",level:"Beginner",duration:"4 weeks",description:"Learn safe internet use, documents, email, digital privacy and online services.",skills:["Computer basics","Online safety","Productivity"]},
+        {id:"computer-basics",title:"Computer Fundamentals",category:"Technology",level:"Beginner",duration:"4 weeks",description:"Understand hardware, software, operating systems, files and common computer tasks.",skills:["Computer basics","Files","Operating systems"]},
+        {id:"communication-skills",title:"Communication & Interview Skills",category:"Career Skills",level:"Beginner",duration:"4 weeks",description:"Practise clear communication, introductions, listening and interview preparation.",skills:["Communication","Interview practice","Confidence"]}
+      ] };
+    }
+    case "enrollCourse": {
+      if (await roleOf(uid) !== "student") fail("permission-denied","Course enrollment केवल Student account के लिए है।");
+      const courseId=String(d.courseId||"").trim();
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId))fail("not-found","यह course उपलब्ध नहीं है।");
+      const fullName=String(d.fullName||"").trim().replace(/\\s+/g," ").slice(0,100);
+      const fatherName=String(d.fatherName||"").trim().replace(/\\s+/g," ").slice(0,100);
+      const gender=["Male","Female","Prefer not to say","Other"].includes(d.gender)?d.gender:"Prefer not to say";
+      const dateOfBirth=String(d.dateOfBirth||"").trim().slice(0,10);
+      if(fullName.length<2)fail("invalid-argument","Certificate पर आने वाला पूरा नाम भरें।");
+      if(dateOfBirth && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
+      const ref=db.doc("courseEnrollments/"+uid+"_"+courseId),snap=await ref.get();
+      if(snap.exists)return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};
+      await ref.create({uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      return {enrolled:true,enrollmentId:ref.id,profile:{fullName,fatherName,gender,dateOfBirth}};
+    }
+    case "getCourseExam": {
+      const courseId=String(d.courseId||"").trim();
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
+      if(!enrollment.exists)fail("failed-precondition","पहले course में enroll करें।");
+      const exam=await db.doc("courseExams/"+courseId).get();
+      if(!exam.exists||exam.data().status!=="published")fail("failed-precondition","इस course का final test अभी publish नहीं हुआ है।");
+      const data=exam.data(),attempts=Number(enrollment.data().attempts||0);
+      return {courseId,title:data.title||courseId,questions:(data.questions||[]).map((q,index)=>({id:String(index),text:q.text,options:q.options})),attempts,remainingAttempts:Math.max(0,2-attempts),passed:!!enrollment.data().passed};
+    }
+    case "publishCourseExam": {
+      await requireAdmin(req);
+      const courseId=String(d.courseId||"").trim(),questions=Array.isArray(d.questions)?d.questions:[];
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId)||questions.length<10||questions.length>50)fail("invalid-argument","Valid course और 10 से 50 questions जरूरी हैं।");
+      const clean=questions.map((q,i)=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").trim().slice(0,1200)}));
+      if(clean.some(q=>!q.text||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))fail("invalid-argument","हर सवाल में text, 4 options और सही answer (0–3) होना चाहिए।");
+      await db.doc("courseExams/"+courseId).set({courseId,title:String(d.title||"Course Final Assessment").trim().slice(0,120),questions:clean,status:"published",publishedBy:uid,publishedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      await recordAdminActivity(uid,"publish","courseExam",courseId,{questionCount:clean.length});
+      return {published:true,questionCount:clean.length};
+    }
+    case "submitCourseExam": {
+      if(await roleOf(uid)!=="student")fail("permission-denied","केवल Student course test दे सकता है।");
+      const courseId=String(d.courseId||"").trim(),answers=Array.isArray(d.answers)?d.answers:[];
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      const enrollmentRef=db.doc("courseEnrollments/"+uid+"_"+courseId),examRef=db.doc("courseExams/"+courseId);
+      const [enrollmentSnap,examSnap]=await Promise.all([enrollmentRef.get(),examRef.get()]);
+      if(!enrollmentSnap.exists)fail("failed-precondition","पहले course में enroll करें।");
+      if(!examSnap.exists||examSnap.data().status!=="published")fail("failed-precondition","Final test अभी उपलब्ध नहीं है।");
+      const enrollment=enrollmentSnap.data(),exam=examSnap.data(),questions=exam.questions||[];
+      if(enrollment.passed)fail("already-exists","आप इस course में पहले ही pass हो चुके हैं।");
+      if(Number(enrollment.attempts||0)>=2)fail("resource-exhausted","दोनों attempts पूरे हो चुके हैं।");
+      if(answers.length!==questions.length||answers.some(x=>!Number.isInteger(Number(x))||Number(x)<0||Number(x)>3))fail("invalid-argument","हर सवाल का valid option चुनें।");
+      const correct=questions.reduce((sum,q,i)=>sum+(Number(answers[i])===Number(q.answer)?1:0),0);
+      const percentage=Math.round(correct/questions.length*10000)/100;
+      const attempt=Number(enrollment.attempts||0)+1,passed=percentage>=75;
+      const result={attempt,correct,total:questions.length,percentage,passed,completedAt:FieldValue.serverTimestamp()};
+      let certificate=null;
+      await db.runTransaction(async tx=>{
+        const latest=await tx.get(enrollmentRef);
+        if(!latest.exists||latest.data().passed||Number(latest.data().attempts||0)>=2)fail("resource-exhausted","इस course के attempts पूरे हो चुके हैं।");
+        const latestAttempt=Number(latest.data().attempts||0)+1;
+        result.attempt=latestAttempt;
+        tx.update(enrollmentRef,{attempts:latestAttempt,passed,latestResult:result,updatedAt:FieldValue.serverTimestamp()});
+        if(passed){
+          const certRef=db.collection("courseCertificates").doc(uid+"_"+courseId);
+          const certSnap=await tx.get(certRef);
+          if(!certSnap.exists){
+            const certificateId="SM-"+new Date().getFullYear()+"-"+certRef.id.slice(-12).toUpperCase();
+            certificate={certificateId,courseId,studentName:latest.data().profile.fullName,score:percentage};
+            tx.create(certRef,{...certificate,uid,profile:latest.data().profile,issuedAt:FieldValue.serverTimestamp(),status:"valid"});
+          }
+        }
+      });
+      return { ...result,certificate };
+    }
+    case "getMyCourseCertificates": {
+      const snap=await db.collection("courseCertificates").where("uid","==",uid).get();
+      return {certificates:snap.docs.map(x=>{const v=x.data();return {certificateId:v.certificateId,courseId:v.courseId,studentName:v.studentName,score:v.score,issuedAt:v.issuedAt?.toDate?v.issuedAt.toDate().toISOString():null,status:v.status};})};
+    }
     case "getMyMembership": {
       if (await roleOf(uid) !== "student") fail("permission-denied", "यह सुविधा केवल Student के लिए है।");
       const snap = await db.doc("memberships/" + uid).get();
