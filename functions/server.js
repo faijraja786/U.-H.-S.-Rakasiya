@@ -1698,7 +1698,7 @@ async function run(name, req) {
     case "enrollCourse": {
       if (await roleOf(uid) !== "student") fail("permission-denied","Course enrollment केवल Student account के लिए है।");
       const courseId=String(d.courseId||"").trim();
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!allowed.has(courseId))fail("not-found","यह course उपलब्ध नहीं है।");
       const fullName=String(d.fullName||"").trim().replace(/\\s+/g," ").slice(0,100);
       const fatherName=String(d.fatherName||"").trim().replace(/\\s+/g," ").slice(0,100);
@@ -1941,7 +1941,7 @@ async function run(name, req) {
     }
     case "getCourseLessons": {
       const courseId=String(d.courseId||"").trim();
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
@@ -1978,7 +1978,7 @@ async function run(name, req) {
     case "saveCourseCatalog": {
       await requireAdmin(req);
       const id=String(d.id||"").trim();
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!allowed.has(id))fail("invalid-argument","Unknown course or batch.");
       const title=String(d.title||"").trim().slice(0,100);
       const description=String(d.description||"").trim().slice(0,500);
@@ -1997,7 +1997,7 @@ async function run(name, req) {
     case "publishCourseLesson": {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),title=String(d.title||"").trim().slice(0,160),body=String(d.body||"").trim().slice(0,30000);
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!allowed.has(courseId)||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
       const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
       if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!x.url.startsWith("https://"))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
@@ -2048,7 +2048,7 @@ async function run(name, req) {
     }
     case "getCourseExam": {
       const courseId=String(d.courseId||"").trim();
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enroll करें।");
@@ -2064,7 +2064,7 @@ async function run(name, req) {
     case "publishCourseExam": {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),questions=Array.isArray(d.questions)?d.questions:[];
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!allowed.has(courseId)||questions.length!==50)fail("invalid-argument","हर course final test में ठीक 50 questions जरूरी हैं।");
       const clean=questions.map((q,i)=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").trim().slice(0,1200),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"}));
       const difficultyCounts=clean.reduce((counts,q)=>(counts[q.difficulty]=(counts[q.difficulty]||0)+1,counts),{});
@@ -2076,7 +2076,7 @@ async function run(name, req) {
     case "submitCourseExam": {
       if(await roleOf(uid)!=="student")fail("permission-denied","केवल Student course test दे सकता है।");
       const courseId=String(d.courseId||"").trim(),answers=Array.isArray(d.answers)?d.answers:[];
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
       const enrollmentRef=db.doc("courseEnrollments/"+uid+"_"+courseId),examRef=db.doc("courseExams/"+courseId);
       const [enrollmentSnap,examSnap]=await Promise.all([enrollmentRef.get(),examRef.get()]);
@@ -2224,6 +2224,14 @@ app.get("/api/public/course-catalog", async (req,res) => {
     {id:"voice-audio-ai",title:"Voice & Audio AI",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Explore speech-to-text, text-to-speech and audio AI concepts.",skills:["Speech","Audio","Accessibility"]},
     {id:"vector-databases",title:"Vector Databases",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Understand vector search and tools such as Pinecone and ChromaDB.",skills:["Vectors","Similarity search","Databases"]},
     {id:"mlops-deployment",title:"MLOps: Model Deployment & Monitoring",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Learn the foundations of deploying and monitoring ML systems.",skills:["Deployment","Monitoring","Reliability"]}
+,
+    {id:"class-6",title:"Class 6 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 6 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
+    {id:"class-7",title:"Class 7 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 7 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
+    {id:"class-8",title:"Class 8 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 8 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
+    {id:"class-9",title:"Class 9 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 9 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
+    {id:"class-10",title:"Class 10 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 10 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
+    {id:"class-11",title:"Class 11 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 11 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Physics","Chemistry","Mathematics","Biology","English","Commerce and Humanities options"]},
+    {id:"class-12",title:"Class 12 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 12 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Physics","Chemistry","Mathematics","Biology","English","Commerce and Humanities options"]}
   ];
   try {
     const snap=await db.collection("courseCatalog").get();
