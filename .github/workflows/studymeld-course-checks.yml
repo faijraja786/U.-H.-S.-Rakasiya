@@ -1,9 +1,9 @@
 name: StudyMeld course and certificate checks
 on:
   push:
-    branches: [studymeld-courses-certificates]
+    branches: [studymeld-courses-certificates, studymeld-visual-overhaul-20261222]
   pull_request:
-    branches: [studymeld-rebrand-20261222]
+    branches: [studymeld-rebrand-20261222, studymeld-courses-certificates]
 jobs:
   syntax-and-structure:
     runs-on: ubuntu-latest
