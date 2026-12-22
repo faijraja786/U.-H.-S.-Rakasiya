@@ -2110,11 +2110,11 @@ async function run(name, req) {
     case "listPendingCourseCertificates": {
       await requireAdmin(req);
       const snap=await db.collection("courseCertificates").where("status","==","pending_review").limit(100).get();
-      const applications=await Promise.all(snap.docs.map(async docSnap=>{
+      const applications=(await Promise.all(snap.docs.map(async docSnap=>{
         const v=docSnap.data();let email="";
         try{email=(await auth.getUser(v.uid)).email||"";}catch{}
         return {id:docSnap.id,uid:v.uid,courseId:v.courseId,studentName:v.studentName,studentEmail:email,score:v.score,submittedAt:v.submittedAt?.toDate?v.submittedAt.toDate().toISOString():null,attempt:v.attempt};
-      }));
+      }))).sort((a,b)=>new Date(b.submittedAt||0)-new Date(a.submittedAt||0));
       return {applications};
     }
     case "approveCourseCertificate": {
