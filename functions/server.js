@@ -1691,9 +1691,9 @@ async function run(name, req) {
       if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
-      const snap=await db.collection("courseLessons").where("courseId","==",courseId).where("published","==",true).orderBy("order","asc").get();
+      const snap=await db.collection("courseLessons").where("courseId","==",courseId).get();
       const lessons=[];
-      for(const doc of snap.docs){
+      for(const doc of snap.docs.filter(x=>x.data().published===true).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0))){
         const item=doc.data(),materials=[];
         for(const file of (Array.isArray(item.materials)?item.materials:[])){
           let url="";
@@ -1703,8 +1703,8 @@ async function run(name, req) {
         }
         lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",estimatedMinutes:item.estimatedMinutes||10,materials});
       }
-      const progress=await db.collection("courseLessonProgress").where("uid","==",uid).where("courseId","==",courseId).get();
-      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().completed===true).map(x=>x.data().lessonId)};
+      const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
+      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId)};
     }
     case "publishCourseLesson": {
       await requireAdmin(req);
@@ -1714,7 +1714,9 @@ async function run(name, req) {
       const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
       if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!/^https?:\\/\\//i.test(x.url))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
       const order=Math.max(1,Math.min(10000,Number(d.order)||1));
-      const ref=db.collection("courseLessons").doc(String(d.id||"").trim()||undefined);
+      const requestedId=String(d.id||"").trim();
+      if(requestedId&&!/^[A-Za-z0-9_-]{10,100}$/.test(requestedId))fail("invalid-argument","Lesson ID format is not valid.");
+      const ref=requestedId?db.collection("courseLessons").doc(requestedId):db.collection("courseLessons").doc();
       await ref.set({courseId,title,body,section:String(d.section||"Course lessons").slice(0,100),order,estimatedMinutes:Math.max(1,Math.min(240,Number(d.estimatedMinutes)||10)),materials,published:true,updatedBy:uid,updatedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()},{merge:true});
       await recordAdminActivity(uid,"publish","courseLesson",ref.id,{courseId,title});
       return {id:ref.id,published:true};
