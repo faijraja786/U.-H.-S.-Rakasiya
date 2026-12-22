@@ -11,6 +11,8 @@ const app = read("public/app.js");
 const server = read("functions/server.js");
 const css = read("public/edufuture-next.css");
 const sw = read("public/sw.js");
+const learn = read("public/learn.html");
+const learnAI = read("public/learn-ai.js");
 
 const clientCalls = [...new Set([...app.matchAll(/\bcall\(\s*["']([^"']+)["']/g)].map(match => match[1]))];
 const serverCases = new Set([...server.matchAll(/\bcase\s+["']([^"']+)["']\s*:/g)].map(match => match[1]));
@@ -20,6 +22,18 @@ else pass(clientCalls.length + " core frontend API calls have backend handlers."
 
 if (!server.includes('app.post("/api/:name", authenticate')) fail("Authenticated dynamic API route is missing.");
 else pass("Backend API dispatcher requires Firebase authentication.");
+
+if (!server.includes('case "aiTutorChat":')) fail("AI Tutor backend action is missing.");
+else pass("AI Tutor backend action is present.");
+
+if (!learn.includes('src="./learn-ai.js?v=20261222-1"') || !learnAI.includes("/api/aiTutorChat")) fail("Learning Space is not wired to the authenticated AI Tutor API.");
+else pass("Learning Space AI Tutor calls the authenticated backend.");
+
+if (!learnAI.includes("signInAnonymously") || !learnAI.includes("Authorization")) fail("Learning Space guest authentication or bearer token wiring is missing.");
+else pass("Learning Space supports Firebase guest auth and bearer-token API calls.");
+
+if (!sw.includes('"./learn-ai.js"')) fail("Service worker does not precache the Learning Space AI client.");
+else pass("Service worker precaches the Learning Space AI client.");
 
 const htmlFiles = [];
 function walk(dir) {
