@@ -366,7 +366,7 @@ async function homePage(){
     const chips=chosen.map(id=>'<span class="pill">'+esc(labels[id]||id)+'</span>').join(" ");
     const hasCourses=chosen.some(id=>id!=="school");
     const schoolNumber=String(studentProfile.className||"").match(/\d+/)?.[0]||"";
-    const batchNote=studentProfile.batchInterest?'<p class="hint">Batch interest saved: '+esc(studentProfile.batchCategory||"general")+'. Actual batch schedules will appear when published.</p>':"";
+    const batchNote=studentProfile.batchInterest?'<p class="hint">Your interest is saved for '+esc(studentProfile.batchCategory||"general")+' batches. Batch schedules and joining will be available when the batch system is published.</p>':"";
     const trackActions=(chosen.includes("school")?'<button class="secondary" data-open-classes>Open Class Learning</button>':"")+
       (hasCourses?'<button class="secondary" data-open-courses>Browse Courses</button>':"")+
       (chosen.includes("spoken-english")?'<button class="secondary" data-open-jack>Open Spoken English with Jack</button>':"");
