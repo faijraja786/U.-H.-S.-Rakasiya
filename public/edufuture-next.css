@@ -90,9 +90,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--ef-blue)!important;bo
 .ef-class-tile[aria-pressed=true]{background:linear-gradient(145deg,#e4f7ff,#eaf1ff)!important;border:1px solid #70b9ee!important;box-shadow:inset 0 0 0 1px rgba(23,105,232,.08),0 14px 30px rgba(23,105,232,.12)!important}
 .ef-public-features{padding-top:50px!important}
 .ef-public-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px!important}
-.ef-public-feature{position:relative;overflow:hidden;min-height:230px;padding:27px 26px!important;border:0!important;border-top:1px solid #d8e7f6!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;transition:transform .22s,border-color .22s!important}
-.ef-public-feature:after{content:"";position:absolute;left:0;top:0;width:44px;height:3px;border-radius:5px;background:linear-gradient(90deg,#1769e8,#20bfd7)}
-.ef-public-feature:hover{transform:translateY(-5px)!important;background:linear-gradient(180deg,rgba(255,255,255,.8),transparent)!important;box-shadow:none!important}
+.ef-public-feature{position:relative;overflow:hidden;min-height:230px;padding:28px 27px!important;
+ border:1px solid #dce8f5!important;border-top:3px solid #2784e8!important;border-radius:22px!important;
+ background:linear-gradient(150deg,#fff 0%,#f2f8ff 100%)!important;
+ box-shadow:0 14px 30px rgba(18,55,99,.065),inset 0 1px rgba(255,255,255,.95)!important;
+ transition:transform .22s,border-color .22s,box-shadow .22s!important}
+.ef-public-feature:after{content:"";position:absolute;right:-32px;bottom:-46px;width:145px;height:145px;border-radius:50%;
+ background:radial-gradient(circle,rgba(32,191,215,.17),transparent 70%);pointer-events:none}
+.ef-public-feature:hover{transform:translateY(-6px)!important;border-color:#9bcdf3!important;
+ background:linear-gradient(150deg,#fff 0%,#eaf5ff 100%)!important;
+ box-shadow:0 24px 42px rgba(18,55,99,.12)!important}
 .ef-feature-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px!important;background:linear-gradient(145deg,#e4f7ff,#dceaff)!important;color:#1769e8!important;font-size:22px!important;box-shadow:inset 0 1px #fff,0 9px 20px rgba(23,105,232,.1)!important}
 .ef-public-feature h3{margin:20px 0 8px!important;font-size:19px!important;letter-spacing:-.03em!important}
 .ef-public-feature p{margin:0 0 15px!important;max-width:390px;font-size:14px!important;line-height:1.7!important;color:#647c95!important}
@@ -696,7 +703,10 @@ a{color:#2459d3}
 .study-library-hero,.study-hero,.study-article-hero{background:radial-gradient(circle at 90% 15%,rgba(18,169,199,.22),transparent 30%),linear-gradient(120deg,#101d35,#173f78 65%,#087f83)!important;color:#fff!important;border:0!important;border-radius:30px 8px 30px 8px!important;box-shadow:0 22px 42px rgba(16,29,53,.17)!important}
 .study-library-hero h1,.study-library-hero p,.study-hero h1,.study-hero p{color:#fff!important}
 .study-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px!important}
-.study-library-grid .study-card{border:0!important;border-bottom:1px solid #dce5f1!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:24px 0!important}
+.study-library-grid .study-card{border:1px solid #dce8f5!important;border-radius:18px!important;
+ background:linear-gradient(150deg,#fff,#f3f8ff)!important;box-shadow:0 12px 28px rgba(18,55,99,.065)!important;
+ padding:23px!important;transition:transform .2s,box-shadow .2s,border-color .2s!important}
+.study-library-grid .study-card:hover{transform:translateY(-4px)!important;border-color:#9bcdf3!important;box-shadow:0 20px 36px rgba(18,55,99,.11)!important}
 .site-head,.site-foot{background:rgba(255,255,255,.88)!important;border-color:#dce5f1!important}
 .auth-card{border:1px solid #dce8f5!important;border-radius:24px!important;background:linear-gradient(150deg,#fff 0%,#f3f8ff 100%)!important;box-shadow:0 24px 55px rgba(17,57,105,.12)!important}
 .auth-card input{border:1px solid #cbd9eb!important;border-radius:12px!important;background:#fff!important}
