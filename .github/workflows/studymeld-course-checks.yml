@@ -63,6 +63,7 @@ jobs:
           if missing:
               raise SystemExit("Missing expected course features: " + ", ".join(missing))
           print("Course and certificate rule checks passed")
+          PY
       - name: Check StudyMeld design assets and critical course flows
         run: |
           python - <<'PY'
@@ -74,7 +75,7 @@ jobs:
           courses = (root / "courses.html").read_text(encoding="utf-8")
           backend = Path("functions/server.js").read_text(encoding="utf-8")
           # Every local stylesheet referenced by the homepage must exist.
-          links = re.findall(r'<link[^>]+href=["\\']([^"\\']+\\.css)(?:\\?[^"\\']*)?["\\']', index)
+          links = re.findall(r'<link[^>]+href="([^"]+\.css)(?:\?[^"]*)?"', index)
           missing = [url for url in links if not url.startswith(("http://", "https://", "//")) and not (root / url.removeprefix("./").lstrip("/")).is_file()]
           if missing:
               raise SystemExit("Missing homepage stylesheets: " + ", ".join(missing))
@@ -94,5 +95,4 @@ jobs:
               if marker not in backend:
                   raise SystemExit("Missing critical certificate rule: " + marker)
           print("StudyMeld visual assets and critical course flows passed.")
-          PY
           PY
