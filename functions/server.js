@@ -215,24 +215,32 @@ async function setRole(uid, role, extra = {}) {
   await auth.setCustomUserClaims(uid, claims);
 }
 
+async function createIfMissing(ref, data) {
+  try { await ref.create(data); return true; }
+  catch (error) {
+    if (error.code === "already-exists" || error.code === "ALREADY_EXISTS") return false;
+    throw error;
+  }
+}
 async function ensureSchoolCurriculum(courseId, uid) {
   const batch=schoolCurriculum[courseId];
   if(!batch)return;
   const existingSnap=await db.collection("courseLessons").where("courseId","==",courseId).get();
-  const existingOrders=new Set(existingSnap.docs.filter(doc=>doc.data().published===true).map(doc=>Number(doc.data().order)));
+  const existingSections=new Set(existingSnap.docs.filter(doc=>doc.data().published===true).map(doc=>String(doc.data().section||"")));
+  let nextOrder=existingSnap.docs.reduce((max,doc)=>doc.data().published===true?Math.max(max,Number(doc.data().order)||0):max,0)+1;
   let created=0;
   for(const lesson of batch.lessons){
-    if(existingOrders.has(lesson.order))continue;
+    if(existingSections.has(lesson.section))continue;
+    const order=existingSnap.empty?lesson.order:nextOrder++;
     const id="school_"+courseId+"_"+lesson.order;
-    const ref=db.collection("courseLessons").doc(id),snap=await ref.get();
-    if(snap.exists)continue;
-    await ref.create({courseId,title:lesson.title,body:lesson.body,section:lesson.section,order:lesson.order,estimatedMinutes:lesson.minutes||16,revisionNotes:lesson.revisionNotes||[],materials:[],published:true,source:"studymeld-school-curriculum-v1",seeded:true,updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
-    created++;
+    const ref=db.collection("courseLessons").doc(id);
+    const didCreate=await createIfMissing(ref,{courseId,title:lesson.title,body:lesson.body,section:lesson.section,order,estimatedMinutes:lesson.minutes||16,revisionNotes:lesson.revisionNotes||[],materials:[],published:true,source:"studymeld-school-curriculum-v1",seeded:true,updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+    if(didCreate)created++;
   }
-  const assessmentRef=db.doc("courseModuleAssessments/"+courseId),assessmentSnap=await assessmentRef.get();
-  if(!assessmentSnap.exists)await assessmentRef.create({courseId,questions:batch.assessment,status:"published",source:"studymeld-school-curriculum-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
-  const projectRef=db.doc("courseProjects/"+courseId),projectSnap=await projectRef.get();
-  if(!projectSnap.exists)await projectRef.create({courseId,...batch.project,status:"published",source:"studymeld-school-curriculum-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+  const assessmentRef=db.doc("courseModuleAssessments/"+courseId);
+  await createIfMissing(assessmentRef,{courseId,questions:batch.assessment,status:"published",source:"studymeld-school-curriculum-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+  const projectRef=db.doc("courseProjects/"+courseId);
+  await createIfMissing(projectRef,{courseId,...batch.project,status:"published",source:"studymeld-school-curriculum-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
   if(created)console.info("StudyMeld school curriculum seeded",courseId,created);
 }
 async function run(name, req) {
