@@ -1846,6 +1846,42 @@ async function run(name, req) {
           ["What is a good response when you do not know an answer?",["Make up a fact","Blame the interviewer","Say honestly that you would check a reliable source","Change the subject"],2,"Honesty and a plan to verify are better than guessing."]
         ]
       };
+      examBank["artificial-intelligence"].push(
+        ["What is a model's training set used for?",["To learn patterns from examples","To publish passwords","To replace the test set","To store browser history"],0,"The training set provides examples from which model parameters are learned."],
+        ["Which action supports fairness?",["Ignore errors for some groups","Evaluate performance across relevant groups","Hide model limitations","Collect unnecessary personal data"],1,"Fairness checks look for uneven performance and harmful outcomes."]
+      );
+      examBank["python-programming"].push(
+        ["Which statement repeats while a condition is true?",["if","def","while","return"],2,"A while loop continues while its condition evaluates to true."],
+        ["What does return do in a function?",["Prints the whole program","Creates a comment","Installs Python","Sends a result back to the caller"],3,"return passes a value from the function to its caller."]
+      );
+      examBank["html-css"].push(
+        ["Which HTML element creates a hyperlink?",["<a>","<img>","<p>","<table>"],0,"The anchor element creates a link using its href attribute."],
+        ["What is a media query used for?",["To play audio","To apply styles based on device or viewport conditions","To store data","To create a database"],1,"Media queries support responsive styling at different conditions."]
+      );
+      examBank["javascript"].push(
+        ["Which property safely sets plain text on an element?",["innerHTML","outerHTML","textContent","styleText"],2,"textContent inserts text without parsing it as HTML."],
+        ["What does JSON.parse() do?",["Converts an object to a URL","Deletes JSON","Creates a promise","Parses a JSON string into a JavaScript value"],3,"JSON.parse reads a valid JSON string into a JavaScript value."]
+      );
+      examBank["law-awareness"].push(
+        ["Where are official Gazette notifications published?",["The e-Gazette","A random social feed","A private chat group","An advertisement"],0,"The e-Gazette is an official source for government notifications."],
+        ["What should you do if a legal rule seems unclear?",["Rely on a forwarded message","Check current primary sources and consult a qualified lawyer if needed","Assume the oldest PDF is current","Guess the meaning"],1,"Current primary sources and qualified advice are safer than guesses."]
+      );
+      examBank["spoken-english"].push(
+        ["Choose the correct past-tense sentence:",["I go yesterday.","I going yesterday.","I went yesterday.","I goes yesterday."],2,"Went is the simple past form of go."],
+        ["Which response politely asks for time to think?",["Answer now!","I don't care.","Never mind.","Let me think for a moment, please."],3,"This phrase politely signals that you need a short moment."]
+      );
+      examBank["digital-literacy"].push(
+        ["What should you do before opening an unexpected attachment?",["Verify the sender and whether the file is expected","Open it immediately","Forward it to everyone","Disable security tools"],0,"Unexpected attachments can be unsafe; verify them first."],
+        ["What is a safe approach to cloud sharing?",["Make every document public","Grant only the permissions the recipient needs","Share your password","Use the same link for all private files"],1,"Least-privilege access reduces unnecessary exposure."]
+      );
+      examBank["computer-basics"].push(
+        ["Which device captures sound as input?",["Monitor","Printer","Microphone","Speaker"],2,"A microphone captures audio input."],
+        ["What is a sensible way to handle a damaged power cable?",["Keep using it","Repair it while plugged in","Hide the damage","Stop using it and ask a qualified adult or technician"],3,"Damaged electrical equipment should not be used."]
+      );
+      examBank["communication-skills"].push(
+        ["What should you do if you do not know an interview answer?",["Be honest and explain how you would find out","Invent an answer","Blame someone else","Ignore the interviewer"],0,"Honesty and a verification plan are better than inventing facts."],
+        ["Why summarise what someone said?",["To interrupt them","To check understanding","To change the topic","To avoid listening"],1,"A summary confirms that you understood the speaker."]
+      );
       let examsCreated=0,examsExisting=0;
       for(const [courseId,items] of Object.entries(examBank)){
         const ref=db.collection("courseExams").doc(courseId),snap=await ref.get();
