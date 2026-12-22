@@ -349,7 +349,7 @@ async function homePage(){
   if(role==="student"){
     const [enrollmentData,catalogueData]=await Promise.all([
       call("getMyCourseEnrollments").catch(()=>({enrollments:[]})),
-      fetch(API_BASE.replace(/\\/+$/,"")+"/api/public/course-catalog").then(response=>response.ok?response.json():({courses:[]})).catch(()=>({courses:[]}))
+      fetch(API_BASE.replace(/\/+$/,"")+"/api/public/course-catalog").then(response=>response.ok?response.json():({courses:[]})).catch(()=>({courses:[]}))
     ]);
     const catalogue=new Map((catalogueData.courses||[]).map(course=>[course.id,course]));
     const enrolledRows=Array.isArray(enrollmentData.enrollments)?enrollmentData.enrollments:[];
