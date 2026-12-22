@@ -1,0 +1,77 @@
+/* StudyMeld unified brand layer — applied after legacy feature styles */
+:root{--sm-ink:#111b32;--sm-muted:#5e6c82;--sm-blue:#2447b7;--sm-cyan:#10aec2;--sm-gold:#f3a51b;--sm-bg:#f4f8ff;--sm-line:#dce6f3;--sm-card:#fff;--sm-shadow:0 18px 48px rgba(25,55,110,.10);--sm-radius:22px}
+html{scroll-behavior:smooth}body{color:var(--sm-ink);background:var(--sm-bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--sm-blue)}button,input,select,textarea{font:inherit}
+button,.button,[role=button]{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+button:hover,.button:hover{transform:translateY(-1px)}
+:focus-visible{outline:3px solid #12b7ca!important;outline-offset:3px}
+.ef-public-home{min-height:100vh;background:radial-gradient(ellipse at 82% 8%,#dff9ff 0,transparent 31%),radial-gradient(ellipse at 8% 35%,#e5edff 0,transparent 30%),#f7faff;color:var(--sm-ink);overflow:hidden}
+.ef-public-nav{height:82px;max-width:1240px;margin:auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.ef-public-brand,.sidebar-brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--sm-ink)}
+.ef-public-logo,.brand-mark,.sidebar-logo{width:54px;height:54px;border-radius:16px;background:#fff url('./assets/studymeld-logo.webp') center/cover no-repeat;box-shadow:0 8px 24px #123f8a20;font-size:0;flex:none}
+.ef-public-brand b,.sidebar-brand b{font-size:21px;letter-spacing:-.04em;font-weight:850}
+.ef-public-brand small,.sidebar-brand small{display:block;color:var(--sm-muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.ef-public-nav nav{display:flex;align-items:center;gap:26px}.ef-public-nav nav a{color:#33415b;text-decoration:none;font-weight:650;font-size:14px}
+.ef-public-nav nav a:hover{color:var(--sm-cyan)}
+.ef-public-nav .ef-public-login{border:0;border-radius:999px;padding:12px 23px;background:linear-gradient(110deg,var(--sm-blue),#087fb8);color:white;font-weight:750;box-shadow:0 9px 20px #2447b733}
+.ef-public-hero{max-width:1240px;margin:0 auto;padding:70px 28px 66px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:48px;min-height:550px}
+.ef-public-kicker{display:inline-flex;align-items:center;gap:9px;color:#167c9e;font-size:11px;letter-spacing:.18em;font-weight:850;text-transform:uppercase}
+.ef-public-copy h1{font-size:clamp(48px,6.6vw,82px);line-height:.99;letter-spacing:-.065em;margin:18px 0 20px;color:#111b32;font-weight:900}
+.ef-public-copy h1 em,.ef-public-section-head h2 em{font-style:normal;background:linear-gradient(95deg,#2447b7 5%,#10aec2 80%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.ef-public-copy>p{max-width:570px;color:#596981;font-size:17px;line-height:1.8;margin:0 0 27px}
+.ef-public-actions{display:flex;flex-wrap:wrap;gap:12px}
+.ef-public-actions button{border-radius:14px;padding:15px 22px;font-weight:800}
+.ef-public-primary{border:0;background:linear-gradient(115deg,#2447b7,#087fb8);color:#fff;box-shadow:0 14px 28px #2447b733}
+.ef-public-secondary{border:1px solid #c8d7ed;background:#fff;color:#1e3767;box-shadow:0 8px 20px #173a7010}
+.ef-public-guest-note{margin-top:16px;color:#6c7b90;font-size:12px}
+.ef-3d-stage{min-height:430px;border-radius:34px;background:linear-gradient(145deg,#e4f3ff,#dffbfc 58%,#edf1ff);border:1px solid #fff;box-shadow:0 30px 70px #244b8520;position:relative;overflow:hidden}
+.ef-3d-stage:before{content:"";position:absolute;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,#fff9 0,transparent 68%);top:5%;left:22%}
+.ef-logo-reveal{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#ffffffdf;backdrop-filter:blur(12px);padding:10px 18px;border:1px solid white;border-radius:18px;box-shadow:0 12px 32px #173a7020;white-space:nowrap}
+.ef-logo-reveal img{width:48px;height:48px;object-fit:contain}.ef-logo-reveal strong{display:block;font-size:19px}.ef-logo-reveal span{display:block;color:#60718a;font-size:10px}
+.ef-public-section-head{text-align:center;max-width:720px;margin:0 auto 34px;padding:0 20px}
+.ef-public-section-head h2{font-size:clamp(32px,4.3vw,49px);letter-spacing:-.05em;line-height:1.08;margin:13px 0;color:#111b32}
+.ef-public-section-head p{color:var(--sm-muted);margin:0;font-size:15px}
+.ef-class-showcase{padding:72px 24px 78px;background:#fff}
+.ef-class-grid{max-width:1050px;margin:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.ef-class-tile{position:relative;min-height:164px;border:1px solid #dce8f6;border-radius:20px;background:linear-gradient(155deg,#fff,#f1f7ff);color:var(--sm-ink);padding:17px 12px;text-align:left;box-shadow:0 10px 26px #183e7610;overflow:hidden}
+.ef-class-tile:after{content:"";position:absolute;width:80px;height:80px;border-radius:50%;background:#d8f5f7;right:-26px;top:-28px}
+.ef-class-tile:hover,.ef-class-tile[aria-pressed=true]{border-color:#20b7c9;box-shadow:0 14px 30px #168eaa22;transform:translateY(-4px)}
+.ef-class-number{display:block;font-size:45px;line-height:1;font-weight:900;letter-spacing:-.06em;color:#2447b7}
+.ef-class-label{display:block;font-size:9px;letter-spacing:.18em;font-weight:900;color:#77869b;margin-top:8px}
+.ef-class-sub{display:block;font-size:11px;color:#53647c;margin-top:10px;line-height:1.35}
+.ef-class-arrow{position:absolute;right:13px;bottom:12px;color:#11a9bd;font-size:19px}
+.ef-public-features{padding:78px 24px 86px;background:linear-gradient(180deg,#f4f8ff,#eef8fc)}
+.ef-public-feature-grid{max-width:1120px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ef-public-feature{background:#fff;border:1px solid #e0e9f4;border-radius:22px;padding:25px;box-shadow:0 12px 32px #1a41700b;min-height:210px;display:flex;flex-direction:column;align-items:flex-start}
+.ef-public-feature:hover{box-shadow:0 18px 40px #1a417018;transform:translateY(-3px)}
+.ef-feature-icon{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,#e2ecff,#ddf9f8);color:#2447b7;font-size:21px}
+.ef-public-feature h3{margin:17px 0 7px;font-size:18px;letter-spacing:-.025em}.ef-public-feature p{margin:0 0 17px;color:#66758b;font-size:13px;line-height:1.65}
+.ef-public-feature button{margin-top:auto;border:0;background:transparent;color:#1763b9;font-weight:800;padding:0}
+.ef-public-cta{max-width:1160px;margin:68px auto;padding:38px 42px;border-radius:28px;background:linear-gradient(110deg,#172f78,#087eac 68%,#10aebd);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:25px;box-shadow:0 24px 55px #173f8a2c}
+.ef-public-cta .ef-public-kicker{color:#bceef3}.ef-public-cta h2{font-size:clamp(26px,3vw,38px);letter-spacing:-.04em;margin:10px 0}.ef-public-cta p{color:#d8eaff;margin:0}
+.ef-public-cta button{background:#fff;color:#183b7c;border:0;border-radius:13px;padding:14px 22px;font-weight:850;white-space:nowrap}
+.ef-public-footer{max-width:1240px;margin:auto;padding:24px 28px 34px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:#6b7890;font-size:12px}
+.ef-public-footer nav{display:flex;gap:18px;flex-wrap:wrap}.ef-public-footer a{color:#53647c;text-decoration:none}
+#auth.auth-card{max-width:480px;margin:45px auto;padding:34px;border:1px solid #dce7f4;border-radius:26px;background:#fff;box-shadow:var(--sm-shadow)}
+#auth .brand-mark{margin:0 auto 10px}#auth h1{text-align:center;color:#15213c;font-size:30px;letter-spacing:-.04em}
+#auth label{display:block;font-weight:700;color:#30415d;margin:14px 0 6px}#auth input{width:100%;border:1px solid #d7e1ef;border-radius:12px;padding:13px 14px;background:#fbfdff;color:#17243d}
+#auth button.primary,#auth button.secondary,#auth button.google{border-radius:12px;padding:13px 16px;font-weight:800}
+#auth button.primary{background:linear-gradient(110deg,#2447b7,#087fb8);color:#fff;border:0}
+#auth button.secondary{background:#eaf2ff;color:#21468d;border:1px solid #d5e3fa}
+#auth button.google{background:#fff;color:#26364e;border:1px solid #dce5f0}
+.app-shell .sidebar{background:#fff;border-right:1px solid #e2eaf4}.app-shell .sidebar-brand{padding:12px}
+.app-shell .sidebar-logo{width:45px;height:45px;border-radius:13px}
+.app-shell .topbar{background:#ffffffed;border-bottom:1px solid #e2eaf4;backdrop-filter:blur(14px)}
+.app-shell .content{background:#f5f8fd}
+.app-shell .premium-top-action{border:0;border-radius:999px;background:linear-gradient(110deg,#dcecff,#d8f8fa);color:#1b4a8f;font-weight:800;padding:10px 17px}
+.app-shell .sidebar .nav button.active{background:#e5efff;color:#2447b7}
+.app-shell .sidebar .nav button:hover{background:#f0f6ff}
+.app-shell .content button.primary,.app-shell .content .primary{background:linear-gradient(110deg,#2447b7,#087fb8);color:#fff;border:0;border-radius:12px;font-weight:750}
+.app-shell .content input,.app-shell .content select,.app-shell .content textarea{border:1px solid #d9e3ef;border-radius:11px;background:#fff;color:#17243d}
+body:has(.layout) .layout{background:#f4f8ff}
+body:has(.layout) .side{background:#fff;border-color:#e1eaf4}
+body:has(.layout) .top{background:#ffffffed;border-color:#e1eaf4}
+body:has(.layout) .logo{background:#fff url('./assets/studymeld-logo.webp') center/cover no-repeat;font-size:0}
+body:has(.layout) .panel{border-color:#e0e9f4;border-radius:20px;box-shadow:0 12px 34px #1b40720d}
+@media(max-width:900px){.ef-public-hero{grid-template-columns:1fr;padding-top:48px}.ef-3d-stage{min-height:340px}.ef-class-grid{grid-template-columns:repeat(4,1fr)}.ef-public-feature-grid{grid-template-columns:repeat(2,1fr)}.ef-public-cta{margin:40px 20px}}
+@media(max-width:600px){.ef-public-nav{height:70px;padding:0 17px}.ef-public-brand b{font-size:18px}.ef-public-nav nav{gap:12px}.ef-public-nav nav a{display:none}.ef-public-hero{padding:40px 18px 48px;gap:28px}.ef-public-copy h1{font-size:49px}.ef-public-copy>p{font-size:15px}.ef-public-actions{display:grid}.ef-public-actions button{width:100%}.ef-3d-stage{min-height:280px;border-radius:23px}.ef-class-showcase,.ef-public-features{padding:52px 16px}.ef-class-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ef-class-tile{min-height:145px}.ef-public-feature-grid{grid-template-columns:1fr}.ef-public-feature{min-height:0}.ef-public-cta{padding:28px 23px;display:block}.ef-public-cta button{margin-top:20px;width:100%}.ef-public-footer{padding:20px 18px}.app-shell .content{padding:18px 14px 90px}#auth.auth-card{margin:18px;padding:24px 19px}}
