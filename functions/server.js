@@ -1896,6 +1896,20 @@ app.get("/health/storage", async (_req, res) => {
     });
   }
 });
+app.get("/api/public/course-catalog", (req,res) => {
+  res.set("Cache-Control","public, max-age=300");
+  return res.json({courses:[
+    {id:"artificial-intelligence",title:"Artificial Intelligence Foundations",category:"Technology",level:"Beginner",duration:"Self-paced",description:"AI concepts, machine learning basics, responsible AI and practical examples.",skills:["AI basics","Machine learning","Responsible AI"]},
+    {id:"python-programming",title:"Python Programming",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn Python from variables and conditions to functions, files and small projects.",skills:["Python","Problem solving","Projects"]},
+    {id:"html-css",title:"HTML & CSS Web Design",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Build accessible web pages with semantic HTML, responsive layouts and CSS.",skills:["HTML","CSS","Responsive design"]},
+    {id:"javascript",title:"JavaScript Essentials",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn JavaScript fundamentals, DOM interaction, events and browser projects.",skills:["JavaScript","DOM","Web projects"]},
+    {id:"law-awareness",title:"Law & Citizens’ Rights Awareness",category:"Law & Society",level:"Beginner",duration:"Self-paced",description:"Understand basic rights, public services, legal terminology and how to find official help. Educational awareness only, not legal advice.",skills:["Constitution basics","Rights awareness","Legal processes"]},
+    {id:"spoken-english",title:"Spoken English",category:"Communication",level:"Beginner",duration:"Self-paced",description:"Build everyday speaking, vocabulary, grammar and confidence through guided text practice.",skills:["Speaking","Vocabulary","Grammar"]},
+    {id:"digital-literacy",title:"Digital Literacy",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn safe internet use, documents, email, digital privacy and online services.",skills:["Computer basics","Online safety","Productivity"]},
+    {id:"computer-basics",title:"Computer Fundamentals",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Understand hardware, software, operating systems, files and common computer tasks.",skills:["Computer basics","Files","Operating systems"]},
+    {id:"communication-skills",title:"Communication & Interview Skills",category:"Career Skills",level:"Beginner",duration:"Self-paced",description:"Practise clear communication, introductions, listening and interview preparation.",skills:["Communication","Interview practice","Confidence"]}
+  ]});
+});
 app.get("/api/public/certificates/:certificateId", async (req,res) => {
   try {
     const certificateId=String(req.params.certificateId||"").trim().slice(0,80);
