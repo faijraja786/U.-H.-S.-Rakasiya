@@ -2233,6 +2233,15 @@ app.post("/api/content-upload/:id",
       const requestedMime = String(req.get("X-File-Type") || "").toLowerCase();
       const mime = !requestedMime || requestedMime === "application/octet-stream" ? mimeByExt[ext] : requestedMime;
       if (!allowed.has(mime)) fail("invalid-argument", "यह file type supported नहीं है।");
+      if (contentId === "course-covers") {
+        const imageTypes = new Set(["image/jpeg","image/png","image/webp"]);
+        if (!imageTypes.has(mime)) fail("invalid-argument", "Course cover के लिए JPG, PNG या WEBP image जरूरी है।");
+        const validSignature =
+          (mime === "image/jpeg" && req.body.length >= 3 && req.body[0] === 0xff && req.body[1] === 0xd8 && req.body[2] === 0xff) ||
+          (mime === "image/png" && req.body.length >= 8 && req.body.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) ||
+          (mime === "image/webp" && req.body.length >= 12 && req.body.toString("ascii",0,4) === "RIFF" && req.body.toString("ascii",8,12) === "WEBP");
+        if (!validSignature) fail("invalid-argument", "Image file content does not match its declared format.");
+      }
       const objectPath = contentId + "/" + Date.now() + "-" + safeName;
       await supabaseStorageRequest("/object/" + encodeURIComponent(storageBucket) + "/" + storagePathUrl(objectPath), {
         method: "POST",
