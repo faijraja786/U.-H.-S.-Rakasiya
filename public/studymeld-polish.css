@@ -95,3 +95,49 @@ button{max-width:100%;white-space:normal}
 #view .profile-setup-card .hint{font-size:12px}
 #view .profile-track-option input:focus-visible{outline:3px solid #18b7cb;outline-offset:3px}
 @media(max-width:640px){.profile-track-grid{grid-template-columns:1fr}.profile-setup-card{padding:18px!important}.profile-track-fieldset{padding:12px!important}.profile-track-option{padding:12px!important}}
+
+
+/* StudyMeld simple learner dashboard */
+.sm-dashboard-welcome{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 170px;align-items:center;gap:24px;padding:clamp(22px,4vw,38px);margin:4px 0 24px;border:1px solid #d9e8f6;border-radius:24px;background:linear-gradient(115deg,#eef7ff 0%,#f4fbff 58%,#e9f7f4 100%);overflow:hidden}
+.sm-dashboard-welcome h2{font-size:clamp(25px,3.2vw,36px);line-height:1.15;letter-spacing:-.035em;margin:10px 0;color:#16365b}
+.sm-dashboard-welcome p{max-width:600px;color:#5b7088;margin:0 0 18px;line-height:1.65}
+.sm-dashboard-orbit{width:145px;height:145px;border-radius:42px;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff 0,#bce9f4 34%,#7ac7e4 70%,#5a9cce 100%);box-shadow:inset 0 0 0 1px #ffffffaa,0 22px 42px #477da52b;transform:rotate(-9deg);position:relative}
+.sm-dashboard-orbit:before,.sm-dashboard-orbit:after{content:"";position:absolute;inset:-15px;border:1px solid #8dbbd866;border-radius:50%;transform:rotateX(65deg) rotateZ(-25deg)}
+.sm-dashboard-orbit:after{inset:-27px;transform:rotateX(65deg) rotateZ(28deg);border-color:#9bcbbd77}
+.sm-dashboard-orbit span{font-size:34px;font-weight:900;letter-spacing:-.08em;color:#fff;text-shadow:0 3px 12px #28618c66}
+.sm-dashboard-cta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sm-dashboard-primary,.sm-dashboard-secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:10px 16px;border-radius:12px;font-weight:800;text-decoration:none!important;cursor:pointer}
+.sm-dashboard-primary{background:#1769bd;color:#fff!important;box-shadow:0 7px 18px #1769bd25}
+.sm-dashboard-secondary{background:#fff;color:#24537d!important;border:1px solid #d4e2f0}
+.sm-dashboard-section{padding:22px;margin:18px 0;border:1px solid #e0e9f2;border-radius:20px;background:#fff;box-shadow:0 8px 24px #21476b08}
+.sm-dashboard-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px}
+.sm-dashboard-section-head h3{margin:5px 0;font-size:21px;color:#183957}
+.sm-dashboard-section-head p{margin:0;color:#718096;font-size:13px}
+.sm-dashboard-section-head>a{font-weight:800;color:#1769bd;text-decoration:none;white-space:nowrap}
+.sm-class-shortcuts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
+.sm-class-shortcuts a{padding:13px 8px;text-align:center;border:1px solid #dce8f2;border-radius:12px;background:linear-gradient(145deg,#f7fbff,#edf6ff);color:#315678;font-weight:800;text-decoration:none}
+.sm-class-shortcuts a.active{background:#e1f2ff;border-color:#7bb9e8;color:#125c9d;box-shadow:inset 0 0 0 1px #b8def6}
+.sm-dashboard-tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sm-dashboard-track{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #e0eaf2;border-radius:14px;color:#24415f;text-decoration:none;background:#fbfdff;min-width:0}
+.sm-dashboard-track:hover{border-color:#a9cde8;background:#f3f9ff}
+.sm-track-mark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#d9efff,#dff7f1);color:#1b679a;font-size:12px;font-weight:900}
+.sm-dashboard-track>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}
+.sm-dashboard-track small{color:#718096;font-size:11px}
+.sm-dashboard-track>span:last-child{font-size:20px;color:#3984b8}
+.sm-dashboard-tool-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sm-dashboard-tool-grid button{display:grid;gap:6px;text-align:left;padding:15px;border:1px solid #e0eaf2;border-radius:14px;background:#fff;color:#23415f;cursor:pointer}
+.sm-dashboard-tool-grid button>span{font-size:20px;color:#3185b9}
+.sm-dashboard-tool-grid button small{font-size:11px;line-height:1.4;color:#78899b}
+@media(max-width:760px){.sm-dashboard-welcome{grid-template-columns:minmax(0,1fr) 92px;gap:10px}.sm-dashboard-orbit{width:84px;height:84px;border-radius:26px}.sm-dashboard-orbit span{font-size:24px}.sm-dashboard-orbit:before{inset:-8px}.sm-dashboard-orbit:after{inset:-14px}.sm-class-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}.sm-dashboard-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.sm-dashboard-welcome{grid-template-columns:minmax(0,1fr);}.sm-dashboard-orbit{display:none}.sm-dashboard-section{padding:16px}.sm-dashboard-section-head{align-items:flex-start;flex-direction:column}.sm-dashboard-tracks{grid-template-columns:1fr}.sm-dashboard-cta-row>*{flex:1 1 100%}}
+
+
+/* Stable 3D scene stacking: keep every object above the stage background */
+.ef-3d-stage{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#f5fffb 0%,#f4f8ff 58%,#edf5ff 100%);border-radius:28px;overflow:hidden;min-height:510px}
+.ef-3d-stage>.ef-3d-glow{z-index:0;pointer-events:none}
+.ef-3d-stage>.ef-3d-orbit{z-index:1;pointer-events:none}
+.ef-3d-stage>.ef-3d-desk{z-index:1;pointer-events:none}
+.ef-3d-stage>.ef-3d-laptop,.ef-3d-stage>.ef-3d-book,.ef-3d-stage>.ef-3d-notebook,.ef-3d-stage>.ef-3d-pen,.ef-3d-stage>.ef-3d-sticky,.ef-3d-stage>.ef-3d-float{z-index:2;backface-visibility:hidden}
+.ef-3d-stage>.ef-3d-caption{z-index:3}
+.ef-3d-stage .ef-laptop-screen,.ef-3d-stage .ef-laptop-base,.ef-3d-stage .ef-book-page{backface-visibility:hidden}
+@media(max-width:560px){.ef-3d-stage{min-height:365px;border-radius:20px}}
