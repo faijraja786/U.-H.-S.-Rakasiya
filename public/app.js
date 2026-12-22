@@ -153,7 +153,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileMenu").hidden=true;
     openApp();
     tab="home";
-    if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!Array.isArray(profile.learningPaths)||!profile.learningPaths.length||(profile.learningPaths.includes("school")&&(!profile.className||!profile.board||!profile.medium)))){showStudentProfileSetup(u,profile);return;}
+    // Sign-in opens the student dashboard immediately. Class, board and batch choices are made later from the catalogue.
     if(!u.isAnonymous&&continuePendingCourseEnrollment())return;
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
