@@ -16,9 +16,10 @@ jobs:
       - name: Check backend and curriculum syntax
         run: |
           node --check functions/server.js
+          node --check public/app.js
           node --check functions/ai-academy-curriculum.js
       - name: Check browser module scripts
         run: node functions/check-inline-scripts.js
       - name: Validate curriculum structure and content
         working-directory: functions
-        run: node --test ai-academy-curriculum.test.js
+        run: node --test *.test.js
