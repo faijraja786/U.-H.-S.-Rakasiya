@@ -1,7 +1,7 @@
 name: StudyMeld course and certificate checks
 on:
   push:
-    branches: [studymeld-courses-certificates]
+    branches: [studymeld-courses-certificates, studymeld-visual-overhaul-20261222]
   pull_request:
     branches: [studymeld-rebrand-20261222, studymeld-courses-certificates]
 jobs:
@@ -17,6 +17,8 @@ jobs:
           python-version: "3.11"
       - name: Check backend JavaScript syntax
         run: node --check functions/server.js
+      - name: Check student dashboard JavaScript syntax
+        run: node --check public/app.js
       - name: Validate page HTML and inline JavaScript
         run: |
           python - <<'PY'
@@ -63,4 +65,36 @@ jobs:
           if missing:
               raise SystemExit("Missing expected course features: " + ", ".join(missing))
           print("Course and certificate rule checks passed")
+          PY
+      - name: Check StudyMeld design assets and critical course flows
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("public")
+          index = (root / "index.html").read_text(encoding="utf-8")
+          polish = (root / "studymeld-polish.css").read_text(encoding="utf-8")
+          courses = (root / "courses.html").read_text(encoding="utf-8")
+          backend = Path("functions/server.js").read_text(encoding="utf-8")
+          # Every local stylesheet referenced by the homepage must exist.
+          links = re.findall(r'<link[^>]+href="([^"]+\.css)(?:\?[^"]*)?"', index)
+          missing = [url for url in links if not url.startswith(("http://", "https://", "//")) and not (root / url.removeprefix("./").lstrip("/")).is_file()]
+          if missing:
+              raise SystemExit("Missing homepage stylesheets: " + ", ".join(missing))
+          # Preserve the authored 3D learning illustration; don't hide its children or replace it with fake text.
+          if ".ef-public-hero-art>*{display:none" in polish or ".ef-public-hero-art:after{content:" in polish:
+              raise SystemExit("Homepage 3D illustration is being hidden/replaced.")
+          for selector in [".ef-3d-laptop", ".ef-3d-book", ".ef-3d-desk"]:
+              if selector not in (root / "edufuture-next.css").read_text(encoding="utf-8"):
+                  raise SystemExit("Missing 3D artwork selector: " + selector)
+          # Keep enrolment consent connected from the form to the API.
+          if 'id="privacyConsent"' not in courses or "privacyConsent:" not in courses or ".checked" not in courses:
+              raise SystemExit("Enrolment privacy consent is not wired to the API.")
+          # Ensure public verification endpoint and student certificate rendering stay connected.
+          if "/api/public/certificates/" not in (root / "verify-certificate.html").read_text(encoding="utf-8"):
+              raise SystemExit("Public certificate verification UI is missing its API endpoint.")
+          for marker in ['case "submitCourseExam"', 'percentage>=75', 'attempts||0)>=2', 'db.runTransaction', 'case "getMyCourseCertificates"']:
+              if marker not in backend:
+                  raise SystemExit("Missing critical certificate rule: " + marker)
+          print("StudyMeld visual assets and critical course flows passed.")
           PY

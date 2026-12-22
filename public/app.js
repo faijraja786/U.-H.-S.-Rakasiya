@@ -177,7 +177,7 @@ async function showStudentProfileSetup(current,profile={}){
     }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false}
   };
 }
-const studentTabs=[["home","Dashboard"],["progress","My Progress"],["aichat","AI Study Tutor"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["learning","Interactive Lab"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
+const studentTabs=[["home","Dashboard"],["certificates","My Certificates"],["progress","My Progress"],["aichat","AI Study Tutor"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["learning","Interactive Lab"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
 function closeWorkspaceMenu(){
   $("app").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
@@ -190,17 +190,17 @@ function render(){
   if(role==="teacher")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"]];
   if(role==="admin")tabs=[["home","Dashboard"],["aichat","AI Study Tutor"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"]];
   if(role==="superadmin")tabs=[["home","Dashboard"],["aichat","AI Study Tutor"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["overview","Institution Report"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"],["super","System Control"]];
-  const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
+  const pages={overview:superOverviewPage,certificates:courseCertificatesPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
   // Internal workflow pages are intentionally not sidebar items. Keep them routable.
   if(!tabs.some(x=>x[0]===tab)&&!pages[tab])tab=tabs[0][0];
   tabs=tabs.filter(x=>x[0]!=="premium");
   const navGroups = [
     {title:"OVERVIEW", ids:["home","overview"]},
     {title:"LEARN", ids:["aichat","jack","adaptive","notesmaker","studyvault","learning","textbook","studyplan","ainotes","notes","pyq","notices"]},
-    {title:"PRACTICE", ids:["quiz","createquiz","aiquestions","objectivebuilder","subjectivebuilder","results","progress","leaderboard","doubts","tasks","planner","cards"]},
+    {title:"PRACTICE", ids:["quiz","createquiz","aiquestions","objectivebuilder","subjectivebuilder","results","certificates","progress","leaderboard","doubts","tasks","planner","cards"]},
     {title:"MANAGE", ids:["teacher","analytics","pyqdiscover","memberships","admin","activity","super"]}
   ];
-  const navIcon={overview:"◈",home:"⌂",aichat:"✦",jack:"J",adaptive:"◎",notesmaker:"▤",studyvault:"▣",learning:"⚗",textbook:"⌕",studyplan:"▤",ainotes:"▤",notices:"◉",quiz:"▣",notes:"▧",pyq:"▤",leaderboard:"♛",results:"◷",doubts:"?",tasks:"✓",planner:"▦",cards:"▣",teacher:"▤",admin:"⚙",super:"♜",progress:"↗",analytics:"▥",memberships:"◇",activity:"◷",pyqdiscover:"⌕"};
+  const navIcon={overview:"◈",home:"⌂",aichat:"✦",jack:"J",adaptive:"◎",notesmaker:"▤",studyvault:"▣",learning:"⚗",textbook:"⌕",studyplan:"▤",ainotes:"▤",notices:"◉",quiz:"▣",notes:"▧",pyq:"▤",leaderboard:"♛",results:"◷",certificates:"▤",doubts:"?",tasks:"✓",planner:"▦",cards:"▣",teacher:"▤",admin:"⚙",super:"♜",progress:"↗",analytics:"▥",memberships:"◇",activity:"◷",pyqdiscover:"⌕"};
   $("nav").innerHTML=navGroups.map(group=>{
     const items=tabs.filter(x=>group.ids.includes(x[0]));
     return items.length?'<div class="nav-group"><div class="nav-section-label">'+group.title+'</div>'+items.map(x=>'<button data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+(navIcon[x[0]]||"•")+'</span><span>'+x[1]+'</span></button>').join("")+'</div>':"";
@@ -270,6 +270,36 @@ async function adminActivityPage(){
   const r=await call("listAdminActivity");
   const rows=(r.items||[]).map(x=>'<article class="item"><b>'+esc(x.action)+' • '+esc(x.entityType)+'</b><p>'+esc(x.details?.topic||x.details?.title||x.entityId||"")+'</p><small>'+esc(x.actorUid)+' • '+dateText(x.createdAt)+'</small></article>').join("");
   panel("Admin Activity Log",rows||'<div class="empty-state">अभी कोई Admin activity दर्ज नहीं है।</div>');
+}
+async function courseCertificatesPage(){
+  let data;
+  try{data=await call("getMyCourseCertificates")}catch(error){
+    panel("My Certificates",'<div class="empty-state">Certificates could not be loaded right now. Please try again.</div>');
+    return;
+  }
+  const certificates=Array.isArray(data.certificates)?data.certificates:[];
+  const courseNames={
+    "artificial-intelligence":"Artificial Intelligence Foundations",
+    "python-programming":"Python Programming",
+    "html-css":"HTML & CSS Web Design",
+    "javascript":"JavaScript Essentials",
+    "law-awareness":"Law & Citizens’ Rights Awareness",
+    "spoken-english":"Spoken English",
+    "digital-literacy":"Digital Literacy",
+    "computer-basics":"Computer Fundamentals",
+    "communication-skills":"Communication & Interview Skills"
+  };
+  const rows=certificates.map((c,index)=>'<article class="item certificate-history-card"><div class="question-head"><div><span class="eyebrow">STUDYMELD CERTIFICATE</span><h3>'+esc(courseNames[c.courseId]||c.courseId)+'</h3></div><span class="pill">'+esc(c.status||"issued")+'</span></div><p><b>Certificate ID:</b> '+esc(c.certificateId)+'</p><p><b>Final score:</b> '+esc(c.score)+'%</p><p><b>Issued:</b> '+(c.issuedAt?dateText(c.issuedAt):"—")+'</p><div class="overview-actions"><button data-print-certificate="'+index+'">Print / Save PDF</button><a class="text-button" target="_blank" rel="noopener" href="./verify-certificate.html?id='+encodeURIComponent(c.certificateId)+'">Verify certificate ↗</a></div></article>').join("");
+  panel("My Certificates",'<div class="dashboard-hero"><span class="eyebrow">YOUR ACHIEVEMENTS</span><h2>Certificates you have earned</h2><p>Certificates are issued when you score at least 75% in a course final assessment. Use Print / Save PDF to keep a copy.</p></div><div class="grid"><div class="stat"><strong>'+certificates.length+'</strong><span>Certificates issued</span></div><div class="stat"><strong>75%</strong><span>Minimum passing score</span></div></div>'+ (rows||'<div class="empty-state"><h3>No certificates yet</h3><p>Complete a course assessment with 75% or more to earn your first certificate.</p><a class="text-button" href="./courses.html">Explore courses →</a></div>'));
+  $("view").querySelectorAll("[data-print-certificate]").forEach(button=>button.addEventListener("click",()=>{
+    const c=certificates[Number(button.dataset.printCertificate)];
+    if(!c)return;
+    const safe=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const popup=window.open("","_blank","width=1000,height=760");
+    if(!popup){alert("Please allow pop-ups to print your certificate.");return;}
+    popup.document.write('<!doctype html><html><head><meta charset="utf-8"><title>StudyMeld Certificate</title><style>*{box-sizing:border-box}body{margin:0;padding:30px;background:#f5f7fb;font-family:Georgia,serif;color:#17304e}.certificate{max-width:900px;min-height:590px;margin:0 auto;padding:54px 48px;text-align:center;background:#fffdf5;border:12px double #b49a59;outline:1px solid #173b67;outline-offset:-22px}.brand{font:800 25px Arial;color:#087fae;letter-spacing:.04em}.eyebrow{font:700 12px Arial;letter-spacing:.2em;color:#6b7890;margin-top:34px}.certificate h1{font-size:36px;color:#a68d4c;margin:20px 0}.name{font-size:38px;font-style:italic;color:#173b67;border-bottom:1px solid #b49a59;display:inline-block;padding:8px 35px}.course{font:bold 23px Arial;margin:25px 0}.meta{font:13px Arial;color:#586a7c;line-height:1.9}@media print{body{padding:0;background:white}.certificate{min-height:96vh;max-width:none;break-inside:avoid}}</style></head><body><main class="certificate"><div class="brand">StudyMeld</div><div class="eyebrow">CERTIFICATE OF COMPLETION</div><h1>This is proudly presented to</h1><div class="name">'+safe(c.studentName)+'</div><p>for successfully completing</p><div class="course">'+safe(courseNames[c.courseId]||c.courseId)+'</div><p>with a final assessment score of <b>'+safe(c.score)+'%</b>.</p><div class="meta">Certificate ID: '+safe(c.certificateId)+'<br>Issued: '+safe(c.issuedAt?dateText(c.issuedAt):"—")+'<br>Digitally issued by StudyMeld Certification Office</div></main><script>window.onload=()=>window.print()<\/script></body></html>');
+    popup.document.close();
+  }));
 }
 async function homePage(){
   const [quizSnap,resultData]=await Promise.all([getDocs(query(collection(db,"quizzes"),where("status","==","published"))),call("getMyResults").catch(()=>({results:[]}))]);
