@@ -2027,11 +2027,15 @@ async function run(name, req) {
       const level=String(d.level||"Beginner").trim().slice(0,40);
       const duration=String(d.duration||"Self-paced").trim().slice(0,60);
       const skills=Array.isArray(d.skills)?d.skills.slice(0,8).map(x=>String(x).trim().slice(0,40)).filter(Boolean):[];
+      const includes=Array.isArray(d.includes)?d.includes.slice(0,12).map(x=>String(x).trim().slice(0,120)).filter(Boolean):[];
+      const startDate=String(d.startDate||"").trim().slice(0,10),endDate=String(d.endDate||"").trim().slice(0,10);
       const coverStoragePath=String(d.coverStoragePath||"").trim().slice(0,300);
       if(title.length<3||description.length<20||!category)fail("invalid-argument","Title, category and a clear description are required.");
       if(coverStoragePath&&!coverStoragePath.startsWith("course-covers/"))fail("invalid-argument","Invalid course cover storage path.");
+      if((startDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate))||(endDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)))fail("invalid-argument","Batch dates must use YYYY-MM-DD.");
+      if(startDate&&endDate&&endDate<startDate)fail("invalid-argument","Batch end date cannot be before its start date.");
       const visible=d.visible!==false;
-      await db.doc("courseCatalog/"+id).set({title,description,category,level,duration,skills,coverStoragePath,visible,updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      await db.doc("courseCatalog/"+id).set({title,description,category,level,duration,skills,includes,startDate,endDate,coverStoragePath,visible,updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
       await recordAdminActivity(uid,"update","courseCatalog",id,{title,visible});
       return {saved:true,id};
     }
@@ -2307,6 +2311,18 @@ app.get("/api/public/course-catalog", async (req,res) => {
       return {...item,...saved,id:item.id,coverUrl:saved.coverStoragePath?null:(typeof saved.coverUrl==="string"&&saved.coverUrl.startsWith("https://")?saved.coverUrl:null)};
     }).filter(item=>item.visible!==false);
     for(const item of courses){const saved=overrides.get(item.id);if(saved?.coverStoragePath){try{item.coverUrl=await signedStorageUrl(saved.coverStoragePath,900)}catch(error){console.error("Course cover signing failed:",error.message)}}}
+    const [lessonSnap,assessmentSnap,projectSnap,examSnap]=await Promise.all([
+      db.collection("courseLessons").where("published","==",true).get(),
+      db.collection("courseModuleAssessments").get(),
+      db.collection("courseProjects").get(),
+      db.collection("courseExams").get()
+    ]);
+    const lessonCounts=new Map();
+    for(const doc of lessonSnap.docs){const courseId=doc.data().courseId;lessonCounts.set(courseId,(lessonCounts.get(courseId)||0)+1);}
+    const assessmentIds=new Set(assessmentSnap.docs.filter(doc=>doc.data().status==="published").map(doc=>doc.id));
+    const projectIds=new Set(projectSnap.docs.filter(doc=>doc.data().status==="published").map(doc=>doc.id));
+    const finalExamIds=new Set(examSnap.docs.filter(doc=>doc.data().status==="published"&&(doc.data().questions||[]).length===50).map(doc=>doc.id));
+    for(const item of courses){item.lessonCount=lessonCounts.get(item.id)||0;item.hasModuleAssessment=assessmentIds.has(item.id);item.hasProject=projectIds.has(item.id);item.hasFinalExam=finalExamIds.has(item.id);}
     return res.json({courses});
   } catch(error) {
     console.error("Public course catalogue error:",error);
