@@ -37,7 +37,7 @@ window.__efAskTutor = async ({ topic, tool = "tutor", history = [] }) => {
   const className = sessionStorage.getItem("ef_guest_class") || localStorage.getItem("ef_selected_class") || "Class 10";
   const question = (toolInstructions[tool] || "") + topic;
   const mappedHistory = history.slice(-8).map(item => ({ role: item.role === "assistant" ? "model" : "user", text: String(item.text || "").slice(0, 1500) })).filter(item => item.text);
-  const response = await fetch(API_BASE.replace(/\\/+$/, "") + "/api/aiTutorChat", {
+  const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/aiTutorChat", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
     body: JSON.stringify({ data: { question, className, subject: "General study", topic: String(topic).slice(0, 160), history: mappedHistory } })
