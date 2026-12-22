@@ -4,6 +4,7 @@ const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, FieldValue, Timestamp, FieldPath } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const https = require("https");
+const crypto = require("crypto");
 
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON environment variable is required.");
@@ -1655,6 +1656,350 @@ async function run(name, req) {
       await recordAdminActivity(uid,"edit","questionBank",id,{topic:String(edited.topic??original.topic??"")});
       return { ok: true };
     }
+    case "getCourseCatalog": {
+      return { courses: [
+        {id:"artificial-intelligence",title:"Artificial Intelligence Foundations",category:"Technology",level:"Beginner",duration:"8 weeks",description:"AI concepts, machine learning basics, responsible AI and practical examples.",skills:["AI basics","Machine learning","Responsible AI"]},
+        {id:"python-programming",title:"Python Programming",category:"Technology",level:"Beginner",duration:"8 weeks",description:"Learn Python from variables and conditions to functions, files and small projects.",skills:["Python","Problem solving","Projects"]},
+        {id:"html-css",title:"HTML & CSS Web Design",category:"Technology",level:"Beginner",duration:"6 weeks",description:"Build accessible web pages with semantic HTML, responsive layouts and CSS.",skills:["HTML","CSS","Responsive design"]},
+        {id:"javascript",title:"JavaScript Essentials",category:"Technology",level:"Beginner",duration:"8 weeks",description:"Learn JavaScript fundamentals, DOM interaction, events and browser projects.",skills:["JavaScript","DOM","Web projects"]},
+        {id:"law-awareness",title:"Law & Citizens’ Rights Awareness",category:"Law & Society",level:"Beginner",duration:"6 weeks",description:"Understand basic rights, public services, legal terminology and how to find official help. Educational awareness only, not legal advice.",skills:["Constitution basics","Rights awareness","Legal processes"]},
+        {id:"spoken-english",title:"Spoken English",category:"Communication",level:"Beginner",duration:"6 weeks",description:"Build everyday speaking, vocabulary, grammar and confidence through guided text practice.",skills:["Speaking","Vocabulary","Grammar"]},
+        {id:"digital-literacy",title:"Digital Literacy",category:"Technology",level:"Beginner",duration:"4 weeks",description:"Learn safe internet use, documents, email, digital privacy and online services.",skills:["Computer basics","Online safety","Productivity"]},
+        {id:"computer-basics",title:"Computer Fundamentals",category:"Technology",level:"Beginner",duration:"4 weeks",description:"Understand hardware, software, operating systems, files and common computer tasks.",skills:["Computer basics","Files","Operating systems"]},
+        {id:"communication-skills",title:"Communication & Interview Skills",category:"Career Skills",level:"Beginner",duration:"4 weeks",description:"Practise clear communication, introductions, listening and interview preparation.",skills:["Communication","Interview practice","Confidence"]}
+      ] };
+    }
+    case "enrollCourse": {
+      if (await roleOf(uid) !== "student") fail("permission-denied","Course enrollment केवल Student account के लिए है।");
+      const courseId=String(d.courseId||"").trim();
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId))fail("not-found","यह course उपलब्ध नहीं है।");
+      const fullName=String(d.fullName||"").trim().replace(/\\s+/g," ").slice(0,100);
+      const fatherName=String(d.fatherName||"").trim().replace(/\\s+/g," ").slice(0,100);
+      const gender=["Male","Female","Prefer not to say","Other"].includes(d.gender)?d.gender:"Prefer not to say";
+      const dateOfBirth=String(d.dateOfBirth||"").trim().slice(0,10);
+      if(fullName.length<2)fail("invalid-argument","Certificate पर आने वाला पूरा नाम भरें।");
+      if(d.privacyConsent!==true)fail("failed-precondition","Course enrolment से पहले privacy notice और आवश्यक parent/guardian permission की पुष्टि करें।");
+      if(dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
+      const ref=db.doc("courseEnrollments/"+uid+"_"+courseId),snap=await ref.get();
+      if(snap.exists)return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};
+      await ref.create({uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth,privacyConsent:true},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      return {enrolled:true,enrollmentId:ref.id,profile:{fullName,fatherName,gender,dateOfBirth}};
+    }
+    case "seedStarterCurriculum": {
+      await requireAdmin(req);
+      const curriculum=[
+        {courseId:"artificial-intelligence",lessons:[
+          ["What Artificial Intelligence Means","AI is a field of computing focused on building systems that perform tasks associated with human intelligence, such as recognising patterns, understanding language and making predictions. AI is not magic and does not automatically understand the world like a person. A system learns patterns from examples or follows rules created by people.\n\nExamples include spam filtering, map route estimates, speech-to-text and recommendation systems. A chatbot generates likely responses from patterns in its training and instructions; it can still make mistakes.\n\nKey terms: data is information; an algorithm is a set of steps; a model is a system whose parameters capture patterns; inference is using a trained model to produce an output.\n\nRemember: AI output should be checked, especially for health, law, money and safety. Never share passwords or private identity details with an unknown AI service.\n\nPractice: Write down three AI features you have seen and explain what input each one receives and what output it produces."],
+          ["Data, Algorithms and Machine Learning","A computer program follows instructions. An algorithm is a clear sequence of steps used to solve a problem. Machine learning is a way to build some programs by finding patterns in example data instead of writing every decision as a fixed rule.\n\nA typical supervised-learning workflow uses labelled examples. For instance, a dataset may contain emails labelled spam or not spam. The model learns patterns from a training set, is checked on validation data, and is finally evaluated on separate test data. Keeping test data separate helps reveal whether the model generalises to new examples.\n\nOverfitting happens when a model memorises training examples and performs poorly on new data. Biased or incomplete data can produce unfair results. More data does not automatically mean better data.\n\nPractice: Explain the difference between training data and test data. Give one example of how a biased dataset could cause an unfair prediction."],
+          ["Neural Networks and Responsible AI","A neural network is a machine-learning model made of connected numerical units arranged in layers. During training, it adjusts internal weights to reduce the difference between predictions and target answers. Deep learning uses neural networks with multiple layers.\n\nA language model learns statistical relationships between pieces of text and generates a continuation based on its context. It may produce a confident but incorrect answer, so verification remains important.\n\nResponsible AI includes privacy, fairness, transparency, security, accessibility and human oversight. Use licensed and consented data, protect personal information, test for errors, and provide a way for people to question important decisions.\n\nPractice: List two benefits and two risks of using AI in education. Suggest one safeguard for each risk."]]},
+        {courseId:"python-programming",lessons:[
+          ["Your First Python Program","Python is a general-purpose programming language. A Python file usually ends in .py. The print() function displays information. Example: print(\"Hello, StudyMeld!\"). Text values are strings and are written inside quotes.\n\nA variable is a name that refers to a value. Example: learner = \"Aarav\" and score = 75. Python uses indentation to group statements, so keep indentation consistent. Comments begin with # and explain code to human readers.\n\nRun a program using Python from a terminal or a suitable editor. If Python is installed, save the example in hello.py and run python hello.py.\n\nPractice: Create variables for your course name and study hours, then print a sentence using them."],
+          ["Values, Conditions and Loops","Python has common data types: str for text, int for whole numbers, float for decimal numbers and bool for True or False. Use type(value) to inspect a value. Convert input carefully: input() returns text, so use int(input(...)) when a whole number is expected.\n\nAn if statement chooses a path. Example: if score >= 75: print(\"Passed\") else: print(\"Keep practising\"). The comparison operators include ==, !=, >, <, >= and <=.\n\nA for loop repeats over a sequence. A while loop repeats while a condition remains true. Avoid loops whose condition never changes.\n\nPractice: Ask for a mark, convert it to an integer and print whether it is at least 75. Then use a loop to print numbers 1 to 5."],
+          ["Functions, Collections and Debugging","A function groups reusable instructions. Define one with def, give it a clear name, and use return to send a result back. Example: def double(number): return number * 2. Parameters are inputs; the returned value is the output.\n\nA list stores an ordered collection and can be changed. A tuple is ordered but immutable. A dictionary stores key-value pairs. Use meaningful variable names and keep functions focused on one task.\n\nAn error message is a clue. Syntax errors mean the code cannot be parsed; runtime errors occur while it runs; logic errors produce the wrong result. Read the final line of a traceback and inspect the indicated line.\n\nPractice: Write a function that accepts a list of marks and returns the average. Test it with at least three values and an empty list case."]]},
+        {courseId:"html-css",lessons:[
+          ["How the Web Page Works","A web page is commonly built with HTML for structure, CSS for presentation and JavaScript for behaviour. HTML uses elements, usually made from an opening tag, content and a closing tag. A document starts with a doctype and contains html, head and body elements.\n\nUse semantic elements such as header, nav, main, section, article and footer to describe meaning. A page should have a clear title, headings in logical order and links whose text explains their destination.\n\nImages need useful alt text when they convey information; decorative images can use empty alt text. Form controls need labels. Good structure helps accessibility, search engines and maintainability.\n\nPractice: Create an HTML page with a title, one main heading, two sections, a paragraph, a link and an image with alt text."],
+          ["CSS Selectors, Box Model and Layout","CSS rules contain a selector and declarations. A declaration has a property and value, such as color: navy. Selectors can target elements, classes and IDs. Prefer reusable classes for styling repeated components.\n\nThe box model includes content, padding, border and margin. Setting box-sizing: border-box makes declared width include padding and border, which is often easier to reason about. Use spacing consistently.\n\nFlexbox is useful for arranging items in one dimension; Grid is useful for rows and columns. Responsive design adapts layouts to different screen widths using flexible sizes and media queries.\n\nPractice: Make a two-column card layout with CSS Grid and change it to one column on narrow screens."],
+          ["Responsive and Accessible Design","Responsive design means a page remains usable on phones, tablets and desktops. Use a viewport meta tag, flexible widths, readable text and touch-friendly controls. Avoid fixed widths that cause horizontal scrolling.\n\nColour contrast helps people read text. Do not communicate status using colour alone. Keyboard users should be able to reach links and controls in a logical order. Provide visible focus styles and meaningful button labels.\n\nTest at narrow widths, zoom the page, navigate with the keyboard and check that forms have labels. Images should not distort; use max-width: 100% when appropriate.\n\nPractice: Inspect a page at 360px width. Find one layout issue and fix it with a media query."]]},
+        {courseId:"javascript",lessons:[
+          ["JavaScript in the Browser","JavaScript adds behaviour to web pages. A script can be loaded with a script element. Modern projects often use const and let for variables. Use const when a binding will not be reassigned and let when it will. Avoid var in new code unless maintaining older code.\n\nValues include strings, numbers, booleans, arrays, objects and null. Use === for strict equality in most comparisons. A function can be declared with function syntax or an arrow function.\n\nThe browser Document Object Model (DOM) represents the page as objects. document.querySelector() finds an element using a CSS selector. Update text with textContent rather than inserting untrusted strings as HTML.\n\nPractice: Select a heading by ID and change its text when a button is clicked."],
+          ["Events, Forms and Validation","An event is something that happens in the browser, such as a click, key press or form submission. addEventListener() connects an event to a handler. The event object contains information about what happened.\n\nA form submit handler can call preventDefault() to stop the browser's default navigation while the page validates or sends data. Read input values, check required fields and show clear error messages. Client-side validation improves usability but must never be the only security check; the server must validate again.\n\nDo not trust data from the browser. Escape user-provided text before placing it into HTML, and never expose private API keys in front-end JavaScript.\n\nPractice: Build a form that checks a name is at least two characters and shows a helpful message."],
+          ["Async JavaScript and APIs","A Promise represents work that may finish later. async functions let you use await to write asynchronous code clearly. fetch() sends a network request and returns a response. Check response.ok before treating a request as successful, then parse JSON if the server returned JSON.\n\nHandle failures with try/catch and show users a useful message. Do not assume the network is always available. Keep secrets on a trusted server, not in browser code.\n\nAn API is a defined way for software systems to communicate. Send only the data needed for a task and validate all inputs on the server.\n\nPractice: Fetch JSON from a public test endpoint, display one field, and handle a failed request without breaking the page."]]},
+        {courseId:"law-awareness",lessons:[
+          ["Understanding the Indian Constitution","The Constitution of India is the supreme legal framework for the country. It sets out the structure of government, distributes powers, and describes rights, duties and guiding principles. The Preamble expresses constitutional values including justice, liberty, equality and fraternity.\n\nFundamental Rights are mainly in Part III. They include equality before law, certain freedoms, protection in respect of conviction, life and personal liberty, freedom of religion, cultural and educational rights, and constitutional remedies. Rights have lawful limits and their application depends on facts and current law.\n\nDirective Principles guide the State in making policy. Fundamental Duties describe responsibilities of citizens. These are different constitutional concepts and should not be confused.\n\nPractice: Find the Preamble on the official Legislative Department website and write down its key values in your own words."],
+          ["Rights, Duties and Public Services","Rights help protect people from unlawful treatment and support dignity and equality. Citizens also have responsibilities, including respecting the Constitution, promoting harmony and protecting public property. A duty does not mean a person loses their legal rights.\n\nPublic services may include certificates, welfare schemes, education, health services and grievance systems. Use official government portals, check the department name and URL, read eligibility criteria, and keep application receipts. Never share OTPs or passwords with an unofficial agent.\n\nFor legal questions, facts and current rules matter. StudyMeld provides general educational awareness, not legal advice. For an individual case, contact a qualified lawyer or the appropriate official legal-aid service.\n\nPractice: Identify the official department responsible for one public service in your state and note its official website."],
+          ["Finding Reliable Legal Information","Laws and procedures can change. Prefer primary sources: India Code for central Acts, the e-Gazette for official notifications, the Supreme Court and High Court websites for judgments, and official department portals for services. News articles and social posts can help you discover topics but should not replace primary sources.\n\nWhen reading a law, check the Act name, section, amendment status, commencement date and jurisdiction. A headline may simplify a judgment or omit important conditions. Do not rely on an isolated screenshot or an old PDF without checking whether it is current.\n\nIf you need help with a real legal issue, preserve relevant documents and seek advice from a qualified lawyer or official legal-aid provider.\n\nPractice: Find one Act on India Code and record its title, year and the date you accessed it."]]},
+        {courseId:"spoken-english",lessons:[
+          ["Building Everyday Sentences","A clear English sentence often follows subject + verb + object: I read books. The subject tells who or what the sentence is about; the verb expresses an action or state. Start with short, correct sentences before making them longer.\n\nUse am, is and are with the present form of be: I am a learner; she is a student; they are ready. Use a/an for a singular countable noun when it is not specific, and the for something specific.\n\nPractise speaking aloud at a comfortable pace. Focus on clear sounds and meaning, not on copying a particular accent. Mistakes are part of learning; correct one pattern at a time.\n\nPractice: Introduce yourself in five sentences: your name, studies, interests, a skill you are learning and one goal."],
+          ["Questions, Tenses and Daily Conversation","Questions often begin with do, does, did, is, are, can or a question word. Examples: Where do you study? What are you learning? Can you explain this? Use do with I/you/we/they and does with he/she/it in simple present questions.\n\nThe simple present describes habits and facts. The present continuous describes an action happening now: I study every day; I am studying now. The simple past describes a completed past action: I practised yesterday.\n\nIn conversation, listen carefully, answer the actual question and ask for clarification when needed. Useful phrases include: Could you repeat that, please? I did not understand the last part. Let me think for a moment.\n\nPractice: Write six questions and answers about school, hobbies and your learning goals. Read them aloud."],
+          ["Vocabulary and Speaking Confidence","Learn vocabulary in context rather than memorising isolated lists. Record a word, its meaning, one example sentence and a related word. Review a small set regularly. Use a learner dictionary to check pronunciation and common usage.\n\nA short talk has a beginning, two or three main points and a closing sentence. Use signposting phrases such as first, next, for example and finally. Pause between ideas so listeners can follow.\n\nConfidence grows through regular, low-pressure practice. Record a one-minute explanation, listen for clarity, and choose one thing to improve. Do not judge your progress by accent alone; understandable communication is the goal.\n\nPractice: Speak for one minute about a skill you want to learn. Include why it matters and how you will practise."]]},
+        {courseId:"digital-literacy",lessons:[
+          ["Using the Internet Safely","A web browser opens websites and web applications. A domain name identifies a website, while HTTPS encrypts the connection between your browser and the site. HTTPS does not automatically prove that a website is honest, so check the domain carefully.\n\nUse unique passwords and a trusted password manager. Turn on multi-factor authentication where available. Never share an OTP, recovery code or password with someone who contacts you unexpectedly. Be careful with links that create urgency or promise prizes.\n\nKeep your operating system, browser and apps updated. Download software from official sources. On a shared computer, sign out and avoid saving passwords.\n\nPractice: Review the address bar of three websites and identify the exact domain name. Do not enter personal information on unfamiliar sites."],
+          ["Files, Email and Online Documents","Files store information. Common formats include PDF for documents, JPG or PNG for images, DOCX for editable documents and XLSX for spreadsheets. Use clear file names and folders so you can find work later. Keep a backup of important files.\n\nEmail messages usually contain a recipient, subject and body. Write a specific subject, use a polite greeting and check attachments before sending. Treat unexpected attachments with caution, especially executable files.\n\nCloud documents can be shared with different permissions such as viewer or editor. Give the minimum access needed and avoid public links for private information.\n\nPractice: Create a folder for one course, save a clearly named PDF in it, and draft a short email with a useful subject line."],
+          ["Privacy, Scams and Digital Footprints","Personal information includes details that can identify or contact a person. Share only what is necessary and understand an app's permissions. A digital footprint is the information about activity that may remain online, including posts, comments and shared files.\n\nCommon scam warning signs include unexpected requests for money, OTPs or passwords; fake support numbers; pressure to act immediately; and links that imitate official websites. Verify through a known official contact channel rather than replying to the suspicious message.\n\nIf an account may be compromised, use the official recovery process, change the password from a trusted device and review active sessions. Report suspicious activity to the relevant platform or official cybercrime channel.\n\nPractice: Make a personal online-safety checklist with five actions you can follow every week."]]},
+        {courseId:"computer-basics",lessons:[
+          ["Computer Hardware and Software","A computer is an electronic system that accepts input, processes data, stores information and produces output. Common input devices include a keyboard and mouse; output devices include a monitor and printer.\n\nThe CPU executes instructions. RAM is fast working memory used while programs run; its contents are generally temporary. Storage such as an SSD keeps files when power is off. The operating system manages hardware, files, applications and user interaction.\n\nSoftware includes the operating system and applications. A browser, text editor and media player are examples of applications. Hardware and software work together; one cannot replace the other.\n\nPractice: Identify the CPU, RAM, storage, monitor and input devices on a computer you can safely observe."],
+          ["Operating Systems, Files and Applications","An operating system manages resources and provides a way to use a computer. Examples include Windows, macOS and Linux. Applications run on top of the operating system to perform tasks.\n\nA file has a name and often an extension such as .pdf, .jpg or .docx. A folder organises files. Use descriptive names, avoid deleting unfamiliar system files and keep important work backed up.\n\nInstall applications from trusted official sources. Close programs properly, restart when updates require it and avoid opening unexpected attachments.\n\nPractice: Create a folder, add a text file and a copy of a safe sample image, rename both clearly and locate them using search."],
+          ["Networks and Troubleshooting Basics","A network connects devices so they can exchange data. Wi-Fi is a wireless networking method. A router connects local devices to a network and often to the internet. A browser uses network connections to request web pages from servers.\n\nBasic troubleshooting starts with observing the problem and changing one thing at a time. Check power and cables, confirm Wi-Fi is connected, restart the affected app, and read any error message. Do not open hardware or change advanced settings unless you understand the risk.\n\nKeep software updated and use reputable security tools. If a device becomes unusually hot, smells unusual or has damaged cables, stop using it and ask a qualified adult or technician for help.\n\nPractice: Write a simple checklist for what you would check when a website does not load."]]},
+        {courseId:"communication-skills",lessons:[
+          ["Clear Communication and Active Listening","Communication is the exchange of information, ideas and feelings. Clear communication uses words the listener can understand, a suitable pace and an organised message. Consider the listener's knowledge and the purpose of the conversation.\n\nActive listening means paying attention, not interrupting, asking relevant questions and summarising what you heard. If something is unclear, ask politely rather than guessing.\n\nUse respectful language even when you disagree. Focus on the idea, provide a reason and avoid personal attacks. Written communication should be concise, organised and checked before sending.\n\nPractice: Listen to a short explanation from a trusted learning source and write a three-sentence summary without adding assumptions."],
+          ["Presentations and Explaining Ideas","A short presentation can follow this structure: opening, purpose, two or three key points, example and conclusion. Tell the audience what they will learn. Use simple transitions such as first, next and finally.\n\nSlides should support the speaker rather than contain every word. Use readable text, meaningful images and clear labels. Explain charts and diagrams instead of assuming the audience understands them.\n\nPractise aloud, time the presentation and prepare for likely questions. If you do not know an answer, say so honestly and explain how you would check it.\n\nPractice: Prepare a two-minute presentation about one topic you have studied. Include one example and one concluding takeaway."],
+          ["Interview Preparation and Professional Etiquette","An interview is a structured conversation to understand a person's skills, experience and approach. Read the role or programme description, identify relevant examples and prepare thoughtful questions.\n\nUse a simple answer structure: situation, task, action and result. Describe what you personally did and what you learned. Do not invent experience or claim skills you do not have. It is fine to explain that you are a beginner and describe how you are learning.\n\nBe punctual, listen to the full question, answer clearly and thank the interviewer. Online interviews also require checking the meeting link, audio and surroundings in advance.\n\nPractice: Answer the question “Tell me about yourself” in 45–60 seconds, including your current learning, one strength and one goal."]
+        ]}
+      ];
+      let created=0,existing=0;
+      for(const course of curriculum){
+        for(let i=0;i<course.lessons.length;i++){
+          const [title,body]=course.lessons[i],id="starter_"+course.courseId+"_"+(i+1),ref=db.collection("courseLessons").doc(id),snap=await ref.get();
+          if(snap.exists){existing++;continue;}
+          await ref.create({courseId:course.courseId,title,body,section:"Starter module",order:i+1,estimatedMinutes:12,materials:[],published:true,seeded:true,updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+          created++;
+        }
+      }
+      const examBank={
+        "artificial-intelligence":[
+          ["Which statement best describes Artificial Intelligence?",["A system that performs tasks such as recognising patterns or understanding language","A computer screen","A type of internet cable","A file extension"],0,"AI systems perform tasks that normally require pattern recognition, prediction or language processing."],
+          ["What is an algorithm?",["A computer brand","A clear sequence of steps to solve a problem","A random guess","A storage device"],1,"An algorithm is a defined sequence of steps."],
+          ["In supervised learning, training examples usually contain:",["Only pictures","No information","Inputs and labels or target answers","Only passwords"],2,"Supervised learning uses labelled examples to learn relationships."],
+          ["Why keep test data separate from training data?",["To make files smaller","To hide errors","To increase screen brightness","To estimate performance on unseen examples"],3,"Separate test data helps measure how well a model generalises."],
+          ["What is overfitting?",["Memorising training patterns but performing poorly on new data","A model learning nothing","A computer overheating","A secure backup"],0,"Overfitting means the model fits training data too closely and generalises poorly."],
+          ["A neural network is commonly organised as:",["Folders only","Connected units arranged in layers","A keyboard layout","A network cable"],1,"Neural networks contain connected numerical units, commonly arranged in layers."],
+          ["A language model can sometimes:",["Guarantee every answer is correct","Replace every teacher and source","Generate confident but incorrect information","Read private passwords safely"],2,"Language models can hallucinate, so important information must be checked."],
+          ["Which data practice is responsible?",["Collect everything without reason","Publish private data","Use unlicensed data without checking","Use data with appropriate rights and protect personal information"],3,"Responsible AI requires lawful, consented data use and privacy safeguards."],
+          ["What is inference in machine learning?",["Using a trained model to produce an output","Deleting a dataset","Installing a monitor","Writing a password"],0,"Inference is applying a trained model to new input."],
+          ["What should a learner do with a high-impact AI answer?",["Trust it automatically","Verify it with reliable sources and qualified people","Share passwords with it","Assume it is always unbiased"],1,"AI outputs need human verification, especially for important decisions."]
+        ],
+        "python-programming":[
+          ["Which function displays output in Python?",["input()","type()","print()","range()"],2,"print() displays values."],
+          ["Which is a valid Python string?",["'StudyMeld'","StudyMeld","[StudyMeld]","=StudyMeld"],0,"Strings are text values written inside quotes."],
+          ["Which keyword defines a function?",["class","def","return","import"],1,"The def keyword starts a function definition."],
+          ["What type does input() return by default?",["int","bool","float","str"],3,"input() returns text, which can be converted when needed."],
+          ["Which operator checks equality?",["==","=","!=","**"],0,"== compares values; = assigns a value."],
+          ["Which statement chooses between conditions?",["for","while","if","print"],2,"if runs a block when its condition is true."],
+          ["Which loop is commonly used to iterate over a list?",["try","for","def","with"],1,"A for loop iterates over items in a sequence."],
+          ["Which collection stores ordered items and can be changed?",["tuple","string","integer","list"],3,"Lists are ordered and mutable."],
+          ["How do you access a dictionary value by key?",["data[key]","data.key() only","data( key )","key.data"],0,"Square brackets retrieve a dictionary value by key."],
+          ["What is a common first debugging step?",["Delete the whole project","Ignore the error","Read the traceback and inspect the indicated line","Reinstall the operating system"],2,"Tracebacks help locate the line and type of failure."]
+        ],
+        "html-css":[
+          ["What is HTML mainly used for?",["Page structure and meaning","Database backups","Network routing","Image compression"],0,"HTML describes the structure and meaning of web content."],
+          ["Which element represents the main page content?",["<footer>","<main>","<title>","<meta>"],1,"The main element identifies the dominant content of a document."],
+          ["Why should informative images have alt text?",["To change their file size","To add animation","To provide a text alternative","To hide the image"],2,"Alt text communicates image information to users who cannot see it."],
+          ["A CSS rule contains:",["A selector and declarations","Only a paragraph","A database table","A browser password"],0,"CSS rules pair selectors with property-value declarations."],
+          ["Which selector targets a class named card?",["#card","card()",".card","*card"],2,"A dot selects a class in CSS."],
+          ["Which parts are in the CSS box model?",["CPU, RAM, SSD","Header, body, footer","Rows and columns only","Content, padding, border and margin"],3,"The box model describes content, padding, border and margin."],
+          ["Flexbox is especially useful for:",["One-dimensional layout","Encrypting files","Storing passwords","Writing HTML tags"],0,"Flexbox arranges items along a row or column."],
+          ["CSS Grid is designed for:",["Audio playback","Two-dimensional row and column layouts","Database authentication","Image alt text"],1,"Grid supports layouts with rows and columns."],
+          ["What helps a page adapt to different screen widths?",["Only fixed pixel widths","Removing all text","Flexible layouts and media queries","Using images as buttons"],2,"Responsive design uses flexible sizing and breakpoints."],
+          ["What should be associated with a form control?",["A random colour","An empty heading","A decorative icon only","A meaningful label"],3,"Labels make form controls easier to understand and access."]
+        ],
+        "javascript":[
+          ["Which declaration cannot be reassigned?",["const","let","var","function"],0,"const prevents reassignment of the binding."],
+          ["Which comparison is strict equality?",["=","===","==","!=="],1,"=== compares without automatic type coercion."],
+          ["What does DOM stand for?",["Data Output Method","Digital Object Memory","Document Object Model","Document Order Map"],2,"The DOM represents a web document as objects."],
+          ["What does querySelector() return?",["The first element matching a CSS selector","Every image file","A server password","A new browser tab"],0,"querySelector finds the first matching element."],
+          ["Which method attaches an event handler?",["innerHTML","parseInt","JSON.stringify","addEventListener"],3,"addEventListener registers a handler for an event."],
+          ["What does preventDefault() do in a form submit handler?",["Stops the default browser action","Deletes the form","Signs the user out","Encrypts the database"],0,"It prevents the default action, allowing custom handling."],
+          ["After fetch(), what should code check?",["Only the URL colour","response.ok or the HTTP status","The screen size","The user's name"],1,"fetch may resolve even for HTTP errors, so check response.ok."],
+          ["Why is server-side validation still needed?",["Browser validation is always disabled","It makes the page colourful","Client input can be changed or bypassed","It removes the need for authentication"],2,"Clients are untrusted; the server must validate requests."],
+          ["What does await do inside an async function?",["Deletes a promise","Creates a CSS rule","Stops all browser networking","Waits for a promise to settle and gives its result"],3,"await makes asynchronous code easier to read."],
+          ["Where should private API keys be stored?",["On a trusted server, not in public browser code","In a public HTML file","Inside a button label","In a public GitHub repository"],0,"Browser code is visible to users; private keys belong on a secure server."]
+        ],
+        "law-awareness":[
+          ["What is the Constitution of India?",["A private company policy","The supreme legal framework of India","A school timetable","A local newspaper"],1,"The Constitution establishes India's legal and governmental framework."],
+          ["Which values appear in the Preamble?",["Speed and profit only","Secrecy and privilege","Justice, liberty, equality and fraternity","Competition and advertising"],2,"These are among the values expressed in the Preamble."],
+          ["Fundamental Rights are mainly contained in:",["Part III","Part V only","Part IX only","The schedules only"],0,"Part III of the Constitution contains Fundamental Rights."],
+          ["Directive Principles are mainly in:",["Part I","Part II","Part III","Part IV"],3,"Part IV contains the Directive Principles of State Policy."],
+          ["Fundamental Duties are described in:",["Part II","Part IVA","Part VI","Part X"],1,"Part IVA contains Fundamental Duties."],
+          ["Which is a primary source for central Indian Acts?",["An anonymous social post","A forwarded screenshot","India Code","An unverified message"],2,"India Code is an official source for central legislation."],
+          ["Why check the date and amendments of a law?",["Laws and procedures can change","Older screenshots are always current","Dates do not matter","Headlines are complete laws"],0,"Current status and commencement matter when reading legislation."],
+          ["Does a general learning course provide legal advice for an individual case?",["Yes, automatically","Only from a quiz score","Always replaces a lawyer","No, seek a qualified lawyer for case-specific advice"],3,"Educational awareness is not a substitute for legal advice."],
+          ["What should you do with an unexpected OTP request?",["Share it to verify identity","Never share it; verify through an official channel","Post it publicly","Send it to an unknown caller"],1,"OTP codes should not be shared with callers or messages."],
+          ["Are Fundamental Rights without any lawful limits?",["Yes, in every situation","Only for adults","No, their scope and limits depend on constitutional and legal rules","They are optional"],2,"Rights are protected, but their application can involve lawful restrictions."]
+        ],
+        "spoken-english":[
+          ["Which is a complete simple sentence?",["I read books.","Read books I.","Books read I am.","I books reading."],0,"Subject-verb-object is a common clear sentence pattern."],
+          ["Choose the correct sentence:",["She are ready.","She is ready.","She am ready.","She be ready."],1,"Use is with she in the present tense of be."],
+          ["Which question is correct?",["Where you does study?","Where does you study?","Where do you study?","Where studying you?"],2,"Use do with you in a simple present question."],
+          ["Which sentence is present continuous?",["I study yesterday.","I studies now.","I studied now.","I am studying now."],3,"Present continuous uses am/is/are plus an -ing verb."],
+          ["Which sentence describes a completed past action?",["I practised yesterday.","I practise tomorrow.","I am practise now.","I practising every day."],0,"Practised is the simple past form."],
+          ["Which article fits: “I saw ___ elephant”?",["a","an","the always","no article"],1,"Use an before a vowel sound in this singular countable noun phrase."],
+          ["What is a polite clarification phrase?",["Speak faster!","That is wrong.","Could you repeat that, please?","I refuse to listen."],2,"This phrase politely asks someone to repeat information."],
+          ["Which phrase helps organise a presentation?",["Whatever","No idea","Anyway","First, next and finally"],3,"Signposting phrases help listeners follow the structure."],
+          ["What is the main goal of pronunciation practice?",["Clear, understandable communication","Copying one accent perfectly","Speaking as fast as possible","Avoiding all conversation"],0,"Understandability matters more than imitating a particular accent."],
+          ["What is a useful way to build speaking confidence?",["Never practise aloud","Regular low-pressure speaking practice","Memorise without understanding","Avoid feedback"],1,"Consistent practice and small improvements build confidence."]
+        ],
+        "digital-literacy":[
+          ["What does HTTPS provide?",["A guarantee that a site is honest","A free certificate","An encrypted connection to the site","A virus scan"],2,"HTTPS encrypts the connection but does not prove the site is trustworthy."],
+          ["What is a domain name?",["The address identifying a website","A keyboard shortcut","A file password","A type of printer"],0,"The domain identifies the website's internet address."],
+          ["What does multi-factor authentication add?",["A larger screen","An additional verification factor","More advertisements","A public password"],1,"MFA adds another check beyond the password."],
+          ["Should you share an OTP with an unexpected caller?",["Yes, if they sound official","Only at night","Post it online","No, never share it"],3,"An OTP is a security code and should remain private."],
+          ["Why install software updates?",["They can fix security issues and bugs","They always delete files","They reveal passwords","They disable all apps"],0,"Updates often include security fixes and improvements."],
+          ["Which format is commonly used for portable documents?",[".exe",".pdf",".mp3",".zip only"],1,"PDF is widely used for sharing documents."],
+          ["What is a useful email subject line?",["Hello","Urgent!!!","Specific and related to the message","A blank line"],2,"A clear subject helps the recipient understand the message."],
+          ["What does least-privilege sharing mean?",["Give everyone editor access","Make every file public","Share passwords with a group","Give only the access needed"],3,"Only the minimum necessary permissions should be granted."],
+          ["What is a digital footprint?",["Information about activity that may remain online","A shoe measurement","A computer cable","A printer setting"],0,"Posts, comments and shared files can contribute to a digital footprint."],
+          ["How should you verify a government service website?",["Trust any logo","Check the exact official domain and department","Follow a random message link","Share OTP with an agent"],1,"Verify the official domain and department before entering information."]
+        ],
+        "computer-basics":[
+          ["What does the CPU do?",["Displays images only","Stores files permanently","Executes instructions","Connects Wi-Fi only"],2,"The CPU executes program instructions."],
+          ["What is RAM mainly used for?",["Temporary working memory while programs run","Permanent archive only","Printing pages","Internet naming"],0,"RAM holds data and instructions currently in use."],
+          ["Which storage usually keeps data when power is off?",["CPU cache only","SSD","Keyboard","Monitor"],1,"An SSD is non-volatile storage."],
+          ["What is an operating system?",["A web page","A keyboard layout","A photo format","Software that manages hardware and applications"],3,"The OS manages system resources and provides user interaction."],
+          ["Which is an input device?",["Keyboard","Monitor","Speaker","Projector"],0,"A keyboard sends input to a computer."],
+          ["Which is an output device?",["Mouse","Monitor","Microphone","Scanner"],1,"A monitor displays output."],
+          ["What does a file extension often indicate?",["The user's age","The computer brand","The file type or format","The internet speed"],2,"Extensions such as .pdf and .jpg indicate common file formats."],
+          ["Why back up important files?",["To make the computer heavier","To slow down the system","To remove all folders","To recover information if the original is lost or damaged"],3,"Backups provide another copy if the original is unavailable."],
+          ["What is Wi-Fi?",["A wireless networking technology","A type of CPU","A file extension","A word processor"],0,"Wi-Fi connects devices to a network wirelessly."],
+          ["What is a sensible first troubleshooting step?",["Change many settings at once","Observe the error and check basic power or connection","Delete system files","Open the device casing"],1,"Start with simple checks and change one thing at a time."]
+        ],
+        "communication-skills":[
+          ["What is active listening?",["Planning your reply while ignoring others","Interrupting often","Paying attention and checking understanding","Changing the subject"],2,"Active listening includes attention, questions and summarising."],
+          ["A clear presentation usually includes:",["Opening, key points, example and conclusion","Only a long title","Unrelated facts","No conclusion"],0,"A simple structure helps the audience follow the message."],
+          ["How should you disagree respectfully?",["Attack the person","Focus on the idea and give a reason","Shout louder","Ignore the question"],1,"Respectful disagreement addresses the idea rather than the person."],
+          ["What should slides do?",["Contain every word spoken","Use tiny text","Replace the speaker","Support the explanation with readable information"],3,"Slides should support, not replace, the speaker."],
+          ["What does STAR stand for in interview answers?",["Situation, Task, Action, Result","Stop, Talk, Ask, Repeat","Study, Test, Answer, Read","Start, Time, Aim, Review"],0,"STAR is a structure for explaining an example."],
+          ["Should you invent experience in an interview?",["Yes, to impress","Only for easy questions","No, describe your real skills and learning honestly","Always claim expert level"],2,"Honest examples are more credible and safer."],
+          ["What is good interview etiquette?",["Arrive very late","Listen fully and be punctual","Interrupt every answer","Ignore the role description"],1,"Punctuality and attentive listening show respect."],
+          ["What should you do when a question is unclear?",["Guess wildly","Ignore it","End the interview","Ask politely for clarification"],3,"Clarifying helps you answer the actual question."],
+          ["What makes written communication effective?",["Clear, concise and organised wording","Very long unrelated paragraphs","All capital letters","No subject line"],0,"Concise, organised writing is easier to understand."],
+          ["What is a good response when you do not know an answer?",["Make up a fact","Blame the interviewer","Say honestly that you would check a reliable source","Change the subject"],2,"Honesty and a plan to verify are better than guessing."]
+        ]
+      };
+      examBank["artificial-intelligence"].push(
+        ["What is a model's training set used for?",["To learn patterns from examples","To publish passwords","To replace the test set","To store browser history"],0,"The training set provides examples from which model parameters are learned."],
+        ["Which action supports fairness?",["Ignore errors for some groups","Evaluate performance across relevant groups","Hide model limitations","Collect unnecessary personal data"],1,"Fairness checks look for uneven performance and harmful outcomes."]
+      );
+      examBank["python-programming"].push(
+        ["Which statement repeats while a condition is true?",["if","def","while","return"],2,"A while loop continues while its condition evaluates to true."],
+        ["What does return do in a function?",["Prints the whole program","Creates a comment","Installs Python","Sends a result back to the caller"],3,"return passes a value from the function to its caller."]
+      );
+      examBank["html-css"].push(
+        ["Which HTML element creates a hyperlink?",["<a>","<img>","<p>","<table>"],0,"The anchor element creates a link using its href attribute."],
+        ["What is a media query used for?",["To play audio","To apply styles based on device or viewport conditions","To store data","To create a database"],1,"Media queries support responsive styling at different conditions."]
+      );
+      examBank["javascript"].push(
+        ["Which property safely sets plain text on an element?",["innerHTML","outerHTML","textContent","styleText"],2,"textContent inserts text without parsing it as HTML."],
+        ["What does JSON.parse() do?",["Converts an object to a URL","Deletes JSON","Creates a promise","Parses a JSON string into a JavaScript value"],3,"JSON.parse reads a valid JSON string into a JavaScript value."]
+      );
+      examBank["law-awareness"].push(
+        ["Where are official Gazette notifications published?",["The e-Gazette","A random social feed","A private chat group","An advertisement"],0,"The e-Gazette is an official source for government notifications."],
+        ["What should you do if a legal rule seems unclear?",["Rely on a forwarded message","Check current primary sources and consult a qualified lawyer if needed","Assume the oldest PDF is current","Guess the meaning"],1,"Current primary sources and qualified advice are safer than guesses."]
+      );
+      examBank["spoken-english"].push(
+        ["Choose the correct past-tense sentence:",["I go yesterday.","I going yesterday.","I went yesterday.","I goes yesterday."],2,"Went is the simple past form of go."],
+        ["Which response politely asks for time to think?",["Answer now!","I don't care.","Never mind.","Let me think for a moment, please."],3,"This phrase politely signals that you need a short moment."]
+      );
+      examBank["digital-literacy"].push(
+        ["What should you do before opening an unexpected attachment?",["Verify the sender and whether the file is expected","Open it immediately","Forward it to everyone","Disable security tools"],0,"Unexpected attachments can be unsafe; verify them first."],
+        ["What is a safe approach to cloud sharing?",["Make every document public","Grant only the permissions the recipient needs","Share your password","Use the same link for all private files"],1,"Least-privilege access reduces unnecessary exposure."]
+      );
+      examBank["computer-basics"].push(
+        ["Which device captures sound as input?",["Monitor","Printer","Microphone","Speaker"],2,"A microphone captures audio input."],
+        ["What is a sensible way to handle a damaged power cable?",["Keep using it","Repair it while plugged in","Hide the damage","Stop using it and ask a qualified adult or technician"],3,"Damaged electrical equipment should not be used."]
+      );
+      examBank["communication-skills"].push(
+        ["What should you do if you do not know an interview answer?",["Be honest and explain how you would find out","Invent an answer","Blame someone else","Ignore the interviewer"],0,"Honesty and a verification plan are better than inventing facts."],
+        ["Why summarise what someone said?",["To interrupt them","To check understanding","To change the topic","To avoid listening"],1,"A summary confirms that you understood the speaker."]
+      );
+      let examsCreated=0,examsExisting=0;
+      for(const [courseId,items] of Object.entries(examBank)){
+        const ref=db.collection("courseExams").doc(courseId),snap=await ref.get();
+        if(snap.exists){examsExisting++;continue;}
+        const questions=items.map(([text,options,answer,explanation])=>({text,options,answer,explanation}));
+        await ref.create({courseId,title:"Starter Course Final Assessment",questions,status:"published",publishedBy:uid,publishedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
+        examsCreated++;
+      }
+      await recordAdminActivity(uid,"seed","courseCurriculum","starter",{created,existing});
+      return {created,existing,total:created+existing,examsCreated,examsExisting};
+    }
+    case "getCourseLessons": {
+      const courseId=String(d.courseId||"").trim();
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
+      if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
+      const snap=await db.collection("courseLessons").where("courseId","==",courseId).get();
+      const lessons=[];
+      for(const doc of snap.docs.filter(x=>x.data().published===true).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0))){
+        const item=doc.data(),materials=[];
+        for(const file of (Array.isArray(item.materials)?item.materials:[])){
+          let url="";
+          if(file.storagePath){try{url=await signedStorageUrl(file.storagePath,1800)}catch(error){console.error("Course material signing failed:",error.message)}}
+          else if(String(file.url||"").startsWith("https://"))url=String(file.url);
+          materials.push({title:String(file.title||"Study material"),type:file.type==="image"?"image":"pdf",url});
+        }
+        lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",estimatedMinutes:item.estimatedMinutes||10,materials});
+      }
+      const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
+      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId)};
+    }
+    case "publishCourseLesson": {
+      await requireAdmin(req);
+      const courseId=String(d.courseId||"").trim(),title=String(d.title||"").trim().slice(0,160),body=String(d.body||"").trim().slice(0,30000);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId)||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
+      const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
+      if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!x.url.startsWith("https://"))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
+      const order=Math.max(1,Math.min(10000,Number(d.order)||1));
+      const requestedId=String(d.id||"").trim();
+      if(requestedId&&!/^[A-Za-z0-9_-]{10,100}$/.test(requestedId))fail("invalid-argument","Lesson ID format is not valid.");
+      const ref=requestedId?db.collection("courseLessons").doc(requestedId):db.collection("courseLessons").doc();
+      await ref.set({courseId,title,body,section:String(d.section||"Course lessons").slice(0,100),order,estimatedMinutes:Math.max(1,Math.min(240,Number(d.estimatedMinutes)||10)),materials,published:true,updatedBy:uid,updatedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()},{merge:true});
+      await recordAdminActivity(uid,"publish","courseLesson",ref.id,{courseId,title});
+      return {id:ref.id,published:true};
+    }
+    case "updateCourseLessonProgress": {
+      const courseId=String(d.courseId||"").trim(),lessonId=String(d.lessonId||"").trim(),completed=d.completed===true;
+      const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
+      if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
+      const lesson=await db.doc("courseLessons/"+lessonId).get();
+      if(!lesson.exists||lesson.data().courseId!==courseId||lesson.data().published!==true)fail("not-found","Published lesson नहीं मिला।");
+      const ref=db.doc("courseLessonProgress/"+uid+"_"+courseId+"_"+lessonId);
+      await ref.set({uid,courseId,lessonId,completed,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      return {updated:true,completed};
+    }
+    case "getCourseExam": {
+      const courseId=String(d.courseId||"").trim();
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
+      if(!enrollment.exists)fail("failed-precondition","पहले course में enroll करें।");
+      const exam=await db.doc("courseExams/"+courseId).get();
+      if(!exam.exists||exam.data().status!=="published")fail("failed-precondition","इस course का final test अभी publish नहीं हुआ है।");
+      const data=exam.data(),attempts=Number(enrollment.data().attempts||0);
+      return {courseId,title:data.title||courseId,questions:(data.questions||[]).map((q,index)=>({id:String(index),text:q.text,options:q.options})),attempts,remainingAttempts:Math.max(0,2-attempts),passed:!!enrollment.data().passed};
+    }
+    case "publishCourseExam": {
+      await requireAdmin(req);
+      const courseId=String(d.courseId||"").trim(),questions=Array.isArray(d.questions)?d.questions:[];
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId)||questions.length<10||questions.length>50)fail("invalid-argument","Valid course और 10 से 50 questions जरूरी हैं।");
+      const clean=questions.map((q,i)=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").trim().slice(0,1200)}));
+      if(clean.some(q=>!q.text||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))fail("invalid-argument","हर सवाल में text, 4 options और सही answer (0–3) होना चाहिए।");
+      await db.doc("courseExams/"+courseId).set({courseId,title:String(d.title||"Course Final Assessment").trim().slice(0,120),questions:clean,status:"published",publishedBy:uid,publishedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      await recordAdminActivity(uid,"publish","courseExam",courseId,{questionCount:clean.length});
+      return {published:true,questionCount:clean.length};
+    }
+    case "submitCourseExam": {
+      if(await roleOf(uid)!=="student")fail("permission-denied","केवल Student course test दे सकता है।");
+      const courseId=String(d.courseId||"").trim(),answers=Array.isArray(d.answers)?d.answers:[];
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      const enrollmentRef=db.doc("courseEnrollments/"+uid+"_"+courseId),examRef=db.doc("courseExams/"+courseId);
+      const [enrollmentSnap,examSnap]=await Promise.all([enrollmentRef.get(),examRef.get()]);
+      if(!enrollmentSnap.exists)fail("failed-precondition","पहले course में enroll करें।");
+      if(!examSnap.exists||examSnap.data().status!=="published")fail("failed-precondition","Final test अभी उपलब्ध नहीं है।");
+      const enrollment=enrollmentSnap.data(),exam=examSnap.data(),questions=exam.questions||[];
+      if(enrollment.passed)fail("already-exists","आप इस course में पहले ही pass हो चुके हैं।");
+      if(Number(enrollment.attempts||0)>=2)fail("resource-exhausted","दोनों attempts पूरे हो चुके हैं।");
+      if(answers.length!==questions.length||answers.some(x=>!Number.isInteger(Number(x))||Number(x)<0||Number(x)>3))fail("invalid-argument","हर सवाल का valid option चुनें।");
+      const correct=questions.reduce((sum,q,i)=>sum+(Number(answers[i])===Number(q.answer)?1:0),0);
+      const percentage=Math.round(correct/questions.length*10000)/100;
+      const attempt=Number(enrollment.attempts||0)+1,passed=percentage>=75;
+      const result={attempt,correct,total:questions.length,percentage,passed,completedAt:FieldValue.serverTimestamp()};
+      let certificate=null;
+      await db.runTransaction(async tx=>{
+        const latest=await tx.get(enrollmentRef);
+        if(!latest.exists||latest.data().passed||Number(latest.data().attempts||0)>=2)fail("resource-exhausted","इस course के attempts पूरे हो चुके हैं।");
+        const certRef=db.collection("courseCertificates").doc(uid+"_"+courseId);
+        const certSnap=passed?await tx.get(certRef):null;
+        const latestAttempt=Number(latest.data().attempts||0)+1;
+        result.attempt=latestAttempt;
+        tx.update(enrollmentRef,{attempts:latestAttempt,passed,latestResult:result,updatedAt:FieldValue.serverTimestamp()});
+        if(passed&&!certSnap.exists){
+          const certificateId="SM-"+new Date().getFullYear()+"-"+crypto.createHash("sha256").update(certRef.id).digest("hex").slice(0,12).toUpperCase();
+          certificate={certificateId,courseId,studentName:latest.data().profile.fullName,fatherName:latest.data().profile.fatherName||"",score:percentage};
+          tx.create(certRef,{...certificate,uid,profile:latest.data().profile,issuedAt:FieldValue.serverTimestamp(),status:"valid"});
+        }
+      });
+      if(certificate){const issued=await db.doc("courseCertificates/"+uid+"_"+courseId).get();const stamp=issued.data()?.issuedAt;certificate.issuedAt=stamp?.toDate?stamp.toDate().toISOString():new Date().toISOString();}
+      return { ...result,certificate };
+    }
+    case "getMyCourseCertificates": {
+      const snap=await db.collection("courseCertificates").where("uid","==",uid).get();
+      return {certificates:snap.docs.map(x=>{const v=x.data();return {certificateId:v.certificateId,courseId:v.courseId,studentName:v.studentName,score:v.score,issuedAt:v.issuedAt?.toDate?v.issuedAt.toDate().toISOString():null,status:v.status};})};
+    }
     case "getMyMembership": {
       if (await roleOf(uid) !== "student") fail("permission-denied", "यह सुविधा केवल Student के लिए है।");
       const snap = await db.doc("memberships/" + uid).get();
@@ -1703,6 +2048,34 @@ app.get("/health/storage", async (_req, res) => {
       supabaseCode: error.supabaseCode || error.code || "unknown",
       detail: String(error.message || "Unknown Storage error").slice(0, 180)
     });
+  }
+});
+app.get("/api/public/course-catalog", (req,res) => {
+  res.set("Cache-Control","public, max-age=300");
+  return res.json({courses:[
+    {id:"artificial-intelligence",title:"Artificial Intelligence Foundations",category:"Technology",level:"Beginner",duration:"Self-paced",description:"AI concepts, machine learning basics, responsible AI and practical examples.",skills:["AI basics","Machine learning","Responsible AI"]},
+    {id:"python-programming",title:"Python Programming",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn Python from variables and conditions to functions, files and small projects.",skills:["Python","Problem solving","Projects"]},
+    {id:"html-css",title:"HTML & CSS Web Design",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Build accessible web pages with semantic HTML, responsive layouts and CSS.",skills:["HTML","CSS","Responsive design"]},
+    {id:"javascript",title:"JavaScript Essentials",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn JavaScript fundamentals, DOM interaction, events and browser projects.",skills:["JavaScript","DOM","Web projects"]},
+    {id:"law-awareness",title:"Law & Citizens’ Rights Awareness",category:"Law & Society",level:"Beginner",duration:"Self-paced",description:"Understand basic rights, public services, legal terminology and how to find official help. Educational awareness only, not legal advice.",skills:["Constitution basics","Rights awareness","Legal processes"]},
+    {id:"spoken-english",title:"Spoken English",category:"Communication",level:"Beginner",duration:"Self-paced",description:"Build everyday speaking, vocabulary, grammar and confidence through guided text practice.",skills:["Speaking","Vocabulary","Grammar"]},
+    {id:"digital-literacy",title:"Digital Literacy",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn safe internet use, documents, email, digital privacy and online services.",skills:["Computer basics","Online safety","Productivity"]},
+    {id:"computer-basics",title:"Computer Fundamentals",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Understand hardware, software, operating systems, files and common computer tasks.",skills:["Computer basics","Files","Operating systems"]},
+    {id:"communication-skills",title:"Communication & Interview Skills",category:"Career Skills",level:"Beginner",duration:"Self-paced",description:"Practise clear communication, introductions, listening and interview preparation.",skills:["Communication","Interview practice","Confidence"]}
+  ]});
+});
+app.get("/api/public/certificates/:certificateId", async (req,res) => {
+  try {
+    const certificateId=String(req.params.certificateId||"").trim().slice(0,80);
+    if(!/^SM-\d{4}-[A-Z0-9]{8,20}$/.test(certificateId)) return res.status(400).json({valid:false,message:"Certificate ID format is not valid."});
+    const snap=await db.collection("courseCertificates").where("certificateId","==",certificateId).limit(1).get();
+    if(snap.empty) return res.status(404).json({valid:false,message:"Certificate not found."});
+    const data=snap.docs[0].data();
+    const issuedAt=data.issuedAt?.toDate?data.issuedAt.toDate().toISOString():null;
+    return res.json({valid:data.status==="valid",certificate:{certificateId:data.certificateId,studentName:data.studentName,courseId:data.courseId,score:data.score,issuedAt,status:data.status}});
+  } catch(error) {
+    console.error("Certificate verification error:",error);
+    return res.status(500).json({valid:false,message:"Verification is temporarily unavailable."});
   }
 });
 app.post("/api/content-upload/:id",
