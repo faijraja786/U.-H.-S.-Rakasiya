@@ -146,7 +146,7 @@
       sessionStorage.setItem("ef_selected_class", selected);
       document.querySelectorAll("[data-pick-class]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       const status = document.getElementById("guestStatus");
-      if (status) status.textContent = selected + " selected. Start learning whenever you are ready.";
+      if (status) status.textContent = selected + " selected. Opening your class learning path…";\n      location.href = "./classes.html?class=" + encodeURIComponent(selected.replace("Class ",""));
     }));
     document.addEventListener("click", event => {
       if (event.target.closest("[data-open-gyan]")) openGyan(event);
