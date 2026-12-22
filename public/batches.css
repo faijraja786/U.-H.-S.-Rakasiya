@@ -8,3 +8,37 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .batch-cover-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.cover-tag{z-index:3}.cover-symbol{position:relative;z-index:2}
+
+
+/* StudyMeld programme detail experience */
+.batch-cover{background:linear-gradient(135deg,#e5edff,#e1f7f3 55%,#f5eaff)}
+.batch-cover-image{width:100%;height:100%;object-fit:cover;filter:saturate(.92)}
+.batch-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,34,70,.04),rgba(15,34,70,.28));pointer-events:none}
+.batch-open{border:0;cursor:pointer;font:800 11px "DM Sans",sans-serif}
+.batch-detail-modal[hidden]{display:none!important}
+.batch-detail-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(13,29,55,.62);backdrop-filter:blur(8px)}
+.batch-detail-dialog{position:relative;width:min(760px,100%);max-height:min(92vh,900px);overflow:auto;border:1px solid #dce6f2;border-radius:24px;background:#fff;box-shadow:0 28px 90px rgba(10,30,68,.3)}
+.batch-detail-x{position:absolute;right:15px;top:15px;z-index:4;width:38px;height:38px;border:1px solid #fff;border-radius:50%;background:rgba(255,255,255,.94);color:#1d3154;font-size:24px;cursor:pointer}
+.detail-cover{height:210px;position:relative;overflow:hidden;background:linear-gradient(120deg,#e2eaff,#e0f7f2,#f2eaff)}
+.detail-cover img{width:100%;height:100%;object-fit:cover}
+.detail-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,29,57,.55),transparent 75%)}
+.detail-cover span{position:absolute;z-index:1;left:24px;bottom:18px;color:white;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.detail-body{padding:clamp(20px,4vw,34px)}
+.detail-body h2{font:850 clamp(25px,4vw,36px)/1.15 Manrope,sans-serif;letter-spacing:-1.3px;color:#172b49;margin:8px 0}
+.detail-body>p{font-size:13px;line-height:1.75;color:#64748b}
+.detail-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:22px 0}
+.detail-facts>div{min-width:0;padding:13px;border:1px solid #e0e8f3;border-radius:13px;background:linear-gradient(145deg,#f5f8ff,#fff)}
+.detail-facts>div:nth-child(2){background:linear-gradient(145deg,#eefaf7,#fff)}
+.detail-facts>div:nth-child(3){background:linear-gradient(145deg,#f5f0ff,#fff)}
+.detail-facts>div:nth-child(4){background:linear-gradient(145deg,#fff5e9,#fff)}
+.detail-facts small{display:block;color:#7b8ba0;font-size:10px;font-weight:750;margin-bottom:6px}
+.detail-facts b{display:block;color:#1b345b;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.detail-body h3{margin:23px 0 10px;color:#20395e;font:800 17px Manrope,sans-serif}
+.detail-includes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.detail-includes span{padding:12px;border:1px solid #dcece7;border-radius:11px;background:#f1faf6;color:#28634f;font-size:12px;font-weight:700;line-height:1.5}
+.detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}
+.detail-enrol,.detail-close{min-height:44px;padding:0 18px;border:0;border-radius:11px;font-size:12px;font-weight:850;cursor:pointer}
+.detail-enrol{background:linear-gradient(110deg,#2457c5,#0b9eae);color:#fff;box-shadow:0 9px 20px rgba(36,87,197,.18)}
+.detail-close{background:#eef2f8;color:#40516d}
+body.modal-open{overflow:hidden}
+@media(max-width:760px){.detail-facts{grid-template-columns:repeat(3,minmax(0,1fr))}}\n@media(max-width:620px){.detail-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-cover{height:165px}.detail-includes{grid-template-columns:1fr}.batch-detail-modal{padding:9px}.batch-detail-dialog{border-radius:18px}}

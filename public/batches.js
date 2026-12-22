@@ -17,6 +17,41 @@ function goalFor(course){
  for(const [goal,terms] of Object.entries(goalTerms))if(terms.some(term=>value.includes(term)))return goal;
  return "career";
 }
+function imageFor(course){
+ const value=(String(course.id||"")+" "+String(course.title||"")+" "+String(course.category||"")).toLowerCase();
+ const rules=[
+  [/class-6|class-7|class-8/,"photo-1509062522246-3755977927d7"],
+  [/class-9|class-10/,"photo-1434030216411-0b793f4b4173"],
+  [/class-11|class-12/,"photo-1532094349884-543bc11b234d"],
+  [/spoken|english|communication|interview/,"photo-1543269865-cbf427effbad"],
+  [/python|javascript|programming|html|css|coding|web-design|api-integration|agents|chatbots/,"photo-1515879218367-8466d910aaa4"],
+  [/law|rights|legal/,"photo-1589829545856-d10d557cf95f"],
+  [/computer|digital-literacy/,"photo-1516321318423-f06f85e504b3"],
+  [/artificial-intelligence|prompt|rag|machine-learning|deep-learning|computer-vision|mlops|ai-|vector|data-science|fine-tuning|voice-audio/,"photo-1677442136019-21780ecad995"]
+ ];
+ const match=rules.find(([pattern])=>pattern.test(value));
+ const photo=match?match[1]:"photo-1522202176988-66273c2fd55f";
+ return "https://images.unsplash.com/"+photo+"?auto=format&fit=crop&w=900&q=82";
+}
+function dateLabel(value){if(!value)return "";const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});}
+function finishLabel(course){
+ const explicit=dateLabel(course.endDate||course.endsAt);if(explicit)return explicit;
+ const match=String(course.duration||"").match(/(\\d+)\\s*(day|days|week|weeks|month|months)/i);
+ if(!match)return String(course.duration||"").toLowerCase().includes("self-paced")?"No fixed end date (self-paced)":"End date not published yet";
+ const start=new Date(course.startDate||course.startsAt||Date.now()),amount=Number(match[1]),unit=match[2].toLowerCase();
+ if(unit.startsWith("day"))start.setDate(start.getDate()+amount);
+ else if(unit.startsWith("week"))start.setDate(start.getDate()+amount*7);
+ else start.setMonth(start.getMonth()+amount);
+ return dateLabel(start);
+}
+function closeDetails(){$("batchDetailModal").hidden=true;document.body.classList.remove("modal-open")}
+function openCourseDetails(course){
+ const duration=course.duration||"Self-paced",start=dateLabel(course.startDate||course.startsAt)||(String(course.duration||"").toLowerCase().includes("self-paced")?"Starts when you enrol":"Schedule not published yet"),finish=finishLabel(course);
+ const skills=Array.isArray(course.skills)?course.skills:[],includes=Array.isArray(course.includes)?course.includes:[(course.lessonCount||0)+" published lessons", "Lesson revision notes and downloadable PDFs", course.hasModuleAssessment?"Module knowledge check":"Module knowledge check not published yet", course.hasProject?"Applied project":"Project not published yet"];
+ $("batchDetailContent").innerHTML='<div class="detail-cover"><img src="'+esc(course.coverUrl||course.coverImage||imageFor(course))+'" alt="'+esc(course.title)+' learning cover"><span>'+esc(course.category||"STUDYMELD PROGRAMME")+'</span></div><div class="detail-body"><span class="eyebrow">STUDYMELD • PROGRAMME DETAILS</span><h2>'+esc(course.title)+'</h2><p>'+esc(course.description||"A structured learning programme with guided lessons and practice.")+'</p><div class="detail-facts"><div><small>Duration</small><b>'+esc(duration)+'</b></div><div><small>Start</small><b>'+esc(start)+'</b></div><div><small>Finish</small><b>'+esc(finish)+'</b></div><div><small>Level</small><b>'+esc(course.level||"Beginner friendly")+'</b></div><div><small>Lessons in programme</small><b>'+esc(course.lessonCount||0)+'</b></div></div><h3>What you will get</h3><div class="detail-includes">'+(includes.length?includes.map(x=>'<span>✓ '+esc(x)+'</span>').join(""):'<span>✓ Structured lessons and learning sequence</span><span>✓ Lesson revision notes and downloadable PDFs after completion</span><span>✓ Practice activities and progress tracking</span><span>✓ Projects or applied activities where published</span>')+'</div>'+(skills.length?'<h3>Topics covered</h3><div class="batch-tags">'+skills.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'<h3>Assessment & certificate</h3><p>Final exam: '+(course.hasFinalExam?"Published — 50 questions, 60 minutes, 75% pass mark.":"Not published yet.")+' Certificate: available only after the final exam is published, passed with at least 75%, and approved by an Admin.</p><div class="detail-actions"><button class="detail-enrol" id="detailEnrol" type="button">Continue to enrol ↗</button><button class="detail-close" id="detailClose" type="button">Close</button></div></div>';
+ $("batchDetailModal").hidden=false;document.body.classList.add("modal-open");
+ $("detailClose").onclick=closeDetails;$("detailEnrol").onclick=()=>{location.href="./courses.html?enrol="+encodeURIComponent(course.id)};
+}
 function symbolFor(course){
  const s=(course.title+" "+course.id).toLowerCase();
  if(s.includes("python"))return "Py";
@@ -42,9 +77,10 @@ function render(){
   const description=esc(c.description||"A structured StudyMeld learning programme with guided lessons and practice.");
   const duration=esc(c.duration||"Self-paced");
   const level=esc(c.level||"All levels");
-  const colors=["linear-gradient(130deg,#dceaff,#dff8f5)","linear-gradient(130deg,#e7e4ff,#e2f3ff)","linear-gradient(130deg,#fff0dc,#e2f6ee)","linear-gradient(130deg,#fce5ef,#e5edff)"];
-  return '<article class="batch-card"><div class="batch-cover" style="background:'+colors[i%colors.length]+'">'+(c.coverUrl?'<img class="batch-cover-image" src="'+esc(c.coverUrl)+'" alt="'+esc(c.title)+' cover" loading="lazy">':'')+'<span class="cover-tag">STUDYMELD • FREE</span><span class="cover-symbol">'+(c.coverUrl?'':esc(symbolFor(c)))+'</span></div><div class="batch-body"><div class="batch-meta"><span class="batch-category">'+category+'</span><span class="free-label">FREE</span></div><h3>'+esc(c.title)+'</h3><p>'+description+'</p><div class="batch-tags">'+tags.map(t=>'<span>'+esc(t)+'</span>').join("")+'<span>'+level+'</span></div><div class="batch-foot"><small>'+duration+'</small><a class="batch-open" href="./courses.html?enrol='+encodeURIComponent(c.id)+'">View programme ↗</a></div></div></article>';
+  const cover=esc(c.coverUrl||c.coverImage||imageFor(c));
+  return '<article class="batch-card"><div class="batch-cover"><img class="batch-cover-image" src="'+cover+'" alt="'+esc(c.title)+' — relevant learning image" loading="lazy"><span class="cover-tag">STUDYMELD • FREE</span></div><div class="batch-body"><div class="batch-meta"><span class="batch-category">'+category+'</span><span class="free-label">FREE</span></div><h3>'+esc(c.title)+'</h3><p>'+description+'</p><div class="batch-tags">'+tags.map(t=>'<span>'+esc(t)+'</span>').join("")+'<span>'+level+'</span></div><div class="batch-foot"><small>'+duration+'</small><button class="batch-open" type="button" data-open-course="'+esc(c.id)+'">View batch details ↗</button></div></div></article>';
  }).join(""):'<div class="empty-state"><b>No programmes found in this selection.</b><br>Try another goal or change your search.</div>';
+ $("batchGrid").querySelectorAll("[data-open-course]").forEach(button=>button.addEventListener("click",()=>{const course=state.courses.find(item=>item.id===button.dataset.openCourse);if(course)openCourseDetails(course)}));
 }
 async function load(){
  $("batchGrid").innerHTML='<div class="loading-card">Loading the latest StudyMeld course catalogue…</div>';
@@ -68,4 +104,6 @@ $("goalGrid").querySelectorAll("[data-goal]").forEach(button=>button.addEventLis
  render();
 }));
 onAuthStateChanged(auth,()=>{});
+$("batchDetailClose")?.addEventListener("click",closeDetails);
+$("batchDetailModal")?.addEventListener("click",event=>{if(event.target.id==="batchDetailModal")closeDetails()});
 load();

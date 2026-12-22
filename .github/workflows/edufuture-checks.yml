@@ -1,7 +1,7 @@
 name: EduFuture checks
 on:
   push:
-    branches: [feature/complete-dashboards, studymeld-rebrand-20261222]
+    branches: [feature/complete-dashboards, studymeld-rebrand-20261222, fix/studymeld-full-learning-experience]
   pull_request:
     branches: [feature/complete-dashboards]
 jobs:
@@ -15,9 +15,15 @@ jobs:
       - name: Install API dependencies
         working-directory: functions
         run: npm install
-      - name: Check JavaScript syntax
+      - name: Run API and curriculum tests
+        working-directory: functions
+        run: npm test
+      - name: Check JavaScript syntax and project structure
         run: |
           node --check functions/server.js
+          node --check functions/school-curriculum.js
+          node --check functions/starter-curriculum.js
+          node --check public/batches.js
           node --input-type=module --check < public/app.js
           node --input-type=module --check < public/learn-ai.js
           node --check public/sw.js

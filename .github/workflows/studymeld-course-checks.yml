@@ -71,14 +71,14 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          source = Path("functions/server.js").read_text(encoding="utf-8")
+          source = Path("functions/starter-curriculum.js").read_text(encoding="utf-8")
           start = source.index("const curriculum=[")
           end = source.index("const examBank=", start)
           curriculum = source[start:end]
           course_ids = re.findall(r'\{courseId:"([^"]+)",lessons:', curriculum)
           lesson_titles = re.findall(r'\["([^"]{3,160})","', curriculum)
           exam_start = source.index("const examBank=", end)
-          exam_end = source.index("let examsCreated", exam_start)
+          exam_end = source.index("module.exports", exam_start)
           exam_bank = source[exam_start:exam_end]
           exam_courses = re.findall(r'"([a-z-]+)":\[', exam_bank)
           questions = re.findall(r'\["[^"]{5,180}",\[', exam_bank)

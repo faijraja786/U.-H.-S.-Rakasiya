@@ -1,0 +1,37 @@
+/* StudyMeld shared accent palette for every public and learner page */
+:root{
+ --sm-accent-indigo:#4d61c8;--sm-accent-teal:#138f8a;--sm-accent-violet:#8056b7;
+ --sm-accent-coral:#c96d58;--sm-accent-amber:#b77a25;--sm-accent-leaf:#3a8b67;
+ --sm-accent-indigo-soft:#edf1ff;--sm-accent-teal-soft:#e8f7f4;--sm-accent-violet-soft:#f2edfa;
+ --sm-accent-coral-soft:#fff0ec;--sm-accent-amber-soft:#fff6e8;--sm-accent-leaf-soft:#eaf6ee;
+}
+#view .stat:nth-child(6n+1),#view .dashboard-card:nth-child(6n+1),.batch-card:nth-child(6n+1),.course-card:nth-child(6n+1){border-top:3px solid var(--sm-accent-indigo)!important}
+#view .stat:nth-child(6n+2),#view .dashboard-card:nth-child(6n+2),.batch-card:nth-child(6n+2),.course-card:nth-child(6n+2){border-top:3px solid var(--sm-accent-teal)!important}
+#view .stat:nth-child(6n+3),#view .dashboard-card:nth-child(6n+3),.batch-card:nth-child(6n+3),.course-card:nth-child(6n+3){border-top:3px solid var(--sm-accent-violet)!important}
+#view .stat:nth-child(6n+4),#view .dashboard-card:nth-child(6n+4),.batch-card:nth-child(6n+4),.course-card:nth-child(6n+4){border-top:3px solid var(--sm-accent-coral)!important}
+#view .stat:nth-child(6n+5),#view .dashboard-card:nth-child(6n+5),.batch-card:nth-child(6n+5),.course-card:nth-child(6n+5){border-top:3px solid var(--sm-accent-amber)!important}
+#view .stat:nth-child(6n),#view .dashboard-card:nth-child(6n),.batch-card:nth-child(6n),.course-card:nth-child(6n){border-top:3px solid var(--sm-accent-leaf)!important}
+#view .item:nth-of-type(6n+1),#view .question:nth-of-type(6n+1){border-left:3px solid var(--sm-accent-indigo)!important}
+#view .item:nth-of-type(6n+2),#view .question:nth-of-type(6n+2){border-left:3px solid var(--sm-accent-teal)!important}
+#view .item:nth-of-type(6n+3),#view .question:nth-of-type(6n+3){border-left:3px solid var(--sm-accent-violet)!important}
+#view .item:nth-of-type(6n+4),#view .question:nth-of-type(6n+4){border-left:3px solid var(--sm-accent-coral)!important}
+#view .item:nth-of-type(6n+5),#view .question:nth-of-type(6n+5){border-left:3px solid var(--sm-accent-amber)!important}
+#view .item:nth-of-type(6n),#view .question:nth-of-type(6n){border-left:3px solid var(--sm-accent-leaf)!important}
+.sm-class:nth-child(6n+1){border-bottom:4px solid var(--sm-accent-indigo)!important}
+.sm-class:nth-child(6n+2){border-bottom:4px solid var(--sm-accent-teal)!important}
+.sm-class:nth-child(6n+3){border-bottom:4px solid var(--sm-accent-violet)!important}
+.sm-class:nth-child(6n+4){border-bottom:4px solid var(--sm-accent-coral)!important}
+.sm-class:nth-child(6n+5){border-bottom:4px solid var(--sm-accent-amber)!important}
+.sm-class:nth-child(6n){border-bottom:4px solid var(--sm-accent-leaf)!important}
+.sm-subject[aria-pressed="true"]:nth-child(6n+1){background:linear-gradient(120deg,#e8edff,#f8f9ff)!important;border-color:#aebbf0!important}
+.sm-subject[aria-pressed="true"]:nth-child(6n+2){background:linear-gradient(120deg,#e5f7f3,#f8fffd)!important;border-color:#a9dacf!important}
+.sm-subject[aria-pressed="true"]:nth-child(6n+3){background:linear-gradient(120deg,#f1eaff,#fcfaff)!important;border-color:#d1bde9!important}
+.sm-subject[aria-pressed="true"]:nth-child(6n+4){background:linear-gradient(120deg,#fff0e9,#fffaf7)!important;border-color:#f0c3b5!important}
+.sm-subject[aria-pressed="true"]:nth-child(6n+5){background:linear-gradient(120deg,#fff5e3,#fffdf7)!important;border-color:#ead19c!important}
+.sm-subject[aria-pressed="true"]:nth-child(6n){background:linear-gradient(120deg,#eaf6ee,#fbfffc)!important;border-color:#b8ddc5!important}
+#view .quiz-card:nth-child(6n+1),#view .notice-card:nth-child(6n+1){background:linear-gradient(145deg,#fff,var(--sm-accent-indigo-soft))!important}
+#view .quiz-card:nth-child(6n+2),#view .notice-card:nth-child(6n+2){background:linear-gradient(145deg,#fff,var(--sm-accent-teal-soft))!important}
+#view .quiz-card:nth-child(6n+3),#view .notice-card:nth-child(6n+3){background:linear-gradient(145deg,#fff,var(--sm-accent-violet-soft))!important}
+#view .quiz-card:nth-child(6n+4),#view .notice-card:nth-child(6n+4){background:linear-gradient(145deg,#fff,var(--sm-accent-coral-soft))!important}
+#view .quiz-card:nth-child(6n+5),#view .notice-card:nth-child(6n+5){background:linear-gradient(145deg,#fff,var(--sm-accent-amber-soft))!important}
+#view .quiz-card:nth-child(6n),#view .notice-card:nth-child(6n){background:linear-gradient(145deg,#fff,var(--sm-accent-leaf-soft))!important}
