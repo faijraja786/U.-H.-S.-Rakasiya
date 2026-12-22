@@ -2109,7 +2109,7 @@ async function run(name, req) {
     }
     case "listPendingCourseCertificates": {
       await requireAdmin(req);
-      const snap=await db.collection("courseCertificates").where("status","==","pending_review").orderBy("submittedAt","desc").limit(100).get();
+      const snap=await db.collection("courseCertificates").where("status","==","pending_review").limit(100).get();
       const applications=await Promise.all(snap.docs.map(async docSnap=>{
         const v=docSnap.data();let email="";
         try{email=(await auth.getUser(v.uid)).email||"";}catch{}
