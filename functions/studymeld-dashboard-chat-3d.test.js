@@ -32,7 +32,7 @@ test("student login opens a compact dashboard with independent school and skill 
 test("school class selector offers every class from 6 through 12",()=>{
   assert.match(classes,/for\(let n=6;n<=12;n\+\+\)/);
   assert.match(classes,/courses\.html\?enrol=class-/);
-  const inline=classes.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+  const inline=classes.split("<script>")[1]?.split("</script>")[0];
   assert.ok(inline);
   assert.doesNotThrow(()=>new vm.Script(inline));
   assert.match(courses,/schoolDetails/);
