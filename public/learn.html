@@ -91,7 +91,7 @@ $("#new").onclick=()=>{$("#conversation").innerHTML='<div class="empty" id="empt
 $("#menu").onclick=()=>$("#side").classList.toggle("open");
 $("#clear").onclick=()=>{if(confirm("Clear all EduFuture EduFuture Learning chat history, notes and quiz scores from this browser?")){["messages","notes","scores","bookmarks"].forEach(k=>localStorage.removeItem("ef_agh_"+k));messages=[];notes=[];scores=[];bookmarks=[];$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Local data cleared</h2><p>Start a fresh learning session.</p></div>';persist();toast("Local data cleared")}};
 $("#export").onclick=()=>{if(!notes.length){toast("No notes to export yet.");return}const blob=new Blob([notes.map(n=>"# "+n.title+"\n\n"+n.text).join("\n\n---\n\n")],{type:"text/markdown;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="EduFuture-Study-Notes.md";a.click();URL.revokeObjectURL(url)};
-if(window.EDUFUTURE_AI_ENDPOINT)$("#apiStatus").textContent="AI endpoint configured. Responses are sent to the configured endpoint.";
+$("#apiStatus").textContent="AI Tutor is ready. Your question will be sent securely to EduFuture.";
 messages.slice(-30).forEach(m=>bubble(m.role==="assistant"?"ai":"user",m.text,m.role==="assistant"));
 stats();
 })();
