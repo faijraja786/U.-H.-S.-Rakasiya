@@ -2006,6 +2006,13 @@ async function run(name, req) {
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
       const lesson=await db.doc("courseLessons/"+lessonId).get();
       if(!lesson.exists||lesson.data().courseId!==courseId||lesson.data().published!==true)fail("not-found","Published lesson नहीं मिला।");
+      if(completed){
+        const [courseLessons,progressSnap]=await Promise.all([db.collection("courseLessons").where("courseId","==",courseId).get(),db.collection("courseLessonProgress").where("uid","==",uid).get()]);
+        const ordered=courseLessons.docs.filter(x=>x.data().published===true).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0));
+        const currentIndex=ordered.findIndex(x=>x.id===lessonId);
+        const completedIds=new Set(progressSnap.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId));
+        if(currentIndex>0&&ordered.slice(0,currentIndex).some(x=>!completedIds.has(x.id)))fail("failed-precondition","Core lessons को तय क्रम में पूरा करें। पहले पिछला lesson complete करें।");
+      }
       const ref=db.doc("courseLessonProgress/"+uid+"_"+courseId+"_"+lessonId);
       await ref.set({uid,courseId,lessonId,completed,updatedAt:FieldValue.serverTimestamp()},{merge:true});
       return {updated:true,completed};
