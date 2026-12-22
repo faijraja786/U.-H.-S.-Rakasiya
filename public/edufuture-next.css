@@ -653,27 +653,39 @@ a{color:#2459d3}
  border-color:rgba(196,244,255,.38)!important;box-shadow:inset -14px -10px 30px rgba(255,255,255,.09),0 0 0 17px rgba(255,255,255,.04),0 0 45px rgba(18,169,199,.20)!important
 }
 
-/* Remove the repetitive card/box appearance. Preserve real controls and content grouping. */
+/* Clear visual hierarchy: cards are reserved for grouped content, not every text row. */
 #view .item,#view .question,#view .result-card,#view .dashboard-card,#view .quiz-card,
 #view .study-card,#view .notice-card,#view .adaptive-card,#view .vault-card,#view .jack-card,
 #view .panel,#view .stat-card,#view .feature-card,#view .tool-card{
- border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important
+ border:1px solid #dce8f5!important;border-radius:18px!important;
+ box-shadow:0 10px 26px rgba(20,55,95,.055)!important;
+ background:linear-gradient(155deg,#fff 0%,#f8fbff 100%)!important;
 }
 #view .item,#view .question,#view .result-card,#view .dashboard-card,#view .quiz-card,
 #view .study-card,#view .notice-card,#view .adaptive-card,#view .vault-card,#view .jack-card,
 #view .panel,#view .stat-card,#view .feature-card,#view .tool-card{
- border-bottom:1px solid #dce5f1!important;padding:18px 0!important
+ padding:18px!important;margin-bottom:12px!important
 }
-#view .ef-dashboard-stats{gap:0!important}
-#view .ef-dashboard-stats .stat{border:0!important;border-top:1px solid #dce5f1!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:18px 16px 20px 0!important}
+#view .ef-dashboard-stats{gap:12px!important}
+#view .ef-dashboard-stats .stat{
+ border:1px solid #dce8f5!important;border-radius:16px!important;
+ box-shadow:0 8px 20px rgba(20,55,95,.045)!important;
+ background:linear-gradient(145deg,#fff,#f1f7ff)!important;padding:18px!important
+}
 #view .ef-dashboard-stats .stat strong{background:linear-gradient(120deg,#2459d3,#12a9c7 65%,#7255d9);background-clip:text;-webkit-background-clip:text;color:transparent!important}
 #view button.primary,#view button[type=submit],#view .primary-action,#view .success-action{
  border:0!important;border-radius:999px!important;background:linear-gradient(110deg,#193f9b,#2459d3 60%,#087f83)!important;
  color:#fff!important;box-shadow:0 11px 24px rgba(36,89,211,.20),inset 0 1px rgba(255,255,255,.25)!important
 }
 #view button:not(.primary):not([type=submit]):not(.success-action){border-radius:999px}
-#view input,#view select,#view textarea{border:0!important;border-bottom:2px solid #b8c9df!important;border-radius:0!important;background:rgba(255,255,255,.72)!important;box-shadow:none!important}
-#view input:focus,#view select:focus,#view textarea:focus{border-bottom-color:#2459d3!important;box-shadow:0 4px 0 rgba(36,89,211,.08)!important}
+#view input,#view select,#view textarea{
+ border:1px solid #cbd9eb!important;border-radius:12px!important;
+ background:#fff!important;color:#102744!important;
+ box-shadow:inset 0 1px 2px rgba(16,39,68,.025)!important;padding:11px 13px!important
+}
+#view input:focus,#view select:focus,#view textarea:focus{
+ border-color:#2879e8!important;box-shadow:0 0 0 4px rgba(40,121,232,.12)!important
+}
 #view .status,#view .status-box,#view .connection-status,#view .server-status{
  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
  padding:8px 0!important;border-bottom:1px solid #dce5f1!important
@@ -686,8 +698,8 @@ a{color:#2459d3}
 .study-library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px!important}
 .study-library-grid .study-card{border:0!important;border-bottom:1px solid #dce5f1!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:24px 0!important}
 .site-head,.site-foot{background:rgba(255,255,255,.88)!important;border-color:#dce5f1!important}
-.auth-card{border:0!important;border-radius:0!important;border-top:3px solid #2459d3!important;background:transparent!important;box-shadow:none!important}
-.auth-card input{border:0!important;border-bottom:2px solid #b8c9df!important;border-radius:0!important;background:transparent!important}
+.auth-card{border:1px solid #dce8f5!important;border-radius:24px!important;background:linear-gradient(150deg,#fff 0%,#f3f8ff 100%)!important;box-shadow:0 24px 55px rgba(17,57,105,.12)!important}
+.auth-card input{border:1px solid #cbd9eb!important;border-radius:12px!important;background:#fff!important}
 .login-mode-note{border:0!important;border-left:3px solid #12a9c7!important;border-radius:0!important;background:#edf8fb!important}
 
 /* Motion, focus, responsive layout */
