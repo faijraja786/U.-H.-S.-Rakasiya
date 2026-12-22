@@ -72,3 +72,26 @@ button{max-width:100%;white-space:normal}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Student onboarding: clear choices, readable cards and responsive controls. */
+.profile-setup-card{width:min(100%,980px);margin:0 auto;padding:clamp(18px,3vw,32px)!important;border:1px solid #dce7f4!important;border-radius:22px!important;background:linear-gradient(145deg,#fff,#f5f9ff)!important;box-shadow:0 18px 42px rgba(20,53,105,.08)!important}
+.profile-setup-card>h2{margin:8px 0 10px!important;font-size:clamp(25px,3vw,34px)!important;letter-spacing:-.04em!important}
+.profile-track-fieldset{min-width:0;margin:22px 0;padding:18px!important;border:1px solid #dce6f3!important;border-radius:18px!important;background:#f8fbff!important}
+.profile-track-fieldset legend{padding:0 8px;font-weight:850;color:#183b68}
+.profile-track-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.profile-track-option{display:flex;align-items:flex-start;gap:11px;min-width:0;padding:13px!important;border:1px solid #dce7f4!important;border-radius:13px!important;background:#fff!important;cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s}
+.profile-track-option:hover{border-color:#83b8ed!important;box-shadow:0 8px 20px rgba(24,91,215,.08)!important;transform:translateY(-2px)}
+.profile-track-option input[type=checkbox],.profile-batch-choice input[type=checkbox]{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:#185bd7}
+.profile-track-option span{display:grid;gap:4px;min-width:0}
+.profile-track-option b{font-size:14px;color:#183252!important}
+.profile-track-option small{font-size:12px;line-height:1.45;color:#64758c!important}
+.profile-school-details,.profile-batch-details{margin:18px 0;padding:18px;border:1px solid #dce7f4;border-radius:16px;background:#fff}
+.profile-school-details h3{margin:0 0 6px}
+.profile-school-details label,.profile-setup-card>label{display:block;margin:12px 0 6px;font-weight:750;font-size:13px}
+.profile-school-details select,.profile-setup-card>input,.profile-batch-details select{width:100%}
+.profile-batch-choice{display:flex;align-items:flex-start;gap:10px;font-weight:750;line-height:1.5}
+.profile-setup-card #saveStudentProfile{margin-top:18px;min-height:46px;padding:0 22px!important;border-radius:12px!important}
+#view .profile-setup-card .hint{font-size:12px}
+#view .profile-track-option input:focus-visible{outline:3px solid #18b7cb;outline-offset:3px}
+@media(max-width:640px){.profile-track-grid{grid-template-columns:1fr}.profile-setup-card{padding:18px!important}.profile-track-fieldset{padding:12px!important}.profile-track-option{padding:12px!important}}
