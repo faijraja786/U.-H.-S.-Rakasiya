@@ -1949,10 +1949,11 @@ async function run(name, req) {
         lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",estimatedMinutes:item.estimatedMinutes||10,materials});
       }
       const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
-      const [projectSnap,assessmentSnap]=await Promise.all([db.doc("courseProjects/"+courseId).get(),db.doc("courseModuleAssessments/"+courseId).get()]);
+      const [projectSnap,assessmentSnap,examSnap]=await Promise.all([db.doc("courseProjects/"+courseId).get(),db.doc("courseModuleAssessments/"+courseId).get(),db.doc("courseExams/"+courseId).get()]);
       const project=projectSnap.exists&&projectSnap.data().status==="published"?projectSnap.data():null;
       const assessment=assessmentSnap.exists&&assessmentSnap.data().status==="published"?(assessmentSnap.data().questions||[]).map((q,index)=>({id:String(index),question:q.question,options:q.options})): [];
-      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId),project,assessment};
+      const hasFinalExam=examSnap.exists&&examSnap.data().status==="published"&&(examSnap.data().questions||[]).length===50;
+      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId),project,assessment,hasFinalExam};
     }
     case "getCourseCatalogAdmin": {
       await requireAdmin(req);
