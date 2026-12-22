@@ -7,7 +7,7 @@ const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;
 const state={courses:[],goal:"all",query:""};
 const goalTerms={
  school:["school","class","board","science","math","maths","social science","biology","physics","chemistry"],
- technology:["artificial intelligence","ai","digital literacy","computer","data","machine learning","technology"],
+ technology:["ai academy","artificial intelligence","ai","digital literacy","computer","data","machine learning","technology","prompt engineering","rag","deep learning","computer vision","mlops"],
  programming:["python","html","css","javascript","programming","coding","web"],
  career:["law","career","exam","communication","interview"],
  communication:["spoken english","english","communication","interview"]
@@ -43,7 +43,7 @@ function render(){
   const duration=esc(c.duration||"Self-paced");
   const level=esc(c.level||"All levels");
   const colors=["linear-gradient(130deg,#dceaff,#dff8f5)","linear-gradient(130deg,#e7e4ff,#e2f3ff)","linear-gradient(130deg,#fff0dc,#e2f6ee)","linear-gradient(130deg,#fce5ef,#e5edff)"];
-  return '<article class="batch-card"><div class="batch-cover" style="background:'+colors[i%colors.length]+'"><span class="cover-tag">STUDYMELD • FREE</span><span class="cover-symbol">'+esc(symbolFor(c))+'</span></div><div class="batch-body"><div class="batch-meta"><span class="batch-category">'+category+'</span><span class="free-label">FREE</span></div><h3>'+esc(c.title)+'</h3><p>'+description+'</p><div class="batch-tags">'+tags.map(t=>'<span>'+esc(t)+'</span>').join("")+'<span>'+level+'</span></div><div class="batch-foot"><small>'+duration+'</small><a class="batch-open" href="./courses.html?enrol='+encodeURIComponent(c.id)+'">View programme ↗</a></div></div></article>';
+  return '<article class="batch-card"><div class="batch-cover" style="background:'+colors[i%colors.length]+'">'+(c.coverUrl?'<img class="batch-cover-image" src="'+esc(c.coverUrl)+'" alt="'+esc(c.title)+' cover" loading="lazy">':'')+'<span class="cover-tag">STUDYMELD • FREE</span><span class="cover-symbol">'+(c.coverUrl?'':esc(symbolFor(c)))+'</span></div><div class="batch-body"><div class="batch-meta"><span class="batch-category">'+category+'</span><span class="free-label">FREE</span></div><h3>'+esc(c.title)+'</h3><p>'+description+'</p><div class="batch-tags">'+tags.map(t=>'<span>'+esc(t)+'</span>').join("")+'<span>'+level+'</span></div><div class="batch-foot"><small>'+duration+'</small><a class="batch-open" href="./courses.html?enrol='+encodeURIComponent(c.id)+'">View programme ↗</a></div></div></article>';
  }).join(""):'<div class="empty-state"><b>No programmes found in this selection.</b><br>Try another goal or change your search.</div>';
 }
 async function load(){
