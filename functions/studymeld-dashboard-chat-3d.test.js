@@ -8,6 +8,7 @@ const app=read("public/app.js");
 const server=read("functions/server.js");
 const classes=read("public/classes.html");
 const batches=read("public/batches.js");
+const batchesPage=read("public/batches.html");
 const dashboardCss=read("public/studymeld-polish.css");
 const aiUi=read("public/ai-learning.js");
 
@@ -25,12 +26,12 @@ test("student login opens a compact dashboard with independent school and skill 
 
 test("school class selector offers every class from 6 through 12",()=>{
   assert.match(classes,/for\(let n=6;n<=12;n\+\+\)/);
-  assert.match(classes,/classes\.html\?class=/);
+  assert.match(classes,/learn\.html\?class=/);
 });
 
 test("skill catalogue supports search, categories, and separate course enrolment",()=>{
-  assert.match(batches,/data-goal="school"/);
-  assert.match(batches,/data-goal="technology"/);
+  assert.match(batchesPage,/data-goal="school"/);
+  assert.match(batchesPage,/data-goal="technology"/);
   assert.match(batches,/course-catalog/);
   assert.match(batches,/courses\.html\?enrol=/);
 });
