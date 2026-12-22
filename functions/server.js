@@ -1224,8 +1224,7 @@ async function run(name, req) {
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
-      const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-      if (!apiKey) fail("failed-precondition","Gemini API Key Render में उपलब्ध नहीं है।");
+      if (!process.env.CUSTOM_MODEL_URL) fail("failed-precondition","StudyMeld का अपना AI server अभी configure नहीं है। कृपया बाद में कोशिश करें।");
       const profileSnap = await db.doc("roles/" + uid).get();
       const profile = profileSnap.exists ? profileSnap.data() : {};
       const student = currentRole === "student";
@@ -1237,11 +1236,12 @@ async function run(name, req) {
       const image=d.image&&typeof d.image==="object"?d.image:null;
       if(image&&(!["image/jpeg","image/png","image/webp"].includes(String(image.mimeType))||!/^([A-Za-z0-9+/]+={0,2})$/.test(String(image.data||""))||Buffer.byteLength(String(image.data||""),"base64")>3*1024*1024))fail("invalid-argument","Image JPG, PNG या WebP हो और 3 MB से छोटी हो।");
       const history = Array.isArray(d.history) ? d.history.slice(-8).map(x => ({
-        role: x.role === "model" ? "model" : "user",
-        parts: [{ text: String(x.text || "").slice(0,1500) }]
-      })).filter(x => x.parts[0].text) : [];
+        role: x.role === "model" ? "assistant" : "user",
+        text: String(x.text || "").slice(0,1500)
+      })).filter(x => x.text) : [];
       if (student && !className) fail("failed-precondition","पहले Student Profile में अपनी कक्षा भरें।");
       if (!question) fail("invalid-argument","अपना पढ़ाई से जुड़ा सवाल लिखें।");
+      if (image && process.env.CUSTOM_MODEL_URL) fail("failed-precondition","अभी StudyMeld का चुना हुआ local text model image सवाल नहीं देख सकता। कृपया सवाल लिखें; image-capable local model बाद में जोड़ा जाएगा।");
       const prompt = [
         "You are StudyMeld Study Tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
@@ -1249,26 +1249,24 @@ async function run(name, req) {
         "Use very simple everyday Hindi suitable for the declared class. Prefer familiar school textbook terms used in Bihar/NCERT books. Avoid difficult, artificial or machine-translated Hindi. Explain every new term in one short sentence.",
         "Keep the answer clear and not unnecessarily long. Use short headings, numbered steps and one simple example. For maths, show the standard school-book formula first, then substitute values step by step. End with one short practice question.",
         "Do not invent textbook page numbers, board syllabus claims, citations or facts. If unsure, clearly say so.",
-        "For mathematics, preserve exact mathematical notation. Write inline formulas as \\( ... \\) and display formulas as \\[ ... \\]. Use standard LaTeX commands such as \\frac{a}{b}, \\sqrt{x}, x^2, \\times, \div, \\le and \\ge; never replace formulas with vague words or malformed symbols.",
+        "For mathematics, preserve exact mathematical notation. Write inline formulas as \\( ... \\) and display formulas as \\[ ... \\]. Use standard LaTeX commands such as \\frac{a}{b}, \\sqrt{x}, x^2, \\times, \\div, \\le and \\ge; never replace formulas with vague words or malformed symbols.",
         "Do not ask for personal information. Avoid adult, dangerous or harmful content.",
         "Student class: " + className,
+        "Subject: " + subject,
+        "Topic: " + topic,
+        history.length ? "Conversation so far:\\n" + history.map(x => (x.role === "assistant" ? "Tutor: " : "Student: ") + x.text).join("\\n") : "",
         "Latest student question: " + question
-      ].join("\n");
-      const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey);
-      const userParts=[{text:prompt}];if(image)userParts.push({inlineData:{mimeType:image.mimeType,data:image.data}});
-      const contents = [...history, { role:"user", parts:userParts }];
-      const response = await geminiHttpsRequest(endpoint, JSON.stringify({
-        contents, generationConfig:{maxOutputTokens:1400,temperature:0.35}
-      }), 90000);
+      ].filter(Boolean).join("\\n");
+      const response = await learningModelRequest(prompt,{maxOutputTokens:1400,temperature:0.35,timeoutMs:90000});
       let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{}
       if(!response.ok){
-        const error=new Error(payload.error?.message||"AI Tutor अभी जवाब नहीं दे पाया।");
+        const error=new Error(payload.error?.message||"StudyMeld AI Tutor अभी जवाब नहीं दे पाया।");
         error.code=response.status===429?"resource-exhausted":[500,502,503,504].includes(response.status)?"unavailable":"failed-precondition";
         throw error;
       }
       const answer=String(payload.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
-      if(!answer)fail("unavailable","AI Tutor से खाली जवाब मिला। फिर कोशिश करें।");
-      return {answer,className,subject,topic};
+      if(!answer)fail("unavailable","StudyMeld AI Tutor से खाली जवाब मिला। फिर कोशिश करें।");
+      return {answer,className,subject,topic,model:process.env.CUSTOM_MODEL_NAME||"studymeld-local"};
     }
     case "adminGenerateMedia": {
       await requireAdmin(req);

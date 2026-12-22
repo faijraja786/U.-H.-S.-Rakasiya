@@ -1,0 +1,30 @@
+name: StudyMeld AI service checks
+
+on:
+  push:
+    branches: [studymeld-own-ai-foundation]
+  pull_request:
+    branches: [studymeld-rebrand-20261222, feature/complete-dashboards]
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install test dependencies
+        run: pip install "fastapi>=0.115,<1" "httpx>=0.27,<1" pytest
+      - name: Compile Python service and evaluator
+        run: python -m compileall -q app.py evaluate.py
+      - name: Check existing Node backend syntax
+        run: node --check ../functions/server.js
+      - name: Run AI service tests
+        run: pytest -q
