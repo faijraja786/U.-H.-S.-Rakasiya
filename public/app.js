@@ -49,7 +49,7 @@ async function uploadNoticeFile(id,file){
 }
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("StudyMeld: browser persistence unavailable; continuing with default Firebase Auth persistence.",e)}
-let user=null, role="student", tab="home", activeQuiz=null, answers={}, timer=null, activeQrStop=null;
+let user=null, role="student", tab="home", activeQuiz=null, answers={}, timer=null, activeQrStop=null, studentProfile={};
 
 function friendlyAuthError(error){
   const code=String(error?.code||"");
@@ -136,8 +136,9 @@ onAuthStateChanged(auth,async u=>{
     if(!["student","teacher","admin","superadmin"].includes(role))role="student";
     let profileSnap=await getDoc(doc(db,"roles",u.uid));
     let profile=profileSnap.exists()?profileSnap.data():{};
+    studentProfile=profile;
     if(u.isAnonymous&&!profile.className){
-      const guestProfile={displayName:"Guest Learner",className:sessionStorage.getItem("ef_guest_class")||"Class 10",board:sessionStorage.getItem("ef_guest_board")||"Other State Board",medium:sessionStorage.getItem("ef_guest_medium")||"Hindi"};
+      const guestProfile={displayName:"Guest Learner",className:sessionStorage.getItem("ef_guest_class")||"Class 10",board:sessionStorage.getItem("ef_guest_board")||"Other State Board",medium:sessionStorage.getItem("ef_guest_medium")||"Hindi",learningPaths:["school"],batchInterest:false};
       if(backendReady){try{await call("saveStudentProfile",guestProfile);profileSnap=await getDoc(doc(db,"roles",u.uid));profile=profileSnap.exists()?profileSnap.data():guestProfile}catch(guestError){window.__efApiWarning=true;profile=guestProfile;console.warn("Guest profile sync unavailable:",guestError)}}else profile=guestProfile;
     }
     const displayName=profile.displayName||u.displayName||u.email||"Guest Learner";
@@ -151,7 +152,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileMenu").hidden=true;
     openApp();
     tab="home";
-    if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
+    if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!Array.isArray(profile.learningPaths)||!profile.learningPaths.length||(profile.learningPaths.includes("school")&&(!profile.className||!profile.board||!profile.medium)))){showStudentProfileSetup(u,profile);return;}\n    if(!u.isAnonymous&&continuePendingCourseEnrollment())return;
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
   }catch(e){
@@ -162,22 +163,61 @@ onAuthStateChanged(auth,async u=>{
   }
 });
 
+function continuePendingCourseEnrollment(){
+  const courseId=sessionStorage.getItem("sm_pending_course_id");
+  if(!courseId)return false;
+  sessionStorage.removeItem("sm_pending_course_id");
+  location.replace("./courses.html?enrol="+encodeURIComponent(courseId));
+  return true;
+}
 async function showStudentProfileSetup(current,profile={}){
-  panel("Complete Your Student Profile",'<div class="profile-setup-card"><span class="eyebrow">STUDYMELD • STUDENT PROFILE</span><h2>Set up your learning profile</h2><p>Choose your class, board and study language so lessons match your school level.</p><label for="studentFullName">Full Name</label><input id="studentFullName" maxlength="80" value="'+esc(profile.displayName||current.displayName||"")+'" placeholder="Your full name"><label for="studentClassName">Class</label><select id="studentClassName">'+[6,7,8,9,10,11,12].map(n=>'<option value="Class '+n+'" '+(String(profile.className||"").toLowerCase().includes(String(n))?"selected":"") +'>Class '+n+'</option>').join("")+'</select><label for="studentBoard">Board</label><select id="studentBoard">'+["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"].map(x=>'<option '+((profile.board||"Bihar Board")===x?"selected":"")+'>'+x+'</option>').join("")+'</select><label for="studentMedium">Learning Medium</label><select id="studentMedium">'+["Hindi","English","Hinglish"].map(x=>'<option '+((profile.medium||"Hindi")===x?"selected":"")+'>'+x+'</option>').join("")+'</select><button id="saveStudentProfile" class="success-action">Save Profile</button><p id="profileSetupStatus" class="hint" role="status"></p></div>');
+  const tracks=[
+    ["school","School Classes (6–12)","Class-wise learning, board and subject support"],
+    ["spoken-english","Spoken English","Speaking, vocabulary, grammar and Jack practice"],
+    ["artificial-intelligence","Artificial Intelligence","AI concepts and responsible AI"],
+    ["python-programming","Python Programming","Learn coding from the basics"],
+    ["html-css","HTML & CSS","Create and style websites"],
+    ["javascript","JavaScript","Make websites interactive"],
+    ["law-awareness","Law Awareness","Understand rights and public services"],
+    ["digital-literacy","Digital Literacy","Internet safety and digital skills"],
+    ["computer-basics","Computer Basics","Hardware, software and everyday computer use"],
+    ["communication-skills","Communication Skills","Confidence, presentation and interview practice"]
+  ];
+  const existing=Array.isArray(profile.learningPaths)&&profile.learningPaths.length?profile.learningPaths:(profile.className?["school"]:[]);
+  const selected=new Set(existing);
+  const options=tracks.map(([id,label,description])=>'<label class="profile-track-option"><input type="checkbox" name="learningPath" value="'+id+'" '+(selected.has(id)?"checked":"")+'><span><b>'+esc(label)+'</b><small>'+esc(description)+'</small></span></label>').join("");
+  panel("Choose Your Learning Path",'<div class="profile-setup-card"><span class="eyebrow">STUDYMELD • PERSONAL LEARNING SETUP</span><h2>What would you like to learn?</h2><p>Select one or more learning paths. We will organise your dashboard around these choices.</p><label for="studentFullName">Full Name</label><input id="studentFullName" maxlength="80" value="'+esc(profile.displayName||current.displayName||"")+'" placeholder="Your full name"><fieldset class="profile-track-fieldset"><legend>Choose your interests</legend><div class="profile-track-grid">'+options+'</div></fieldset><section id="schoolDetails" class="profile-school-details"><h3>School details</h3><p>These are needed only if you select School Classes.</p><label for="studentClassName">Class</label><select id="studentClassName">'+[6,7,8,9,10,11,12].map(n=>'<option value="Class '+n+'" '+(String(profile.className||"Class 10").toLowerCase().includes(String(n))?"selected":"") +'>Class '+n+'</option>').join("")+'</select><label for="studentBoard">Board</label><select id="studentBoard">'+["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"].map(x=>'<option '+((profile.board||"Bihar Board")===x?"selected":"")+'>'+x+'</option>').join("")+'</select><label for="studentMedium">Learning Medium</label><select id="studentMedium">'+["Hindi","English","Hinglish"].map(x=>'<option '+((profile.medium||"Hindi")===x?"selected":"")+'>'+x+'</option>').join("")+'</select></section><section class="profile-batch-details"><label class="profile-batch-choice"><input type="checkbox" id="batchInterest" '+(profile.batchInterest===true?"checked":"")+'> I am interested in joining a guided batch when one is available</label><div id="batchDetails" '+(profile.batchInterest===true?"":"hidden")+'><label for="batchCategory">Which batch interests you?</label><select id="batchCategory"><option value="spoken-english" '+(profile.batchCategory==="spoken-english"?"selected":"")+'>Spoken English</option><option value="programming" '+(profile.batchCategory==="programming"?"selected":"")+'>Programming</option><option value="school" '+(profile.batchCategory==="school"?"selected":"")+'>School support</option><option value="other" '+(profile.batchCategory==="other"?"selected":"")+'>Other</option></select><p class="hint">This saves your interest only. It does not book a batch; available schedules will be shown after they are published.</p></div></section><label for="spokenEnglishLevel">Spoken English level (if selected)</label><select id="spokenEnglishLevel"><option value="beginner" '+(profile.spokenEnglishLevel==="beginner"?"selected":"")+'>Beginner</option><option value="intermediate" '+(profile.spokenEnglishLevel==="intermediate"?"selected":"")+'>Intermediate</option><option value="advanced" '+(profile.spokenEnglishLevel==="advanced"?"selected":"")+'>Advanced</option></select><button id="saveStudentProfile" class="success-action">Save My Learning Setup</button><p id="profileSetupStatus" class="hint" role="status"></p></div>');
+  const schoolSelected=()=>Array.from(document.querySelectorAll('input[name="learningPath"]:checked')).some(x=>x.value==="school");
+  const syncFields=()=>{$("schoolDetails").hidden=!schoolSelected();$("batchDetails").hidden=!$("batchInterest").checked;};
+  document.querySelectorAll('input[name="learningPath"]').forEach(x=>x.addEventListener("change",syncFields));
+  $("batchInterest").addEventListener("change",syncFields);
+  syncFields();
   $("saveStudentProfile").onclick=async()=>{
-    const button=$("saveStudentProfile"),displayName=$("studentFullName").value.trim(),className=$("studentClassName").value.trim(),board=$("studentBoard").value,medium=$("studentMedium").value;
-    if(displayName.length<2||!className){$("profileSetupStatus").textContent="Full Name और कक्षा दोनों भरें।";return}
-    button.disabled=true;$("profileSetupStatus").textContent="Saving profile…";
+    const button=$("saveStudentProfile"),displayName=$("studentFullName").value.trim();
+    const learningPaths=Array.from(document.querySelectorAll('input[name="learningPath"]:checked')).map(x=>x.value);
+    const isSchool=learningPaths.includes("school");
+    const className=isSchool?$("studentClassName").value.trim():"";
+    const board=isSchool?$("studentBoard").value:"";
+    const medium=isSchool?$("studentMedium").value:"";
+    const batchInterest=$("batchInterest").checked;
+    const batchCategory=batchInterest?$("batchCategory").value:"";
+    const spokenEnglishLevel=$("spokenEnglishLevel").value;
+    if(displayName.length<2){$("profileSetupStatus").textContent="Please enter your full name.";return;}
+    if(!learningPaths.length){$("profileSetupStatus").textContent="Select at least one learning path.";return;}
+    if(isSchool&&!className){$("profileSetupStatus").textContent="Choose your school class.";return;}
+    button.disabled=true;$("profileSetupStatus").textContent="Saving your learning setup…";
     try{
-      const saved=await call("saveStudentProfile",{displayName,className,board,medium});
+      const saved=await call("saveStudentProfile",{displayName,className,board,medium,learningPaths,batchInterest,batchCategory,spokenEnglishLevel});
+      studentProfile=saved;
       await updateProfile(current,{displayName:saved.displayName});
       $("identity").textContent=saved.displayName;$("avatarInitial").textContent=saved.displayName.charAt(0).toLocaleUpperCase("hi-IN");$("profileName").textContent=saved.displayName;
-      if($("profileClass"))$("profileClass").textContent=[saved.className,board,medium].filter(Boolean).join(" • ");
+      if($("profileClass"))$("profileClass").textContent=[saved.className,saved.board,saved.medium].filter(Boolean).join(" • ");
+      if(continuePendingCourseEnrollment())return;
       render();
-    }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false}
+    }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false;}
   };
 }
-const studentTabs=[["home","Dashboard"],["certificates","My Certificates"],["progress","My Progress"],["aichat","Chat"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["learning","Interactive Lab"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
+const studentTabs=[["home","Dashboard"],["courses","Courses"],["certificates","My Certificates"],["progress","My Progress"],["aichat","Chat"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["learning","Interactive Lab"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
 function closeWorkspaceMenu(){
   $("app").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
@@ -186,21 +226,21 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=false;premiumAction.style.display="inline-flex";}
-  let tabs=studentTabs.filter(x=>x[0]!=="premium");
+  let tabs=studentTabs.filter(x=>x[0]!=="premium");\n  if(role==="student"&&!((studentProfile.learningPaths||[]).includes("spoken-english")))tabs=tabs.filter(x=>x[0]!=="jack");
   if(role==="teacher")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"]];
   if(role==="admin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"]];
   if(role==="superadmin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["overview","Institution Report"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"],["super","System Control"]];
-  const pages={overview:superOverviewPage,certificates:courseCertificatesPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
+  const pages={overview:superOverviewPage,certificates:courseCertificatesPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,courses:()=>{window.location.href="./courses.html";return Promise.resolve();},aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
   // Internal workflow pages are intentionally not sidebar items. Keep them routable.
   if(!tabs.some(x=>x[0]===tab)&&!pages[tab])tab=tabs[0][0];
   tabs=tabs.filter(x=>x[0]!=="premium");
   const navGroups = [
     {title:"OVERVIEW", ids:["home","overview"]},
-    {title:"LEARN", ids:["aichat","jack","adaptive","notesmaker","studyvault","learning","textbook","studyplan","ainotes","notes","pyq","notices"]},
+    {title:"LEARN", ids:["courses","aichat","jack","adaptive","notesmaker","studyvault","learning","textbook","studyplan","ainotes","notes","pyq","notices"]},
     {title:"PRACTICE", ids:["quiz","createquiz","aiquestions","objectivebuilder","subjectivebuilder","results","certificates","progress","leaderboard","doubts","tasks","planner","cards"]},
     {title:"MANAGE", ids:["teacher","analytics","pyqdiscover","memberships","admin","activity","super"]}
   ];
-  const navIcon={overview:"◈",home:"⌂",aichat:"✦",jack:"J",adaptive:"◎",notesmaker:"▤",studyvault:"▣",learning:"⚗",textbook:"⌕",studyplan:"▤",ainotes:"▤",notices:"◉",quiz:"▣",notes:"▧",pyq:"▤",leaderboard:"♛",results:"◷",certificates:"▤",doubts:"?",tasks:"✓",planner:"▦",cards:"▣",teacher:"▤",admin:"⚙",super:"♜",progress:"↗",analytics:"▥",memberships:"◇",activity:"◷",pyqdiscover:"⌕"};
+  const navIcon={overview:"◈",home:"⌂",courses:"▣",aichat:"✦",jack:"J",adaptive:"◎",notesmaker:"▤",studyvault:"▣",learning:"⚗",textbook:"⌕",studyplan:"▤",ainotes:"▤",notices:"◉",quiz:"▣",notes:"▧",pyq:"▤",leaderboard:"♛",results:"◷",certificates:"▤",doubts:"?",tasks:"✓",planner:"▦",cards:"▣",teacher:"▤",admin:"⚙",super:"♜",progress:"↗",analytics:"▥",memberships:"◇",activity:"◷",pyqdiscover:"⌕"};
   $("nav").innerHTML=navGroups.map(group=>{
     const items=tabs.filter(x=>group.ids.includes(x[0]));
     return items.length?'<div class="nav-group"><div class="nav-section-label">'+group.title+'</div>'+items.map(x=>'<button data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+(navIcon[x[0]]||"•")+'</span><span>'+x[1]+'</span></button>').join("")+'</div>':"";
