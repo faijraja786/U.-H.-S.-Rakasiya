@@ -1,6 +1,7 @@
 name: StudyMeld curriculum validation
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [feature/complete-dashboards]
   push:
     branches: [feature/studymeld-batches-admin-3d-20261222]
