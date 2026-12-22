@@ -1839,6 +1839,7 @@ async function run(name, req) {
           tx.create(certRef,{...certificate,uid,profile:latest.data().profile,issuedAt:FieldValue.serverTimestamp(),status:"valid"});
         }
       });
+      if(certificate){const issued=await db.doc("courseCertificates/"+uid+"_"+courseId).get();const stamp=issued.data()?.issuedAt;certificate.issuedAt=stamp?.toDate?stamp.toDate().toISOString():new Date().toISOString();}
       return { ...result,certificate };
     }
     case "getMyCourseCertificates": {
