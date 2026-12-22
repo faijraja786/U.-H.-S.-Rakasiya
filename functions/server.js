@@ -1679,11 +1679,55 @@ async function run(name, req) {
       const gender=["Male","Female","Prefer not to say","Other"].includes(d.gender)?d.gender:"Prefer not to say";
       const dateOfBirth=String(d.dateOfBirth||"").trim().slice(0,10);
       if(fullName.length<2)fail("invalid-argument","Certificate पर आने वाला पूरा नाम भरें।");
-      if(dateOfBirth && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
+      if(dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
       const ref=db.doc("courseEnrollments/"+uid+"_"+courseId),snap=await ref.get();
       if(snap.exists)return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};
       await ref.create({uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
       return {enrolled:true,enrollmentId:ref.id,profile:{fullName,fatherName,gender,dateOfBirth}};
+    }
+    case "getCourseLessons": {
+      const courseId=String(d.courseId||"").trim();
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
+      if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
+      const snap=await db.collection("courseLessons").where("courseId","==",courseId).where("published","==",true).orderBy("order","asc").get();
+      const lessons=[];
+      for(const doc of snap.docs){
+        const item=doc.data(),materials=[];
+        for(const file of (Array.isArray(item.materials)?item.materials:[])){
+          let url="";
+          if(file.storagePath){try{url=await signedStorageUrl(file.storagePath,1800)}catch(error){console.error("Course material signing failed:",error.message)}}
+          else if(/^https?:\\/\\//i.test(String(file.url||"")))url=String(file.url);
+          materials.push({title:String(file.title||"Study material"),type:file.type==="image"?"image":"pdf",url});
+        }
+        lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",estimatedMinutes:item.estimatedMinutes||10,materials});
+      }
+      const progress=await db.collection("courseLessonProgress").where("uid","==",uid).where("courseId","==",courseId).get();
+      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().completed===true).map(x=>x.data().lessonId)};
+    }
+    case "publishCourseLesson": {
+      await requireAdmin(req);
+      const courseId=String(d.courseId||"").trim(),title=String(d.title||"").trim().slice(0,160),body=String(d.body||"").trim().slice(0,30000);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      if(!allowed.has(courseId)||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
+      const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
+      if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!/^https?:\\/\\//i.test(x.url))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
+      const order=Math.max(1,Math.min(10000,Number(d.order)||1));
+      const ref=db.collection("courseLessons").doc(String(d.id||"").trim()||undefined);
+      await ref.set({courseId,title,body,section:String(d.section||"Course lessons").slice(0,100),order,estimatedMinutes:Math.max(1,Math.min(240,Number(d.estimatedMinutes)||10)),materials,published:true,updatedBy:uid,updatedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()},{merge:true});
+      await recordAdminActivity(uid,"publish","courseLesson",ref.id,{courseId,title});
+      return {id:ref.id,published:true};
+    }
+    case "updateCourseLessonProgress": {
+      const courseId=String(d.courseId||"").trim(),lessonId=String(d.lessonId||"").trim(),completed=d.completed===true;
+      const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
+      if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
+      const lesson=await db.doc("courseLessons/"+lessonId).get();
+      if(!lesson.exists||lesson.data().courseId!==courseId||lesson.data().published!==true)fail("not-found","Published lesson नहीं मिला।");
+      const ref=db.doc("courseLessonProgress/"+uid+"_"+courseId+"_"+lessonId);
+      await ref.set({uid,courseId,lessonId,completed,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      return {updated:true,completed};
     }
     case "getCourseExam": {
       const courseId=String(d.courseId||"").trim();
@@ -1798,7 +1842,7 @@ app.get("/health/storage", async (_req, res) => {
 app.get("/api/public/certificates/:certificateId", async (req,res) => {
   try {
     const certificateId=String(req.params.certificateId||"").trim().slice(0,80);
-    if(!/^SM-\\d{4}-[A-Z0-9]{8,20}$/.test(certificateId)) return res.status(400).json({valid:false,message:"Certificate ID format is not valid."});
+    if(!/^SM-\d{4}-[A-Z0-9]{8,20}$/.test(certificateId)) return res.status(400).json({valid:false,message:"Certificate ID format is not valid."});
     const snap=await db.collection("courseCertificates").where("certificateId","==",certificateId).limit(1).get();
     if(snap.empty) return res.status(404).json({valid:false,message:"Certificate not found."});
     const data=snap.docs[0].data();
