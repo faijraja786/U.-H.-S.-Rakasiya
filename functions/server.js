@@ -1948,15 +1948,20 @@ async function run(name, req) {
       const exam=await db.doc("courseExams/"+courseId).get();
       if(!exam.exists||exam.data().status!=="published")fail("failed-precondition","इस course का final test अभी publish नहीं हुआ है।");
       const data=exam.data(),attempts=Number(enrollment.data().attempts||0);
-      return {courseId,title:data.title||courseId,questions:(data.questions||[]).map((q,index)=>({id:String(index),text:q.text,options:q.options})),attempts,remainingAttempts:Math.max(0,2-attempts),passed:!!enrollment.data().passed};
+      if((data.questions||[]).length!==50)fail("failed-precondition","इस course का 50-question final test अभी publish नहीं हुआ है।");
+      let startedAt=enrollment.data().examStartedAt;
+      if(Number(enrollment.data().examStartedAttempt||0)!==attempts+1||!startedAt){startedAt=Timestamp.now();await enrollment.ref.update({examStartedAt:startedAt,examStartedAttempt:attempts+1});}
+      const startedDate=startedAt?.toDate?startedAt.toDate():new Date(startedAt);
+      return {courseId,title:data.title||courseId,questions:(data.questions||[]).map((q,index)=>({id:String(index),text:q.text,options:q.options,difficulty:q.difficulty||"medium"})),attempts,remainingAttempts:Math.max(0,2-attempts),passed:!!enrollment.data().passed,durationMinutes:60,expiresAt:new Date(startedDate.getTime()+60*60*1000).toISOString()};
     }
     case "publishCourseExam": {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),questions=Array.isArray(d.questions)?d.questions:[];
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
-      if(!allowed.has(courseId)||questions.length<10||questions.length>50)fail("invalid-argument","Valid course और 10 से 50 questions जरूरी हैं।");
-      const clean=questions.map((q,i)=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").trim().slice(0,1200)}));
-      if(clean.some(q=>!q.text||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))fail("invalid-argument","हर सवाल में text, 4 options और सही answer (0–3) होना चाहिए।");
+      if(!allowed.has(courseId)||questions.length!==50)fail("invalid-argument","हर course final test में ठीक 50 questions जरूरी हैं।");
+      const clean=questions.map((q,i)=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").trim().slice(0,1200),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"}));
+      const difficultyCounts=clean.reduce((counts,q)=>(counts[q.difficulty]=(counts[q.difficulty]||0)+1,counts),{});
+      if(clean.some(q=>!q.text||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)||!["easy","medium","hard"].every(level=>difficultyCounts[level]>0))fail("invalid-argument","50 सवालों में चार options, सही answer और Easy, Medium, Hard तीनों स्तर जरूरी हैं।");
       await db.doc("courseExams/"+courseId).set({courseId,title:String(d.title||"Course Final Assessment").trim().slice(0,120),questions:clean,status:"published",publishedBy:uid,publishedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
       await recordAdminActivity(uid,"publish","courseExam",courseId,{questionCount:clean.length});
       return {published:true,questionCount:clean.length};
@@ -1971,9 +1976,14 @@ async function run(name, req) {
       if(!enrollmentSnap.exists)fail("failed-precondition","पहले course में enroll करें।");
       if(!examSnap.exists||examSnap.data().status!=="published")fail("failed-precondition","Final test अभी उपलब्ध नहीं है।");
       const enrollment=enrollmentSnap.data(),exam=examSnap.data(),questions=exam.questions||[];
+      if(questions.length!==50)fail("failed-precondition","Final test में ठीक 50 questions उपलब्ध नहीं हैं।");
+      const startedAt=enrollment.examStartedAt?.toDate?enrollment.examStartedAt.toDate():null;
+      if(Number(enrollment.examStartedAttempt||0)!==Number(enrollment.attempts||0)+1||!startedAt)fail("failed-precondition","Test timer शुरू नहीं हुआ। Test को दोबारा खोलें।");
+      const timeExpired=Date.now()>startedAt.getTime()+60*60*1000+5000;
+      if(timeExpired)answers.fill(-1);
       if(enrollment.passed)fail("already-exists","आप इस course में पहले ही pass हो चुके हैं।");
       if(Number(enrollment.attempts||0)>=2)fail("resource-exhausted","दोनों attempts पूरे हो चुके हैं।");
-      if(answers.length!==questions.length||answers.some(x=>!Number.isInteger(Number(x))||Number(x)<0||Number(x)>3))fail("invalid-argument","हर सवाल का valid option चुनें।");
+      if(answers.length!==questions.length||answers.some(x=>!Number.isInteger(Number(x))||Number(x)<-1||Number(x)>3))fail("invalid-argument","हर सवाल का valid option चुनें या समय समाप्त होने पर खाली छोड़ें।");
       const correct=questions.reduce((sum,q,i)=>sum+(Number(answers[i])===Number(q.answer)?1:0),0);
       const percentage=Math.round(correct/questions.length*10000)/100;
       const attempt=Number(enrollment.attempts||0)+1,passed=percentage>=75;
