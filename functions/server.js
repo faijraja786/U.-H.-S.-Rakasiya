@@ -2129,7 +2129,7 @@ async function run(name, req) {
         if(pending.status!=="pending_review")fail("failed-precondition","यह application pending review में नहीं है।");
         const enrollmentRef=db.doc("courseEnrollments/"+pending.uid+"_"+pending.courseId),enrollmentSnap=await tx.get(enrollmentRef);
         const latest=enrollmentSnap.exists?enrollmentSnap.data():null;
-        if(!latest||latest.passed!==true||Number(latest.latestResult?.percentage||0)<75)fail("failed-precondition","Verified passing exam result उपलब्ध नहीं है।");
+        if(!latest||latest.passed!==true||Number(latest.latestResult?.percentage||0)<75||Number(latest.latestResult?.percentage||0)!==Number(pending.score)||Number(latest.latestResult?.attempt||0)!==Number(pending.attempt||0))fail("failed-precondition","Verified passing exam result उपलब्ध नहीं है या application से match नहीं करता।");
         const certificateId="SM-"+new Date().getFullYear()+"-"+crypto.randomBytes(6).toString("hex").toUpperCase();
         issued={certificateId,courseId:pending.courseId,studentName:pending.studentName,score:pending.score};
         tx.update(certRef,{...issued,status:"valid",approvedBy:actor,approvedAt:FieldValue.serverTimestamp(),issuedAt:FieldValue.serverTimestamp()});
