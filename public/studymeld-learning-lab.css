@@ -120,3 +120,18 @@
 .sm-class-shortcuts a:nth-child(3n+2){background:#eaf8f5!important;color:#187b72!important}
 .sm-class-shortcuts a:nth-child(3n){background:#f3edff!important;color:#7653bd!important}
 .sm-class-shortcuts a.active{background:linear-gradient(110deg,#2457c5,#0b9eae)!important;color:#fff!important;border-color:transparent!important}
+
+
+.sm-enrolled-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}
+.sm-enrolled-card{min-width:0;padding:17px;border:1px solid #dce6f2;border-radius:17px;background:linear-gradient(145deg,#f4f7ff,#fff);box-shadow:0 8px 22px rgba(25,55,110,.055)}
+.sm-enrolled-card:nth-child(3n+2){background:linear-gradient(145deg,#eefaf7,#fff);border-color:#d7ece5}
+.sm-enrolled-card:nth-child(3n){background:linear-gradient(145deg,#f6f0ff,#fff);border-color:#e5dcf5}
+.sm-enrolled-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sm-enrolled-type{font-size:9px;font-weight:900;letter-spacing:.1em;color:#3158a5}
+.sm-enrolled-status{padding:5px 8px;border-radius:20px;background:#e2f5ed;color:#23745e;font-size:9px;font-weight:850}
+.sm-enrolled-card h4{margin:13px 0 6px;color:#172b49;font-size:16px}
+.sm-enrolled-card p{margin:0;color:#65758a;font-size:11px;line-height:1.6}
+.sm-enrolled-progress{height:7px;margin:14px 0 12px;border-radius:20px;background:#e5ebf4;overflow:hidden}
+.sm-enrolled-progress span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#2457c5,#0b9eae)}
+.sm-enrolled-card a{display:inline-flex;margin-top:3px;color:#2457c5;font-size:11px;font-weight:850}
+@media(max-width:650px){.sm-enrolled-grid{grid-template-columns:1fr}}
