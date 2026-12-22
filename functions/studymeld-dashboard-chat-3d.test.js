@@ -7,6 +7,10 @@ const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 const app=read("public/app.js");
 const server=read("functions/server.js");
 const classes=read("public/classes.html");
+const courses=read("public/courses.html");
+const batchAdmin=read("public/batch-admin.html");
+const lessonAdmin=read("public/course-content-admin.html");
+const examAdmin=read("public/course-admin.html");
 const batches=read("public/batches.js");
 const batchesPage=read("public/batches.html");
 const dashboardCss=read("public/studymeld-polish.css");
@@ -26,7 +30,11 @@ test("student login opens a compact dashboard with independent school and skill 
 
 test("school class selector offers every class from 6 through 12",()=>{
   assert.match(classes,/for\(let n=6;n<=12;n\+\+\)/);
-  assert.match(classes,/learn\.html\?class=/);
+  assert.match(classes,/courses\.html\?enrol=class-/);
+  assert.match(courses,/schoolDetails/);
+  assert.match(batchAdmin,/value="class-12"/);
+  assert.match(lessonAdmin,/value="class-6"/);
+  assert.match(examAdmin,/value="class-11"/);
 });
 
 test("skill catalogue supports search, categories, and separate course enrolment",()=>{
@@ -55,4 +63,12 @@ test("3D scene has a light fallback and safe positive stacking layers",()=>{
 
 test("legacy school name is not rendered in the AI learning workspace",()=>{
   assert.doesNotMatch(aiUi,/U\.H\.S\.?\s*RAKASIYA/i);
+});
+
+test("Class 6–12 are real independent catalogue, lesson and exam batches",()=>{
+  const ids=["class-6","class-7","class-8","class-9","class-10","class-11","class-12"];
+  for(const id of ids)assert.match(server,new RegExp('id:"'+id+'"'));
+  assert.match(server,/schoolDetails/);
+  assert.match(server,/schoolSubjects/);
+  assert.match(server,/isSchoolBatch/);
 });
