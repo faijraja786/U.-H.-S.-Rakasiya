@@ -25,7 +25,8 @@
   <link rel="stylesheet" href="./edufuture-3d.css?v=studymeld-3d-20261222">
   <link rel="stylesheet" href="./edufuture-next.css?v=studymeld-refresh-20261222">
   <link rel="stylesheet" href="./studymeld.css?v=class-image-cards-1">
-  <link rel="stylesheet" href="./studymeld-polish.css?v=dashboard-batches-chat-20261222"></head>
+  <link rel="stylesheet" href="./studymeld-polish.css?v=dashboard-batches-chat-20261222">
+  <link rel="stylesheet" href="./studymeld-learning-lab.css?v=20261222-1"></head>
 <body>
   <main id="publicHome" class="ef-public-home">
 <header class="ef-public-nav"><a class="ef-public-brand" href="./"><span class="ef-public-logo" role="img" aria-label="StudyMeld logo"></span><span><b>StudyMeld</b><small>LEARN • BUILD • GROW</small></span></a><nav><a href="./classes.html">Classes</a><a href="./batches.html">Batches</a><a href="./courses.html">Courses & Certificates</a><a href="./spoken-english.html">Spoken English</a><a href="#learningFeatures">Explore</a><a href="./about.html">About</a><a href="./admin.html">Admin</a><button id="landingLogin" class="ef-public-login" type="button">Sign In</button></nav></header>
@@ -110,7 +111,7 @@
               <span id="avatarInitial" class="avatar-initial">U</span><span id="identity" class="profile-identity">User</span><span class="profile-chevron">⌄</span>
             </button>
             <div id="profileMenu" class="profile-menu" hidden>
-              <div class="profile-menu-head"><b id="profileName">User</b><small id="profileEmail"></small><small id="profileClass"></small><span id="profileRole"></span></div>
+              <div class="profile-menu-head"><b id="profileName">User</b><small id="profileEmail"></small><small id="profileClass" hidden></small><span id="profileRole"></span></div>
             </div>
           </div>
         </div>
@@ -123,7 +124,7 @@
   </div>
 
   <script type="module">
-    await import("./app.js?v=studio-auth-20261217-1").catch(error=>{
+    await import("./app.js?v=dashboard-first-20261222-1").catch(error=>{
       console.error("StudyMeld application failed to load:",error);
       const home=document.getElementById("publicHome"),auth=document.getElementById("auth"),message=document.getElementById("authMessage");
       if(home)home.hidden=true;if(auth)auth.hidden=false;
@@ -150,7 +151,7 @@
       if (event.target.closest("[data-open-gyan]")) openGyan(event);
     }, true);
   </script>
-  <script defer src="./edufuture-immersive.js?v=20261217-4"></script>
+  <script defer src="./edufuture-immersive.js?v=lab-visual-repair-20261222-1"></script>
 
 </body>
 </html>
