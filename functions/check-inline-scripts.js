@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const files = ["public/courses.html", "public/course-content-admin.html", "public/batch-admin.html"];
+const files = ["public/courses.html", "public/course-content-admin.html", "public/batch-admin.html", "public/certificate-approval-admin.html"];
 for (const file of files) {
   const html = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
   const scripts = [...html.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
