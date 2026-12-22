@@ -2163,6 +2163,7 @@ async function run(name, req) {
       const progressSnap=await db.collection("courseLessonProgress").where("uid","==",uid).get();
       const enrollments=await Promise.all(enrollmentSnap.docs.map(async enrollmentDoc=>{
         const data=enrollmentDoc.data(),courseId=String(data.courseId||"");
+        if(/^class-(?:[6-9]|1[0-2])$/.test(courseId))await ensureSchoolCurriculum(courseId,uid);
         const lessonSnap=await db.collection("courseLessons").where("courseId","==",courseId).get();
         const selectedSubjects=new Set(Array.isArray(data.profile?.subjects)?data.profile.subjects:[]);
         const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
