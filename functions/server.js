@@ -1733,7 +1733,7 @@ async function run(name, req) {
         result.attempt=latestAttempt;
         tx.update(enrollmentRef,{attempts:latestAttempt,passed,latestResult:result,updatedAt:FieldValue.serverTimestamp()});
         if(passed&&!certSnap.exists){
-          const certificateId="SM-"+new Date().getFullYear()+"-"+certRef.id.slice(-12).toUpperCase();
+          const certificateId="SM-"+new Date().getFullYear()+"-"+certRef.id.replace(/[^A-Za-z0-9]/g,"").slice(-12).toUpperCase();
           certificate={certificateId,courseId,studentName:latest.data().profile.fullName,score:percentage};
           tx.create(certRef,{...certificate,uid,profile:latest.data().profile,issuedAt:FieldValue.serverTimestamp(),status:"valid"});
         }
