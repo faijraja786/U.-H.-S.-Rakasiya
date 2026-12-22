@@ -66,6 +66,39 @@ jobs:
               raise SystemExit("Missing expected course features: " + ", ".join(missing))
           print("Course and certificate rule checks passed")
           PY
+      - name: Verify complete starter curriculum and assessments
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("functions/server.js").read_text(encoding="utf-8")
+          start = source.index("const curriculum=[")
+          end = source.index("const examBank=", start)
+          curriculum = source[start:end]
+          course_ids = re.findall(r'\{courseId:"([^"]+)",lessons:', curriculum)
+          lesson_titles = re.findall(r'\["([^"\\n]{3,160})","', curriculum)
+          exam_start = source.index("const examBank=", end)
+          exam_end = source.index("let examsCreated", exam_start)
+          exam_bank = source[exam_start:exam_end]
+          exam_courses = re.findall(r'"([a-z-]+)":\[', exam_bank)
+          questions = re.findall(r'\["[^"\\n]{5,180}",\[', exam_bank)
+          expected = {
+              "artificial-intelligence", "python-programming", "html-css",
+              "javascript", "law-awareness", "spoken-english",
+              "digital-literacy", "computer-basics", "communication-skills"
+          }
+          if len(course_ids) != 9 or set(course_ids) != expected:
+              raise SystemExit(f"Expected all 9 starter courses, found {course_ids}")
+          if len(lesson_titles) != 27:
+              raise SystemExit(f"Expected 27 authored starter lessons, found {len(lesson_titles)}")
+          if len(exam_courses) != 9 or set(exam_courses) != expected:
+              raise SystemExit(f"Expected exams for all 9 courses, found {exam_courses}")
+          if len(questions) != 108:
+              raise SystemExit(f"Expected 108 starter assessment questions, found {len(questions)}")
+          if len(set(lesson_titles)) != 27:
+              raise SystemExit("Starter lesson titles must be unique")
+          print("Verified 9 courses, 27 authored lessons, and 108 assessment questions.")
+          PY
       - name: Check StudyMeld design assets and critical course flows
         run: |
           python - <<'PY'
