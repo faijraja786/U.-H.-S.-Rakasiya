@@ -4,6 +4,7 @@ const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, FieldValue, Timestamp, FieldPath } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const https = require("https");
+const crypto = require("crypto");
 
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON environment variable is required.");
@@ -1733,8 +1734,8 @@ async function run(name, req) {
         result.attempt=latestAttempt;
         tx.update(enrollmentRef,{attempts:latestAttempt,passed,latestResult:result,updatedAt:FieldValue.serverTimestamp()});
         if(passed&&!certSnap.exists){
-          const certificateId="SM-"+new Date().getFullYear()+"-"+certRef.id.replace(/[^A-Za-z0-9]/g,"").slice(-12).toUpperCase();
-          certificate={certificateId,courseId,studentName:latest.data().profile.fullName,score:percentage};
+          const certificateId="SM-"+new Date().getFullYear()+"-"+crypto.createHash("sha256").update(certRef.id).digest("hex").slice(0,12).toUpperCase();
+          certificate={certificateId,courseId,studentName:latest.data().profile.fullName,fatherName:latest.data().profile.fatherName||"",score:percentage};
           tx.create(certRef,{...certificate,uid,profile:latest.data().profile,issuedAt:FieldValue.serverTimestamp(),status:"valid"});
         }
       });
