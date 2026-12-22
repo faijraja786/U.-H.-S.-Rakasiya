@@ -26,8 +26,11 @@ else pass("Backend API dispatcher requires Firebase authentication.");
 if (!server.includes('case "aiTutorChat":')) fail("AI Tutor backend action is missing.");
 else pass("AI Tutor backend action is present.");
 
-if (!learn.includes('src="./learn-ai.js?v=20261222-1"') || !learnAI.includes("/api/aiTutorChat")) fail("Learning Space is not wired to the authenticated AI Tutor API.");
+if (!learn.includes('src="./learn-ai.js') || !learnAI.includes("/api/aiTutorChat")) fail("Learning Space is not wired to the authenticated AI Tutor API.");
 else pass("Learning Space AI Tutor calls the authenticated backend.");
+
+if (!learn.includes("history:messages.slice(-13,-1)") || learn.includes('answer=mock(topic,tool,$("#language").value,$("#depth").value)')) fail("Learning Space study tools are not routed through live AI.");
+else pass("Learning Space study tools use the live AI backend instead of mock answers.");
 
 if (!learnAI.includes("signInAnonymously") || !learnAI.includes("Authorization")) fail("Learning Space guest authentication or bearer token wiring is missing.");
 else pass("Learning Space supports Firebase guest auth and bearer-token API calls.");
