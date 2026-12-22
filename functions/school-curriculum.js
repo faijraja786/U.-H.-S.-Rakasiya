@@ -81,3 +81,10 @@ module.exports={
   ["Political Science","Globalisation and Contemporary Politics","Contemporary politics involves institutions and decisions at local, national and international levels. Globalisation increases connections through trade, technology, migration, culture and communication. These connections can create opportunities and unequal effects. Political analysis asks who benefits, who bears costs and what rules govern decisions.\n\nSupport an argument with evidence and consider more than one viewpoint. Distinguish a descriptive claim about what happens from a normative claim about what should happen.","Which question is useful in analysing globalisation?",["Who benefits and who may face costs?","Does every country have identical outcomes?","Can evidence be ignored?","Are rules never relevant?"],0,"Analysis considers benefits, costs and different groups.")
  ])
 };
+
+module.exports["class-9"].lessons.push(
+ lesson("Sanskrit","संस्कृत: सरल वाक्य और शब्द-रूप","संस्कृत में शब्दों के रूप वाक्य में उनके कार्य और वचन के अनुसार बदलते हैं। संज्ञा के रूप विभक्ति और वचन से जुड़े होते हैं। सरल वाक्य पढ़ते समय पहले कर्ता, क्रिया और कर्म पहचानें। धातु से क्रिया-रूप बनते हैं और लकार क्रिया के समय या भाव को व्यक्त करता है।\n\nशब्द-रूप और धातु-रूप को उदाहरणों के साथ याद करें। अनुवाद करते समय वाक्य का अर्थ समझें; केवल शब्दों का अलग-अलग अर्थ जोड़ना पर्याप्त नहीं होता।",6)
+);
+module.exports["class-9"].assessment.push(
+ question("Sanskrit","संस्कृत में क्रिया का मूल रूप किसे कहते हैं?",["धातु","समास","संधि","कारक"],0,"क्रिया का मूल रूप धातु कहलाता है।")
+);
