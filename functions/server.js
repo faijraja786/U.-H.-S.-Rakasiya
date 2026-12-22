@@ -1679,10 +1679,11 @@ async function run(name, req) {
       const gender=["Male","Female","Prefer not to say","Other"].includes(d.gender)?d.gender:"Prefer not to say";
       const dateOfBirth=String(d.dateOfBirth||"").trim().slice(0,10);
       if(fullName.length<2)fail("invalid-argument","Certificate पर आने वाला पूरा नाम भरें।");
+      if(d.privacyConsent!==true)fail("failed-precondition","Course enrolment से पहले privacy notice और आवश्यक parent/guardian permission की पुष्टि करें।");
       if(dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
       const ref=db.doc("courseEnrollments/"+uid+"_"+courseId),snap=await ref.get();
       if(snap.exists)return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};
-      await ref.create({uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      await ref.create({uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth,privacyConsent:true},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
       return {enrolled:true,enrollmentId:ref.id,profile:{fullName,fatherName,gender,dateOfBirth}};
     }
     case "seedStarterCurriculum": {
