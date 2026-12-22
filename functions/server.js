@@ -6,6 +6,7 @@ const { getAuth } = require("firebase-admin/auth");
 const https = require("https");
 const crypto = require("crypto");
 const aiAcademyCurriculum = require("./ai-academy-curriculum");
+const schoolCurriculum = require("./school-curriculum");
 
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON environment variable is required.");
@@ -214,6 +215,26 @@ async function setRole(uid, role, extra = {}) {
   await auth.setCustomUserClaims(uid, claims);
 }
 
+async function ensureSchoolCurriculum(courseId, uid) {
+  const batch=schoolCurriculum[courseId];
+  if(!batch)return;
+  const existingSnap=await db.collection("courseLessons").where("courseId","==",courseId).get();
+  const existingOrders=new Set(existingSnap.docs.filter(doc=>doc.data().published===true).map(doc=>Number(doc.data().order)));
+  let created=0;
+  for(const lesson of batch.lessons){
+    if(existingOrders.has(lesson.order))continue;
+    const id="school_"+courseId+"_"+lesson.order;
+    const ref=db.collection("courseLessons").doc(id),snap=await ref.get();
+    if(snap.exists)continue;
+    await ref.create({courseId,title:lesson.title,body:lesson.body,section:lesson.section,order:lesson.order,estimatedMinutes:lesson.minutes||16,revisionNotes:lesson.revisionNotes||[],materials:[],published:true,source:"studymeld-school-curriculum-v1",seeded:true,updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+    created++;
+  }
+  const assessmentRef=db.doc("courseModuleAssessments/"+courseId),assessmentSnap=await assessmentRef.get();
+  if(!assessmentSnap.exists)await assessmentRef.create({courseId,questions:batch.assessment,status:"published",source:"studymeld-school-curriculum-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+  const projectRef=db.doc("courseProjects/"+courseId),projectSnap=await projectRef.get();
+  if(!projectSnap.exists)await projectRef.create({courseId,...batch.project,status:"published",source:"studymeld-school-curriculum-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+  if(created)console.info("StudyMeld school curriculum seeded",courseId,created);
+}
 async function run(name, req) {
   const uid = req.user.uid;
   const d = req.body && req.body.data && typeof req.body.data === "object" ? req.body.data : {};
