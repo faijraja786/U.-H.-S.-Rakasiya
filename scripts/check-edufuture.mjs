@@ -25,7 +25,7 @@ else pass(clientCalls.length + " core frontend API calls have backend handlers."
 if (!server.includes('app.post("/api/:name", authenticate')) fail("Authenticated dynamic API route is missing.");
 else pass("Backend API dispatcher requires Firebase authentication.");
 
-if (homepage.includes(String.raw\`\\n      location.href\`)) fail("Homepage class navigation contains a literal escaped newline and cannot execute.");
+if (homepage.includes("\\n      location.href")) fail("Homepage class navigation contains a literal escaped newline and cannot execute.");
 else pass("Homepage class navigation inline script has no literal escaped newline.");
 
 if (!homepage.includes('href="./edufuture-3d.css') || homepage.includes("edufuture-brand.js")) fail("Homepage 3D scene stylesheet or safe scene mounting is missing.");
