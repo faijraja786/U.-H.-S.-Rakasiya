@@ -1930,6 +1930,17 @@ async function run(name, req) {
       const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
       return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId)};
     }
+    case "getCourseCatalogAdmin": {
+      await requireAdmin(req);
+      const snap=await db.collection("courseCatalog").get();
+      const courses=[];
+      for(const doc of snap.docs){
+        const item={id:doc.id,...doc.data()};
+        if(item.coverStoragePath){try{item.coverUrl=await signedStorageUrl(item.coverStoragePath,900)}catch(error){console.error("Admin cover signing failed:",error.message)}}
+        courses.push(item);
+      }
+      return {courses};
+    }
     case "saveCourseCatalog": {
       await requireAdmin(req);
       const id=String(d.id||"").trim();
