@@ -63,14 +63,9 @@ const topic=raw.trim();if(!topic){toast("Pehle topic ya question likho.");return
 bubble("user",topic);messages.push({role:"user",text:topic,tool,at:Date.now()});persist();$("#prompt").value="";$("#send").disabled=true;$("#send").textContent="Working…";
 let answer="";
 try{
-if(tool==="tutor"){
-  if(typeof window.__efAskTutor!=="function")throw Error("AI Tutor connection is starting. Please try again in a moment.");
-  answer=await window.__efAskTutor({topic,tool,language:$("#language").value,depth:$("#depth").value,history:messages.slice(-12)});
-  $("#apiStatus").textContent="Connected to EduFuture AI Tutor.";
-}else{
-  answer=mock(topic,tool,$("#language").value,$("#depth").value);
-  $("#apiStatus").textContent="This tool is currently using its built-in practice template; live AI is connected for AI Tutor.";
-}
+if(typeof window.__efAskTutor!=="function")throw Error("EduFuture AI is connecting. Please try again in a moment.");
+answer=await window.__efAskTutor({topic,tool,language:$("#language").value,depth:$("#depth").value,history:messages.slice(-13,-1)});
+$("#apiStatus").textContent="Connected to EduFuture AI. "+tools[tool][0]+" is using the live learning backend.";
 }catch(e){
   answer="AI Tutor से अभी जवाब नहीं मिल पाया।\n\n"+String(e.message||"Connection error")+"\n\nInternet connection जाँचें और थोड़ी देर बाद फिर कोशिश करें।";
   $("#apiStatus").textContent="AI Tutor connection unavailable. No demo answer was substituted.";
