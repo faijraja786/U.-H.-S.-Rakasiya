@@ -1,0 +1,133 @@
+name: StudyMeld course and certificate checks
+on:
+  push:
+    branches: [studymeld-courses-certificates, studymeld-visual-overhaul-20261222]
+  pull_request:
+    branches: [studymeld-rebrand-20261222, studymeld-courses-certificates, feature/complete-dashboards, main]
+jobs:
+  syntax-and-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check backend JavaScript syntax
+        run: node --check functions/server.js
+      - name: Check student dashboard JavaScript syntax
+        run: node --check public/app.js
+      - name: Validate page HTML and inline JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.in_script = False
+                  self.current = []
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.in_script = True
+                      self.current = []
+              def handle_data(self, data):
+                  if self.in_script:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.in_script:
+                      self.scripts.append("".join(self.current))
+                      self.in_script = False
+          pages = ["public/courses.html", "public/verify-certificate.html", "public/course-admin.html", "public/course-content-admin.html", "public/privacy.html"]
+          count = 0
+          for name in pages:
+              parser = Check()
+              parser.feed(Path(name).read_text(encoding="utf-8"))
+              parser.close()
+              for i, script in enumerate(parser.scripts):
+                  if script.strip():
+                      Path(f"/tmp/studymeld-{count}.mjs").write_text(script, encoding="utf-8")
+                      count += 1
+              print("HTML OK", name)
+          print("Extracted", count, "inline scripts")
+          PY
+          for file in /tmp/studymeld-*.mjs; do node --check "$file"; done
+      - name: Check curriculum and assessment rules exist
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("functions/server.js").read_text(encoding="utf-8")
+          required = ["seedStarterCurriculum", "getCourseLessons", "publishCourseLesson", "updateCourseLessonProgress", "submitCourseExam", "courseCertificates", "percentage>=75", "attempts||0)>=2"]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Missing expected course features: " + ", ".join(missing))
+          print("Course and certificate rule checks passed")
+          PY
+      - name: Verify complete starter curriculum and assessments
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("functions/server.js").read_text(encoding="utf-8")
+          start = source.index("const curriculum=[")
+          end = source.index("const examBank=", start)
+          curriculum = source[start:end]
+          course_ids = re.findall(r'\{courseId:"([^"]+)",lessons:', curriculum)
+          lesson_titles = re.findall(r'\["([^"]{3,160})","', curriculum)
+          exam_start = source.index("const examBank=", end)
+          exam_end = source.index("let examsCreated", exam_start)
+          exam_bank = source[exam_start:exam_end]
+          exam_courses = re.findall(r'"([a-z-]+)":\[', exam_bank)
+          questions = re.findall(r'\["[^"]{5,180}",\[', exam_bank)
+          expected = {
+              "artificial-intelligence", "python-programming", "html-css",
+              "javascript", "law-awareness", "spoken-english",
+              "digital-literacy", "computer-basics", "communication-skills"
+          }
+          if len(course_ids) != 9 or set(course_ids) != expected:
+              raise SystemExit(f"Expected all 9 starter courses, found {course_ids}")
+          if len(lesson_titles) != 27:
+              raise SystemExit(f"Expected 27 authored starter lessons, found {len(lesson_titles)}")
+          if len(exam_courses) != 9 or set(exam_courses) != expected:
+              raise SystemExit(f"Expected exams for all 9 courses, found {exam_courses}")
+          if len(questions) != 108:
+              raise SystemExit(f"Expected 108 starter assessment questions, found {len(questions)}")
+          if len(set(lesson_titles)) != 27:
+              raise SystemExit("Starter lesson titles must be unique")
+          print("Verified 9 courses, 27 authored lessons, and 108 assessment questions.")
+          PY
+      - name: Check StudyMeld design assets and critical course flows
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("public")
+          index = (root / "index.html").read_text(encoding="utf-8")
+          polish = (root / "studymeld-polish.css").read_text(encoding="utf-8")
+          courses = (root / "courses.html").read_text(encoding="utf-8")
+          backend = Path("functions/server.js").read_text(encoding="utf-8")
+          # Every local stylesheet referenced by the homepage must exist.
+          links = re.findall(r'<link[^>]+href="([^"]+\.css)(?:\?[^"]*)?"', index)
+          missing = [url for url in links if not url.startswith(("http://", "https://", "//")) and not (root / url.removeprefix("./").lstrip("/")).is_file()]
+          if missing:
+              raise SystemExit("Missing homepage stylesheets: " + ", ".join(missing))
+          # Preserve the authored 3D learning illustration; don't hide its children or replace it with fake text.
+          if ".ef-public-hero-art>*{display:none" in polish or ".ef-public-hero-art:after{content:" in polish:
+              raise SystemExit("Homepage 3D illustration is being hidden/replaced.")
+          for selector in [".ef-3d-laptop", ".ef-3d-book", ".ef-3d-desk"]:
+              if selector not in (root / "edufuture-next.css").read_text(encoding="utf-8"):
+                  raise SystemExit("Missing 3D artwork selector: " + selector)
+          # Keep enrolment consent connected from the form to the API.
+          if 'id="privacyConsent"' not in courses or "privacyConsent:" not in courses or ".checked" not in courses:
+              raise SystemExit("Enrolment privacy consent is not wired to the API.")
+          # Ensure public verification endpoint and student certificate rendering stay connected.
+          if "/api/public/certificates/" not in (root / "verify-certificate.html").read_text(encoding="utf-8"):
+              raise SystemExit("Public certificate verification UI is missing its API endpoint.")
+          for marker in ['case "submitCourseExam"', 'percentage>=75', 'attempts||0)>=2', 'db.runTransaction', 'case "getMyCourseCertificates"']:
+              if marker not in backend:
+                  raise SystemExit("Missing critical certificate rule: " + marker)
+          print("StudyMeld visual assets and critical course flows passed.")
+          PY
