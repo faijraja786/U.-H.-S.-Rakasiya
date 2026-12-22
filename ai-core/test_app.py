@@ -1,4 +1,5 @@
 import app as ai_app
+from fastapi.testclient import TestClient
 
 
 class FakeModel:
@@ -10,7 +11,8 @@ class FakeModel:
         }
 
 
-def test_health_reports_model_file_state():
+def test_health_reports_model_file_state(monkeypatch):
+    monkeypatch.setattr(ai_app, "MODEL_PATH", "/path/that/does/not/exist.gguf")
     response = ai_app.health()
     assert response["service"] == "StudyMeld AI"
     assert response["model_file_configured"] is False
@@ -18,7 +20,7 @@ def test_health_reports_model_file_state():
 
 def test_chat_requires_service_key(monkeypatch):
     monkeypatch.setattr(ai_app, "MODEL_API_KEY", "test-secret")
-    client = ai_app.TestClient(ai_app.app)
+    client = TestClient(ai_app.app)
     response = client.post(
         "/v1/chat/completions",
         json={"messages": [{"role": "user", "content": "Hello"}]},
@@ -29,7 +31,7 @@ def test_chat_requires_service_key(monkeypatch):
 def test_chat_uses_local_model_with_valid_key(monkeypatch):
     monkeypatch.setattr(ai_app, "MODEL_API_KEY", "test-secret")
     monkeypatch.setattr(ai_app, "get_model", lambda: FakeModel())
-    client = ai_app.TestClient(ai_app.app)
+    client = TestClient(ai_app.app)
     response = client.post(
         "/v1/chat/completions",
         headers={"Authorization": "Bearer test-secret"},
