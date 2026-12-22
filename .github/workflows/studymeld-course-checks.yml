@@ -3,7 +3,7 @@ on:
   push:
     branches: [studymeld-courses-certificates]
   pull_request:
-    branches: [studymeld-rebrand-20261222]
+    branches: [studymeld-rebrand-20261222, studymeld-courses-certificates]
 jobs:
   syntax-and-structure:
     runs-on: ubuntu-latest
