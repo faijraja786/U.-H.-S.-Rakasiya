@@ -93,3 +93,30 @@
 @media(max-width:760px){.efs-lab-stage{grid-template-columns:1fr}.efs-lab-visual{min-height:245px}.efs-lab-orb{width:145px;height:145px}.efs-lab-ring{width:215px;height:76px}}
 @media(max-width:520px){.efs-learning-lab{width:calc(100% - 24px);padding:18px;border-radius:21px;margin:24px auto}.efs-lab-stage{padding:12px}.efs-lab-visual{min-height:215px}.efs-lab-orb{width:125px;height:125px}.efs-lab-ring{width:185px;height:65px}.efs-lab-tabs{gap:7px}.efs-lab-tabs button{padding:9px 11px!important;font-size:11px!important}}
 @media(prefers-reduced-motion:reduce){.efs-lab-orb,.efs-lab-ring,.efs-learning-lab:before{animation:none!important}}
+
+
+/* Student dashboard: varied learning accents without losing visual consistency */
+.sm-dashboard-welcome{
+ background:linear-gradient(115deg,#e9f1ff 0%,#e9f8f7 52%,#f4edff 100%)!important;
+ border:1px solid #d7e4f3!important;border-radius:24px!important;
+ box-shadow:0 16px 36px rgba(28,61,112,.09)!important;
+}
+.sm-dashboard-welcome .eyebrow{color:#4564b2!important}
+.sm-dashboard-section{background:#fff!important;border:1px solid #dfe7f2!important;border-radius:20px!important;box-shadow:0 10px 26px rgba(25,55,110,.055)!important}
+.sm-dashboard-section:nth-of-type(2){border-top:3px solid #0b9eae!important}
+.sm-dashboard-section:nth-of-type(3){border-top:3px solid #7653bd!important}
+.sm-dashboard-section:nth-of-type(4){border-top:3px solid #d28a3c!important}
+.sm-dashboard-track{background:linear-gradient(120deg,#f4f7ff,#fff)!important;border:1px solid #dce6f2!important}
+.sm-dashboard-track:nth-child(3n+2){background:linear-gradient(120deg,#eefaf7,#fff)!important}
+.sm-dashboard-track:nth-child(3n){background:linear-gradient(120deg,#f6f0ff,#fff)!important}
+.sm-track-mark{background:#e9edff!important;color:#3158bf!important}
+.sm-dashboard-track:nth-child(3n+2) .sm-track-mark{background:#dff5ef!important;color:#21866d!important}
+.sm-dashboard-track:nth-child(3n) .sm-track-mark{background:#f1eaff!important;color:#7653bd!important}
+.sm-dashboard-tool-grid button{background:linear-gradient(145deg,#fff,#f4f7ff)!important;border:1px solid #dce6f2!important;border-radius:15px!important}
+.sm-dashboard-tool-grid button:nth-child(4n+2){background:linear-gradient(145deg,#fff,#eefaf7)!important}
+.sm-dashboard-tool-grid button:nth-child(4n+3){background:linear-gradient(145deg,#fff,#f5efff)!important}
+.sm-dashboard-tool-grid button:nth-child(4n){background:linear-gradient(145deg,#fff,#fff5e9)!important}
+.sm-class-shortcuts a{border:1px solid #d9e4f2!important;background:#f1f5ff!important;color:#3158a5!important}
+.sm-class-shortcuts a:nth-child(3n+2){background:#eaf8f5!important;color:#187b72!important}
+.sm-class-shortcuts a:nth-child(3n){background:#f3edff!important;color:#7653bd!important}
+.sm-class-shortcuts a.active{background:linear-gradient(110deg,#2457c5,#0b9eae)!important;color:#fff!important;border-color:transparent!important}
