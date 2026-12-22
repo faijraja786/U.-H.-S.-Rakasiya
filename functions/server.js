@@ -1224,7 +1224,7 @@ async function run(name, req) {
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
-      if (!process.env.CUSTOM_MODEL_URL && !process.env.GEMINI_API_KEY) fail("failed-precondition","अपना AI Model endpoint configure नहीं है।");
+      if (!process.env.CUSTOM_MODEL_URL) fail("failed-precondition","StudyMeld का अपना AI server अभी configure नहीं है। कृपया बाद में कोशिश करें।");
       const profileSnap = await db.doc("roles/" + uid).get();
       const profile = profileSnap.exists ? profileSnap.data() : {};
       const student = currentRole === "student";
@@ -1266,7 +1266,7 @@ async function run(name, req) {
       }
       const answer=String(payload.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
       if(!answer)fail("unavailable","StudyMeld AI Tutor से खाली जवाब मिला। फिर कोशिश करें।");
-      return {answer,className,subject,topic,model:process.env.CUSTOM_MODEL_URL?(process.env.CUSTOM_MODEL_NAME||"studymeld-local"):"gemini-fallback"};
+      return {answer,className,subject,topic,model:process.env.CUSTOM_MODEL_NAME||"studymeld-local"};
     }
     case "adminGenerateMedia": {
       await requireAdmin(req);
