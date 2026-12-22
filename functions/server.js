@@ -2152,7 +2152,7 @@ app.get("/api/public/course-catalog", async (req,res) => {
     {id:"vector-databases",title:"Vector Databases",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Understand vector search and tools such as Pinecone and ChromaDB.",skills:["Vectors","Similarity search","Databases"]},
     {id:"mlops-deployment",title:"MLOps: Model Deployment & Monitoring",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Learn the foundations of deploying and monitoring ML systems.",skills:["Deployment","Monitoring","Reliability"]}
 ,
-    {id:"class-6",title:"Class 6 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 6 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
+    {id:"class-6",title:"Class 6 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 6 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and subjects during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
     {id:"class-7",title:"Class 7 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 7 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
     {id:"class-8",title:"Class 8 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 8 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
     {id:"class-9",title:"Class 9 Learning Batch",category:"School & Boards",level:"School",duration:"Academic year",description:"Class 9 learning batch with board-aware subjects, structured lessons, practice and progress tracking. Choose your board and medium during enrolment.",skills:["Mathematics","Science","English","Social Science","Hindi"]},
@@ -2179,7 +2179,14 @@ app.get("/api/public/course-catalog", async (req,res) => {
     const assessmentIds=new Set(assessmentSnap.docs.filter(doc=>doc.data().status==="published").map(doc=>doc.id));
     const projectIds=new Set(projectSnap.docs.filter(doc=>doc.data().status==="published").map(doc=>doc.id));
     const finalExamIds=new Set(examSnap.docs.filter(doc=>doc.data().status==="published"&&(doc.data().questions||[]).length===50).map(doc=>doc.id));
-    for(const item of courses){item.lessonCount=lessonCounts.get(item.id)||0;item.hasModuleAssessment=assessmentIds.has(item.id);item.hasProject=projectIds.has(item.id);item.hasFinalExam=finalExamIds.has(item.id);}
+    for(const item of courses){
+      const schoolBatch=schoolCurriculum[item.id],aiBatch=aiAcademyCurriculum.find(batch=>batch.id===item.id),starterBatch=starterCurriculum.curriculum.find(batch=>batch.courseId===item.id);
+      const expectedLessons=schoolBatch?.lessons.length||aiBatch?.lessons.length||starterBatch?.lessons.length||0;
+      item.lessonCount=lessonCounts.get(item.id)||expectedLessons;
+      item.hasModuleAssessment=assessmentIds.has(item.id)||!!schoolBatch?.assessment?.length||!!aiBatch?.assessment?.length||!!starterCurriculum.examBank[item.id]?.length;
+      item.hasProject=projectIds.has(item.id)||!!schoolBatch?.project||!!aiBatch?.project||!!starterBatch;
+      item.hasFinalExam=finalExamIds.has(item.id);
+    }
     return res.json({courses});
   } catch(error) {
     console.error("Public course catalogue error:",error);
