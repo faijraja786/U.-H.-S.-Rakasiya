@@ -346,46 +346,32 @@ async function courseCertificatesPage(){
   }));
 }
 async function homePage(){
-  const [quizSnap,resultData]=await Promise.all([getDocs(query(collection(db,"quizzes"),where("status","==","published"))),call("getMyResults").catch(()=>({results:[]}))]);
-  const activeQuizCount=quizSnap.docs.filter(d=>{
-    const q=d.data(),published=q.publishedAt?.toMillis?.()||0;
-    const release=q.resultsAt?.toMillis?.()||published+72*60*60*1000;
-    return !release||Date.now()<release;
-  }).length;
-  const myResults=resultData.results||[];
-  const released=myResults.filter(x=>x.released).sort((a,b)=>new Date(b.releaseAt||0)-new Date(a.releaseAt||0)), tests=myResults.length;
-  const marks=released.reduce((n,x)=>n+Number(x.score||0),0), total=released.reduce((n,x)=>n+Number(x.total||0),0);
-  const accuracy=total?Math.round(marks/total*100):0;
-  let rankText="—";
-  if(released.length){try{const board=await call("getLeaderboard",{id:released[0].quizId});const mine=board.rows.find(x=>x.uid===user.uid);if(mine)rankText="#"+mine.rank}catch{}}
-  const noticePreview=await call("listNotices").catch(()=>({notices:[]}));
-  const noticeHtml=noticePreview.notices?.length?'<section class="item"><div class="question-head"><h3>📢 Important Notice</h3><button data-open-notices>View All</button></div>'+noticePreview.notices.slice(0,2).map(n=>'<article><b>'+esc(n.title||"School Notice")+'</b><p>'+esc(n.body||"")+'</p><small>'+dateText(n.createdAt)+'</small></article>').join("")+'</section>':'<section class="item"><h3>📢 Important Notice</h3><p>There are no new notices yet.</p></section>';
-  panel("Welcome, "+(user.displayName||"StudyMeld User"),'<div class="dashboard-hero ef-dashboard-hero"><div class="ef-hero-copy"><span class="eyebrow">STUDYMELD • LEARNING WORKSPACE</span><h2>आज सीखें, कल आगे बढ़ें।</h2><p>अपना अगला learning goal चुनें। Chat से doubt पूछें, Lab में concepts समझें और tests से अपनी तैयारी जाँचें।</p><div class="ef-hero-actions"><button data-goquiz>Start a Test <span aria-hidden="true">→</span></button><button class="secondary" data-goai>Open Chat</button></div></div><div class="ef-hero-art" aria-hidden="true"><span class="ef-orbit ef-orbit-one"></span><span class="ef-orbit ef-orbit-two"></span><span class="ef-hero-symbol">SM</span><span class="ef-float ef-float-top">✦ AI</span><span class="ef-float ef-float-bottom">✓ Learn</span></div></div><div class="ef-section-heading"><div><span class="eyebrow">YOUR OVERVIEW</span><h3>Learning at a glance</h3></div><span class="ef-live-label"><i></i> Updated from your activity</span></div><div class="grid ef-dashboard-stats"><div class="stat"><strong>'+quizSnap.size+'</strong><span>Available Quizzes</span></div><div class="stat"><strong>'+tests+'</strong><span>Tests Attempted</span></div><div class="stat"><strong>'+marks+'/'+total+'</strong><span>Marks Earned</span></div><div class="stat"><strong>'+accuracy+'%</strong><span>Accuracy</span></div><div class="stat"><strong>'+rankText+'</strong><span>Latest Quiz Rank</span></div></div><div class="ef-section-heading"><div><span class="eyebrow">QUICK ACCESS</span><h3>What would you like to do?</h3></div></div><div class="ef-action-grid"><button class="ef-action-card" data-goai><span class="ef-action-icon">✦</span><span><b>Chat</b><small>Ask questions and understand concepts</small></span><span class="ef-action-arrow">→</span></button><button class="ef-action-card" data-golab><span class="ef-action-icon">⚗</span><span><b>Interactive Lab</b><small>Explore Science and Maths activities</small></span><span class="ef-action-arrow">→</span></button><button class="ef-action-card" data-goplan><span class="ef-action-icon">▤</span><span><b>Personal Study Plan</b><small>Organise your study goals</small></span><span class="ef-action-arrow">→</span></button><button class="ef-action-card" data-godoubts><span class="ef-action-icon">?</span><span><b>Ask a Doubt</b><small>Send a question to your teacher</small></span><span class="ef-action-arrow">→</span></button><button class="ef-action-card" data-gonotes><span class="ef-action-icon">▧</span><span><b>Study Notes</b><small>Open your learning material</small></span><span class="ef-action-arrow">→</span></button><button class="ef-action-card" data-goresults><span class="ef-action-icon">◷</span><span><b>Test History</b><small>Review your submitted attempts</small></span><span class="ef-action-arrow">→</span></button></div>');
   if(role==="student"){
-    const labels={"school":"School Classes","spoken-english":"Spoken English","artificial-intelligence":"Artificial Intelligence","python-programming":"Python Programming","html-css":"HTML & CSS","javascript":"JavaScript","law-awareness":"Law Awareness","digital-literacy":"Digital Literacy","computer-basics":"Computer Basics","communication-skills":"Communication Skills"};
+    const labels={"school":"School Classes","spoken-english":"Spoken English","artificial-intelligence":"AI Academy","python-programming":"Python Programming","html-css":"HTML & CSS","javascript":"JavaScript","law-awareness":"Law Awareness","digital-literacy":"Digital Literacy","computer-basics":"Computer Basics","communication-skills":"Communication Skills"};
     const chosen=Array.isArray(studentProfile.learningPaths)?studentProfile.learningPaths:[];
-    const chips=chosen.map(id=>'<span class="pill">'+esc(labels[id]||id)+'</span>').join(" ");
-    const hasCourses=chosen.some(id=>id!=="school");
-    const schoolNumber=String(studentProfile.className||"").match(/\d+/)?.[0]||"";
-    const batchNote=studentProfile.batchInterest?'<p class="hint">Your interest is saved for '+esc(studentProfile.batchCategory||"general")+' batches. Batch schedules and joining will be available when the batch system is published.</p>':"";
-    const trackActions=(chosen.includes("school")?'<button class="secondary" data-open-classes>Open Class Learning</button>':"")+
-      (hasCourses?'<button class="secondary" data-open-courses>Browse Courses</button>':"")+
-      (chosen.includes("spoken-english")?'<button class="secondary" data-open-jack>Open Spoken English with Jack</button>':"");
-    $("view").querySelector(".ef-page-body")?.insertAdjacentHTML("afterbegin",'<section class="item"><div class="question-head"><h3>My Learning Paths</h3><button type="button" data-edit-learning>Update choices</button></div><div class="skills">'+(chips||'<span class="pill">No learning path selected</span>')+'</div>'+batchNote+'<div class="overview-actions">'+trackActions+'</div></section>');
-    $("view").querySelector("[data-open-classes]")?.addEventListener("click",()=>{window.location.href="./classes.html"+(schoolNumber?"?class="+schoolNumber:"")});
-    $("view").querySelector("[data-open-courses]")?.addEventListener("click",()=>{window.location.href="./courses.html"});
-    $("view").querySelector("[data-open-jack]")?.addEventListener("click",()=>goTo("jack"));
-    $("view").querySelector("[data-edit-learning]")?.addEventListener("click",()=>showStudentProfileSetup(user,studentProfile));
+    const cards=chosen.filter(id=>id!=="school").map(id=>'<a class="sm-dashboard-track" href="./batches.html"><span class="sm-track-mark">'+esc((labels[id]||id).slice(0,2).toUpperCase())+'</span><span><b>'+esc(labels[id]||id)+'</b><small>Open available batches and enrol</small></span><span aria-hidden="true">↗</span></a>').join("");
+    const classNumber=String(studentProfile.className||"").match(/\d+/)?.[0]||"";
+    const school=chosen.includes("school")?'<section class="sm-dashboard-section"><div class="sm-dashboard-section-head"><div><span class="eyebrow">SCHOOL LEARNING</span><h3>'+(classNumber?'Class '+esc(classNumber):'Choose your class')+'</h3><p>Choose a class from 6 to 12 and open its subjects.</p></div><a href="./classes.html'+(classNumber?'?class='+encodeURIComponent(classNumber):'')+'">Open classes ↗</a></div><div class="sm-class-shortcuts">'+Array.from({length:7},(_,i)=>{const n=i+6;return '<a class="'+(String(n)===classNumber?'active':'')+'" href="./classes.html?class='+n+'">Class '+n+'</a>'}).join("")+'</div></section>':"";
+    const skillSection=cards?'<section class="sm-dashboard-section"><div class="sm-dashboard-section-head"><div><span class="eyebrow">YOUR SKILL BATCHES</span><h3>Continue your skills</h3><p>Each programme has its own lessons and enrolment.</p></div><a href="./batches.html">Explore all ↗</a></div><div class="sm-dashboard-tracks">'+cards+'</div></section>':'';
+    const empty=(!school&&!skillSection)?'<section class="sm-dashboard-section"><h3>Choose your first learning batch</h3><p>Select a school class or a skill programme. You can enrol in more than one.</p><div class="sm-dashboard-cta-row"><a class="sm-dashboard-primary" href="./classes.html">Choose Class 6–12</a><a class="sm-dashboard-secondary" href="./batches.html">Explore Skill Batches</a></div></section>':"";
+    panel("Dashboard",'<div class="sm-dashboard-welcome"><div><span class="eyebrow">STUDYMELD • LEARN, BUILD, GROW</span><h2>Welcome back, '+esc(user.displayName||"Learner")+'</h2><p>Your learning space, kept simple. Pick a batch and continue at your own pace.</p><div class="sm-dashboard-cta-row"><a class="sm-dashboard-primary" href="./batches.html">＋ Enrol in a Skill Batch</a><button class="sm-dashboard-secondary" type="button" data-goai>Ask AI Tutor</button></div></div><div class="sm-dashboard-orbit" aria-hidden="true"><span>SM</span></div></div>'+school+skillSection+empty+'<section class="sm-dashboard-section sm-dashboard-tools"><div class="sm-dashboard-section-head"><div><span class="eyebrow">QUICK ACCESS</span><h3>Study tools</h3></div></div><div class="sm-dashboard-tool-grid"><button type="button" data-goquiz><span>▣</span><b>Tests</b><small>Practice and check progress</small></button><button type="button" data-gonotes><span>▤</span><b>Notes & PDFs</b><small>Revise your learning material</small></button><button type="button" data-golab><span>⚗</span><b>Interactive Lab</b><small>Explore concepts visually</small></button><button type="button" data-edit-learning><span>⚙</span><b>Learning preferences</b><small>Update your selected paths</small></button></div></section>');
+    const root=$("view");
+    root.querySelector("[data-goai]")?.addEventListener("click",()=>{tab="aichat";render()});
+    root.querySelector("[data-goquiz]")?.addEventListener("click",()=>{tab="quiz";render()});
+    root.querySelector("[data-gonotes]")?.addEventListener("click",()=>{tab="notes";render()});
+    root.querySelector("[data-golab]")?.addEventListener("click",()=>{tab="learning";render()});
+    root.querySelector("[data-edit-learning]")?.addEventListener("click",()=>showStudentProfileSetup(user,studentProfile));
+    return;
   }
-  const goTo=next=>{tab=next;render()};
-  $("view").querySelector("[data-goquiz]").onclick=()=>goTo("quiz");
-  $("view").querySelectorAll("[data-goai]").forEach(b=>b.onclick=()=>goTo("aichat"));
-  $("view").querySelector("[data-golab]").onclick=()=>goTo("learning");
-  $("view").querySelector("[data-goplan]").onclick=()=>goTo("studyplan");
-  $("view").querySelector("[data-godoubts]").onclick=()=>goTo("doubts");
-  $("view").querySelector("[data-goresults]").onclick=()=>goTo("results");
-  $("view").querySelector("[data-gonotes]").onclick=()=>goTo("notes");
-  $("view").insertAdjacentHTML("beforeend",noticeHtml);
+  const [quizSnap,resultData]=await Promise.all([getDocs(query(collection(db,"quizzes"),where("status","==","published"))),call("getMyResults").catch(()=>({results:[]}))]);
+  const myResults=resultData.results||[];
+  const released=myResults.filter(x=>x.released).sort((a,b)=>new Date(b.releaseAt||0)-new Date(a.releaseAt||0)),tests=myResults.length;
+  const marks=released.reduce((n,x)=>n+Number(x.score||0),0),total=released.reduce((n,x)=>n+Number(x.total||0),0);
+  const accuracy=total?Math.round(marks/total*100):0;
+  const noticePreview=await call("listNotices").catch(()=>({notices:[]}));
+  const noticeHtml=noticePreview.notices?.length?'<section class="item"><div class="question-head"><h3>Important Notice</h3><button data-open-notices>View All</button></div>'+noticePreview.notices.slice(0,2).map(n=>'<article><b>'+esc(n.title||"School Notice")+'</b><p>'+esc(n.body||"")+'</p><small>'+dateText(n.createdAt)+'</small></article>').join("")+'</section>':'';
+  panel("Welcome, "+(user.displayName||"StudyMeld User"),'<div class="item"><h3>Teacher workspace</h3><p>Review your assigned classes, learning materials and student progress.</p><a href="./classes.html">Open classes ↗</a></div><div class="grid"><div class="stat"><strong>'+quizSnap.size+'</strong><span>Available quizzes</span></div><div class="stat"><strong>'+tests+'</strong><span>Tests attempted</span></div><div class="stat"><strong>'+marks+'/'+total+'</strong><span>Marks earned</span></div><div class="stat"><strong>'+accuracy+'%</strong><span>Accuracy</span></div></div>');
+  if(noticeHtml)$("view").insertAdjacentHTML("beforeend",noticeHtml);
   $("view").querySelector("[data-open-notices]")?.addEventListener("click",()=>{tab="notices";render()});
 }
 async function quizPage(){
