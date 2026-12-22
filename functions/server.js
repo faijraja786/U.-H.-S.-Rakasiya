@@ -2118,6 +2118,23 @@ async function run(name, req) {
       });
       return { ...result,certificate:null,certificatePendingReview };
     }
+    case "getMyCourseEnrollments": {
+      const enrollmentSnap=await db.collection("courseEnrollments").where("uid","==",uid).get();
+      const progressSnap=await db.collection("courseLessonProgress").where("uid","==",uid).get();
+      const enrollments=await Promise.all(enrollmentSnap.docs.map(async enrollmentDoc=>{
+        const data=enrollmentDoc.data(),courseId=String(data.courseId||"");
+        const lessonSnap=await db.collection("courseLessons").where("courseId","==",courseId).get();
+        const published=lessonSnap.docs.filter(item=>item.data().published===true);
+        const completed=new Set(progressSnap.docs.filter(item=>item.data().courseId===courseId&&item.data().completed===true).map(item=>item.data().lessonId));
+        return {
+          courseId,profile:data.profile||{},attempts:Number(data.attempts||0),passed:data.passed===true,
+          createdAt:data.createdAt?.toDate?data.createdAt.toDate().toISOString():null,
+          lessonCount:published.length,completedLessons:published.filter(item=>completed.has(item.id)).length
+        };
+      }));
+      enrollments.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+      return {enrollments};
+    }
     case "getMyCourseCertificates": {
       const snap=await db.collection("courseCertificates").where("uid","==",uid).get();
       return {certificates:snap.docs.map(x=>{const v=x.data();return {certificateId:v.certificateId||null,courseId:v.courseId,studentName:v.studentName,score:v.score,issuedAt:v.issuedAt?.toDate?v.issuedAt.toDate().toISOString():null,submittedAt:v.submittedAt?.toDate?v.submittedAt.toDate().toISOString():null,status:v.status};})};
