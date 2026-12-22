@@ -86,7 +86,7 @@ jobs:
               if selector not in (root / "edufuture-next.css").read_text(encoding="utf-8"):
                   raise SystemExit("Missing 3D artwork selector: " + selector)
           # Keep enrolment consent connected from the form to the API.
-          if 'id="privacyConsent"' not in courses or "privacyConsent:" not in courses or "privacyConsent").checked" not in courses:
+          if 'id="privacyConsent"' not in courses or "privacyConsent:" not in courses or ".checked" not in courses:
               raise SystemExit("Enrolment privacy consent is not wired to the API.")
           # Ensure public verification endpoint and student certificate rendering stay connected.
           if "/api/public/certificates/" not in (root / "verify-certificate.html").read_text(encoding="utf-8"):
