@@ -1979,7 +1979,8 @@ async function run(name, req) {
       if(questions.length!==50)fail("failed-precondition","Final test में ठीक 50 questions उपलब्ध नहीं हैं।");
       const startedAt=enrollment.examStartedAt?.toDate?enrollment.examStartedAt.toDate():null;
       if(Number(enrollment.examStartedAttempt||0)!==Number(enrollment.attempts||0)+1||!startedAt)fail("failed-precondition","Test timer शुरू नहीं हुआ। Test को दोबारा खोलें।");
-      if(Date.now()>startedAt.getTime()+60*60*1000+5000)fail("deadline-exceeded","60 मिनट पूरे हो गए। अब यह attempt submit नहीं किया जा सकता।");
+      const timeExpired=Date.now()>startedAt.getTime()+60*60*1000+5000;
+      if(timeExpired)answers.fill(-1);
       if(enrollment.passed)fail("already-exists","आप इस course में पहले ही pass हो चुके हैं।");
       if(Number(enrollment.attempts||0)>=2)fail("resource-exhausted","दोनों attempts पूरे हो चुके हैं।");
       if(answers.length!==questions.length||answers.some(x=>!Number.isInteger(Number(x))||Number(x)<-1||Number(x)>3))fail("invalid-argument","हर सवाल का valid option चुनें या समय समाप्त होने पर खाली छोड़ें।");
