@@ -2048,9 +2048,12 @@ async function run(name, req) {
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
       const lesson=await db.doc("courseLessons/"+lessonId).get();
       if(!lesson.exists||lesson.data().courseId!==courseId||lesson.data().published!==true)fail("not-found","Published lesson नहीं मिला।");
+      const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
+      const selectedSubjects=new Set(Array.isArray(enrollment.data().profile?.subjects)?enrollment.data().profile.subjects:[]);
+      if(isSchoolBatch&&selectedSubjects.size&&!selectedSubjects.has(lesson.data().section))fail("permission-denied","यह lesson आपके चुने हुए subjects में शामिल नहीं है।");
       if(completed){
         const [courseLessons,progressSnap]=await Promise.all([db.collection("courseLessons").where("courseId","==",courseId).get(),db.collection("courseLessonProgress").where("uid","==",uid).get()]);
-        const ordered=courseLessons.docs.filter(x=>x.data().published===true).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0));
+        const ordered=courseLessons.docs.filter(x=>x.data().published===true&&(!isSchoolBatch||!selectedSubjects.size||selectedSubjects.has(x.data().section))).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0));
         const currentIndex=ordered.findIndex(x=>x.id===lessonId);
         const completedIds=new Set(progressSnap.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId));
         if(currentIndex>0&&ordered.slice(0,currentIndex).some(x=>!completedIds.has(x.id)))fail("failed-precondition","Core lessons को तय क्रम में पूरा करें। पहले पिछला lesson complete करें।");
@@ -2069,10 +2072,12 @@ async function run(name, req) {
         db.doc("courseModuleAssessments/"+courseId).get()
       ]);
       if(!assessmentSnap.exists||assessmentSnap.data().status!=="published")fail("failed-precondition","Module assessment अभी उपलब्ध नहीं है।");
-      const published=lessonsSnap.docs.filter(x=>x.data().published===true);
+      const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
+      const selectedSubjects=new Set(Array.isArray(enrollment.data().profile?.subjects)?enrollment.data().profile.subjects:[]);
+      const published=lessonsSnap.docs.filter(x=>x.data().published===true&&(!isSchoolBatch||!selectedSubjects.size||selectedSubjects.has(x.data().section)));
       const completed=new Set(progressSnap.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId));
-      if(!published.length||published.some(x=>!completed.has(x.id)))fail("failed-precondition","Assessment से पहले सभी core lessons complete करें।");
-      const questions=assessmentSnap.data().questions||[];
+      if(!published.length||published.some(x=>!completed.has(x.id)))fail("failed-precondition","Assessment से पहले सभी चुने हुए subjects के core lessons complete करें।");
+      const questions=(assessmentSnap.data().questions||[]).filter(q=>!isSchoolBatch||!selectedSubjects.size||selectedSubjects.has(q.section));
       if(answers.length!==questions.length||answers.some(x=>!Number.isInteger(Number(x))||Number(x)<0||Number(x)>3))fail("invalid-argument","हर assessment question का valid answer चुनें।");
       const correct=questions.reduce((n,q,i)=>n+(Number(answers[i])===Number(q.answer)?1:0),0);
       const result={uid,courseId,correct,total:questions.length,percentage:Math.round(correct/questions.length*100),submittedAt:FieldValue.serverTimestamp()};
