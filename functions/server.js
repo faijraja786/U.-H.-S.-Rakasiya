@@ -1794,6 +1794,20 @@ app.get("/health/storage", async (_req, res) => {
     });
   }
 });
+app.get("/api/public/certificates/:certificateId", async (req,res) => {
+  try {
+    const certificateId=String(req.params.certificateId||"").trim().slice(0,80);
+    if(!/^SM-\\d{4}-[A-Z0-9]{8,20}$/.test(certificateId)) return res.status(400).json({valid:false,message:"Certificate ID format is not valid."});
+    const snap=await db.collection("courseCertificates").where("certificateId","==",certificateId).limit(1).get();
+    if(snap.empty) return res.status(404).json({valid:false,message:"Certificate not found."});
+    const data=snap.docs[0].data();
+    const issuedAt=data.issuedAt?.toDate?data.issuedAt.toDate().toISOString():null;
+    return res.json({valid:data.status==="valid",certificate:{certificateId:data.certificateId,studentName:data.studentName,courseId:data.courseId,score:data.score,issuedAt,status:data.status}});
+  } catch(error) {
+    console.error("Certificate verification error:",error);
+    return res.status(500).json({valid:false,message:"Verification is temporarily unavailable."});
+  }
+});
 app.post("/api/content-upload/:id",
   express.raw({ type: "application/octet-stream", limit: "30mb" }),
   authenticate,
