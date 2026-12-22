@@ -24,7 +24,7 @@ function imageFor(course){
   [/class-9|class-10/,"photo-1434030216411-0b793f4b4173"],
   [/class-11|class-12/,"photo-1532094349884-543bc11b234d"],
   [/spoken|english|communication|interview/,"photo-1543269865-cbf427effbad"],
-  [/python|javascript|programming|html|css|coding|web-design/,"photo-1515879218367-8466d910aaa4"],
+  [/python|javascript|programming|html|css|coding|web-design|api-integration|agents|chatbots/,"photo-1515879218367-8466d910aaa4"],
   [/law|rights|legal/,"photo-1589829545856-d10d557cf95f"],
   [/computer|digital-literacy/,"photo-1516321318423-f06f85e504b3"],
   [/artificial-intelligence|prompt|rag|machine-learning|deep-learning|computer-vision|mlops|ai-|vector|data-science|fine-tuning|voice-audio/,"photo-1677442136019-21780ecad995"]
