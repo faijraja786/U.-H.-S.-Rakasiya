@@ -1,0 +1,21 @@
+name: StudyMeld curriculum validation
+on:
+  pull_request:
+    branches: [feature/complete-dashboards]
+  push:
+    branches: [feature/studymeld-batches-admin-3d-20261222]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check backend and curriculum syntax
+        run: |
+          node --check functions/server.js
+          node --check functions/ai-academy-curriculum.js
+      - name: Validate curriculum structure and content
+        working-directory: functions
+        run: node --test ai-academy-curriculum.test.js
