@@ -17,6 +17,8 @@ jobs:
           python-version: "3.11"
       - name: Check backend JavaScript syntax
         run: node --check functions/server.js
+      - name: Check student dashboard JavaScript syntax
+        run: node --check public/app.js
       - name: Validate page HTML and inline JavaScript
         run: |
           python - <<'PY'
