@@ -22,7 +22,7 @@ const allowedOrigins = new Set([
 app.use(cors({
   origin(origin, callback) {
     if (!origin || allowedOrigins.has(origin) || (process.env.EXTRA_ALLOWED_ORIGIN && origin === process.env.EXTRA_ALLOWED_ORIGIN)) return callback(null, true);
-    return callback(new Error("Origin is not allowed by EduFuture API."));
+    return callback(new Error("Origin is not allowed by StudyMeld API."));
   },
   methods: ["POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "X-File-Name", "X-File-Type"]
@@ -77,7 +77,7 @@ async function learningModelRequest(prompt, options = {}) {
   if (customUrl) {
     const body = JSON.stringify({
       model: process.env.CUSTOM_MODEL_NAME || "edu-custom",
-      messages: [{ role: "system", content: "You are EduFuture, a safe and accurate tutor for Indian school students in classes 6 to 12. Use age-appropriate language. Follow the requested output format exactly." }, { role: "user", content: prompt }],
+      messages: [{ role: "system", content: "You are StudyMeld, a safe and accurate tutor for Indian school students in classes 6 to 12. Use age-appropriate language. Follow the requested output format exactly." }, { role: "user", content: prompt }],
       temperature, max_tokens: maxOutputTokens, response_format: options.json ? { type: "json_object" } : undefined
     });
     const response = await geminiHttpsRequest(customUrl, body, options.timeoutMs || 90000, {
@@ -663,7 +663,7 @@ async function run(name, req) {
         const sourceUrl=String(source.uri).slice(0,1800);
         const title=String(item.title||source.title||"Question Paper").trim().slice(0,180);
         const ref=db.collection("pyqDiscovery").doc();
-        const record={title,board:String(item.board||board||"").slice(0,100),className:String(item.className||className||"").slice(0,30),subject:String(item.subject||subject||"General").slice(0,80),topic:String(item.topic||topic).slice(0,140),year,description:String(item.description||"Found by EduFuture AI. Verify the source before publishing.").slice(0,500),sourceUrl,sourceTitle:String(source.title||title).slice(0,240),status:"pending",createdBy:uid,createdAt:FieldValue.serverTimestamp()};
+        const record={title,board:String(item.board||board||"").slice(0,100),className:String(item.className||className||"").slice(0,30),subject:String(item.subject||subject||"General").slice(0,80),topic:String(item.topic||topic).slice(0,140),year,description:String(item.description||"Found by StudyMeld AI. Verify the source before publishing.").slice(0,500),sourceUrl,sourceTitle:String(source.title||title).slice(0,240),status:"pending",createdBy:uid,createdAt:FieldValue.serverTimestamp()};
         await ref.set(record);
         results.push({id:ref.id,...record,createdAt:null});
       }
@@ -1076,7 +1076,7 @@ async function run(name, req) {
       if(!weak)fail("invalid-argument","कमजोर विषय और Chapters लिखें।");
       const hours=Math.min(4,Math.max(1,Number(d.hours)||2));
       const target=String(d.date||"निर्धारित नहीं").slice(0,30);
-      const prompt=["You are EduFuture, a supportive school study planner for an Indian student.","Create a realistic 7-day personal study plan in simple Hindi.","Class: "+className,"Daily available study time: "+hours+" hours. Keep the plan within this time and include short breaks.","Target date: "+target,"Weak subjects and chapters: "+weak,"Goal: "+goal,"Include a day-wise timetable, focused practice, revision, rest and a weekly self-check. Avoid unhealthy schedules, pressure, guarantees of marks, or invented syllabus claims."].join("\n");
+      const prompt=["You are StudyMeld, a supportive school study planner for an Indian student.","Create a realistic 7-day personal study plan in simple Hindi.","Class: "+className,"Daily available study time: "+hours+" hours. Keep the plan within this time and include short breaks.","Target date: "+target,"Weak subjects and chapters: "+weak,"Goal: "+goal,"Include a day-wise timetable, focused practice, revision, rest and a weekly self-check. Avoid unhealthy schedules, pressure, guarantees of marks, or invented syllabus claims."].join("\n");
       const endpoint="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+encodeURIComponent(apiKey);
       const response=await geminiHttpsRequest(endpoint,JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:2400,temperature:0.35}}),60000);
       let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{}
@@ -1178,7 +1178,7 @@ async function run(name, req) {
       let correct=0;for(let i=0;i<count;i++)if(answers[i]===questions[i].answer)correct++;
       const score=count?correct/count:0,level=score<0.4?"Beginner":score<0.8?"Intermediate":"Advanced";
       if(!process.env.CUSTOM_MODEL_URL&&!process.env.GEMINI_API_KEY)fail("failed-precondition","Gemini या Custom Model configure नहीं है।");
-      const prompt=["You are EduFuture's adaptive one-to-one school tutor. Teach ONLY one micro-concept now; do not dump a full chapter.","Class: "+record.className,"Board: "+(record.board||"Other State Board"),"Subject: "+record.subject,"Topic: "+record.topic,"Diagnostic level: "+level,"Student score: "+correct+"/"+count,"Use simple Hindi with familiar Indian classroom examples. Keep the lesson concise and step-by-step. Include one simple text flow diagram using arrows, then one 3-option mini-test.","Return ONLY JSON: {\"level\":\"Beginner|Intermediate|Advanced\",\"conceptTitle\":\"...\",\"lesson\":\"...\",\"diagram\":\"A → B → C\",\"miniTest\":{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}}"].join("\n");
+      const prompt=["You are StudyMeld's adaptive one-to-one school tutor. Teach ONLY one micro-concept now; do not dump a full chapter.","Class: "+record.className,"Board: "+(record.board||"Other State Board"),"Subject: "+record.subject,"Topic: "+record.topic,"Diagnostic level: "+level,"Student score: "+correct+"/"+count,"Use simple Hindi with familiar Indian classroom examples. Keep the lesson concise and step-by-step. Include one simple text flow diagram using arrows, then one 3-option mini-test.","Return ONLY JSON: {\"level\":\"Beginner|Intermediate|Advanced\",\"conceptTitle\":\"...\",\"lesson\":\"...\",\"diagram\":\"A → B → C\",\"miniTest\":{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\"],\"answer\":0,\"explanation\":\"...\"}}"].join("\n");
       const response=await learningModelRequest(prompt,{maxOutputTokens:2200,temperature:0.3,json:true});
       let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Adaptive lesson नहीं बन सका।");
       let lesson;try{lesson=JSON.parse(String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,"").trim())}catch{fail("unavailable","AI lesson format गलत है।");}
@@ -1243,7 +1243,7 @@ async function run(name, req) {
       if (student && !className) fail("failed-precondition","पहले Student Profile में अपनी कक्षा भरें।");
       if (!question) fail("invalid-argument","अपना पढ़ाई से जुड़ा सवाल लिखें।");
       const prompt = [
-        "You are EduFuture Study Tutor for a school student in India.",
+        "You are StudyMeld Study Tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
         "If the request is unrelated to studies, politely say you can only help with school learning and invite a study question.",
         "Use very simple everyday Hindi suitable for the declared class. Prefer familiar school textbook terms used in Bihar/NCERT books. Avoid difficult, artificial or machine-translated Hindi. Explain every new term in one short sentence.",
@@ -1272,7 +1272,7 @@ async function run(name, req) {
     }
     case "adminGenerateMedia": {
       await requireAdmin(req);
-      if(d.kind==="video")fail("failed-precondition","EduFuture में video upload या video generation उपलब्ध नहीं है।");
+      if(d.kind==="video")fail("failed-precondition","StudyMeld में video upload या video generation उपलब्ध नहीं है।");
       const apiKey=String(process.env.GEMINI_API_KEY||"").trim();
       if(!apiKey)fail("failed-precondition","Gemini API Key Render में उपलब्ध नहीं है।");
       const kind=d.kind==="video"?"video":"image";
@@ -1684,7 +1684,7 @@ async function run(name, req) {
 
 app.get("/health", (_req, res) => res.json({
   ok: true,
-  service: "EduFuture API",
+  service: "StudyMeld API",
   integrations: {
     firebaseAdmin: true,
     supabaseStorage: process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY ? "configured" : "needs_server_key"
@@ -1715,9 +1715,9 @@ app.post("/api/content-upload/:id",
       await requireAdmin(req);
       if (!Buffer.isBuffer(req.body) || req.body.length === 0) fail("invalid-argument", "खाली फ़ाइल upload नहीं हो सकती।");
       if (req.body.length > 30 * 1024 * 1024) fail("invalid-argument", "फ़ाइल 30 MB से छोटी होनी चाहिए।");
-      let originalName = String(req.get("X-File-Name") || "EduFuture-file");
+      let originalName = String(req.get("X-File-Name") || "StudyMeld-file");
       try { originalName = decodeURIComponent(originalName); } catch {}
-      const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "EduFuture-file";
+      const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "StudyMeld-file";
       const ext = safeName.toLowerCase().split(".").pop();
       const mimeByExt = {
         pdf: "application/pdf", doc: "application/msword",
@@ -1787,4 +1787,4 @@ app.use((error, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT || 10000);
-app.listen(port, "0.0.0.0", () => console.log("EduFuture API listening on", port));
+app.listen(port, "0.0.0.0", () => console.log("StudyMeld API listening on", port));
