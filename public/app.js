@@ -73,7 +73,7 @@ function msg(t,ok=false){const node=$("authMessage");if(!node)return;node.textCo
 function alertMsg(t){window.alert(t)}
 function panel(title,body){
   const warning=window.__efApiWarning?'<p class="ef-api-status" role="status"><span aria-hidden="true">●</span> आपका account सुरक्षित रूप से sign in है। कुछ online सुविधाएँ server connection बहाल होने पर फिर उपलब्ध होंगी।</p>':"";
-  $("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">U.H.S. RAKASIYA • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+warning+body+'</div></section>'
+  $("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">STUDYMELD • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+warning+body+'</div></section>'
 }
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
 function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").hidden=false }
@@ -247,7 +247,7 @@ function render(){
   $("nav").innerHTML=navGroups.map(group=>{
     const items=tabs.filter(x=>group.ids.includes(x[0]));
     return items.length?'<div class="nav-group"><div class="nav-section-label">'+group.title+'</div>'+items.map(x=>'<button data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+(navIcon[x[0]]||"•")+'</span><span>'+x[1]+'</span></button>').join("")+'</div>':"";
-  }).join("");
+  }).join("")+'<div class="nav-group"><div class="nav-section-label">EXPLORE</div><a class="nav-link" href="./batches.html"><span class="nav-icon">◈</span><span>Batches & Goals</span></a></div>';
   const bottomItems=role==="student"?[["home","Home","⌂"],["learning","Learn","⚗"],["quiz","Tests","▣"],["profile","Profile","●"]]:[["home","Home","⌂"],["teacher","Workspace","▤"],["admin","Manage","⚙"],["profile","Profile","●"]];
   const bottom=$("mobileBottomNav");
   if(bottom){
