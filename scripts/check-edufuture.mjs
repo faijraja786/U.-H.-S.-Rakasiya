@@ -47,11 +47,11 @@ function walk(dir) {
   }
 }
 walk(path.join(root, "public"));
-const missingStyles = htmlFiles.filter(file => !fs.readFileSync(file, "utf8").includes("edufuture-next.css"));
+const missingStyles = htmlFiles.filter(file => { const html = fs.readFileSync(file, "utf8"); return !html.includes("studymeld.css") && !html.includes("edufuture-next.css"); });
 if (missingStyles.length) fail("Unified design stylesheet missing from: " + missingStyles.map(file => path.relative(root, file)).join(", "));
 else pass("Unified design stylesheet is linked from all " + htmlFiles.length + " HTML pages.");
 
-if (!sw.includes('"./edufuture-next.css"')) fail("Service worker does not precache the unified design stylesheet.");
+if (!sw.includes('"./studymeld.css"')) fail("Service worker does not precache the StudyMeld design stylesheet.");
 else pass("Service worker precaches the unified design stylesheet.");
 
 const opens = (css.match(/{/g) || []).length;

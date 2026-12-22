@@ -1,0 +1,66 @@
+name: StudyMeld course and certificate checks
+on:
+  push:
+    branches: [studymeld-courses-certificates]
+  pull_request:
+    branches: [studymeld-rebrand-20261222, studymeld-courses-certificates]
+jobs:
+  syntax-and-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check backend JavaScript syntax
+        run: node --check functions/server.js
+      - name: Validate page HTML and inline JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.in_script = False
+                  self.current = []
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.in_script = True
+                      self.current = []
+              def handle_data(self, data):
+                  if self.in_script:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.in_script:
+                      self.scripts.append("".join(self.current))
+                      self.in_script = False
+          pages = ["public/courses.html", "public/verify-certificate.html", "public/course-admin.html", "public/course-content-admin.html", "public/privacy.html"]
+          count = 0
+          for name in pages:
+              parser = Check()
+              parser.feed(Path(name).read_text(encoding="utf-8"))
+              parser.close()
+              for i, script in enumerate(parser.scripts):
+                  if script.strip():
+                      Path(f"/tmp/studymeld-{count}.mjs").write_text(script, encoding="utf-8")
+                      count += 1
+              print("HTML OK", name)
+          print("Extracted", count, "inline scripts")
+          PY
+          for file in /tmp/studymeld-*.mjs; do node --check "$file"; done
+      - name: Check curriculum and assessment rules exist
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("functions/server.js").read_text(encoding="utf-8")
+          required = ["seedStarterCurriculum", "getCourseLessons", "publishCourseLesson", "updateCourseLessonProgress", "submitCourseExam", "courseCertificates", "percentage>=75", "attempts||0)>=2"]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Missing expected course features: " + ", ".join(missing))
+          print("Course and certificate rule checks passed")
+          PY
