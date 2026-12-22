@@ -1,0 +1,32 @@
+name: StudyMeld course and certificate checks
+on:
+  push:
+    branches: [studymeld-courses-certificates]
+  pull_request:
+    branches: [studymeld-rebrand-20261222]
+jobs:
+  syntax-and-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check backend JavaScript syntax
+        run: node --check functions/server.js
+      - name: Validate HTML pages are parseable
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              pass
+          for name in ["public/courses.html", "public/verify-certificate.html", "public/course-admin.html", "public/index.html"]:
+              parser = Check()
+              parser.feed(Path(name).read_text(encoding="utf-8"))
+              parser.close()
+              print("OK", name)
+          PY
