@@ -140,6 +140,7 @@ onAuthStateChanged(auth,async u=>{
     if(u.isAnonymous&&!profile.className){
       const guestProfile={displayName:"Guest Learner",className:sessionStorage.getItem("ef_guest_class")||"Class 10",board:sessionStorage.getItem("ef_guest_board")||"Other State Board",medium:sessionStorage.getItem("ef_guest_medium")||"Hindi",learningPaths:["school"],batchInterest:false};
       if(backendReady){try{await call("saveStudentProfile",guestProfile);profileSnap=await getDoc(doc(db,"roles",u.uid));profile=profileSnap.exists()?profileSnap.data():guestProfile}catch(guestError){window.__efApiWarning=true;profile=guestProfile;console.warn("Guest profile sync unavailable:",guestError)}}else profile=guestProfile;
+      studentProfile=profile;
     }
     const displayName=profile.displayName||u.displayName||u.email||"Guest Learner";
     $("identity").textContent=displayName;
