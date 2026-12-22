@@ -243,6 +243,22 @@ async function ensureSchoolCurriculum(courseId, uid) {
   await createIfMissing(projectRef,{courseId,...batch.project,status:"published",source:"studymeld-school-curriculum-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
   if(created)console.info("StudyMeld school curriculum seeded",courseId,created);
 }
+async function ensureAIAcademyCurriculum(courseId, uid) {
+  const batch=aiAcademyCurriculum.find(item=>item.id===courseId);
+  if(!batch)return false;
+  const existingSnap=await db.collection("courseLessons").where("courseId","==",courseId).get();
+  const existingOrders=new Set(existingSnap.docs.filter(doc=>doc.data().published===true).map(doc=>Number(doc.data().order)));
+  for(const lesson of batch.lessons){
+    if(existingOrders.has(lesson.order))continue;
+    const ref=db.collection("courseLessons").doc("aiacademy_"+courseId+"_"+lesson.order);
+    await createIfMissing(ref,{courseId,title:lesson.title,body:lesson.body,section:lesson.section,order:lesson.order,estimatedMinutes:lesson.minutes||15,revisionNotes:lesson.revisionNotes||[],materials:[],published:true,source:"studymeld-ai-academy-v1",updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+  }
+  const assessmentRef=db.doc("courseModuleAssessments/"+courseId);
+  await createIfMissing(assessmentRef,{courseId,questions:batch.assessment,status:"published",source:"studymeld-ai-academy-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+  const projectRef=db.doc("courseProjects/"+courseId);
+  await createIfMissing(projectRef,{courseId,...batch.project,status:"published",source:"studymeld-ai-academy-v1",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+  return true;
+}
 async function run(name, req) {
   const uid = req.user.uid;
   const d = req.body && req.body.data && typeof req.body.data === "object" ? req.body.data : {};
@@ -1743,9 +1759,9 @@ async function run(name, req) {
       if(d.privacyConsent!==true)fail("failed-precondition","Course enrolment से पहले privacy notice और आवश्यक parent/guardian permission की पुष्टि करें।");
       if(dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
       const ref=db.doc("courseEnrollments/"+uid+"_"+courseId),snap=await ref.get();
-      if(snap.exists){if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};}
+      if(snap.exists){if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);else await ensureAIAcademyCurriculum(courseId,uid);return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};}
       await ref.create({uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth,privacyConsent:true,...(isSchoolBatch?{className:"Class "+courseId.slice(6),board:schoolBoard,subjects:schoolSubjects}: {})},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
-      if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);
+      if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);else await ensureAIAcademyCurriculum(courseId,uid);
       return {enrolled:true,enrollmentId:ref.id,profile:{fullName,fatherName,gender,dateOfBirth}};
     }
     case "seedStarterCurriculum": {
@@ -1982,7 +1998,7 @@ async function run(name, req) {
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
       const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
-      if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);
+      if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);else await ensureAIAcademyCurriculum(courseId,uid);
       const selectedSubjects=new Set(Array.isArray(enrollment.data().profile?.subjects)?enrollment.data().profile.subjects:[]);
       const snap=await db.collection("courseLessons").where("courseId","==",courseId).get();
       const visibleDocs=snap.docs.filter(x=>x.data().published===true&&(!isSchoolBatch||!selectedSubjects.size||selectedSubjects.has(x.data().section))).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0));
@@ -2167,7 +2183,7 @@ async function run(name, req) {
       const progressSnap=await db.collection("courseLessonProgress").where("uid","==",uid).get();
       const enrollments=await Promise.all(enrollmentSnap.docs.map(async enrollmentDoc=>{
         const data=enrollmentDoc.data(),courseId=String(data.courseId||"");
-        if(/^class-(?:[6-9]|1[0-2])$/.test(courseId))await ensureSchoolCurriculum(courseId,uid);
+        if(/^class-(?:[6-9]|1[0-2])$/.test(courseId))await ensureSchoolCurriculum(courseId,uid);else await ensureAIAcademyCurriculum(courseId,uid);
         const lessonSnap=await db.collection("courseLessons").where("courseId","==",courseId).get();
         const selectedSubjects=new Set(Array.isArray(data.profile?.subjects)?data.profile.subjects:[]);
         const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
