@@ -17,12 +17,16 @@ const app = express();
 const allowedOrigins = new Set([
   "https://edufuture-1c3dd.web.app",
   "https://edufuture-1c3dd.firebaseapp.com",
+  "https://studymeld-1c3dd.web.app",
+  "https://studymeld-1c3dd.firebaseapp.com",
   "http://localhost:5000",
-  "http://127.0.0.1:5000"
+  "http://127.0.0.1:5000",
+  ...(process.env.EXTRA_ALLOWED_ORIGINS || "").split(",").map(origin => origin.trim()).filter(Boolean),
+  ...(process.env.EXTRA_ALLOWED_ORIGIN ? [process.env.EXTRA_ALLOWED_ORIGIN.trim()] : [])
 ]);
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.has(origin) || (process.env.EXTRA_ALLOWED_ORIGIN && origin === process.env.EXTRA_ALLOWED_ORIGIN)) return callback(null, true);
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
     return callback(new Error("Origin is not allowed by StudyMeld API."));
   },
   methods: ["POST", "OPTIONS"],
