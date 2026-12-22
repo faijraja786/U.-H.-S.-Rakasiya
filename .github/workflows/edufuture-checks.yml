@@ -19,6 +19,7 @@ jobs:
         run: |
           node --check functions/server.js
           node --input-type=module --check < public/app.js
+          node --input-type=module --check < public/learn-ai.js
           node --check public/sw.js
           node --check scripts/check-edufuture.mjs
           node scripts/check-edufuture.mjs
