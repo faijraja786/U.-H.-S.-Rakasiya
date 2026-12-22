@@ -1688,7 +1688,7 @@ async function run(name, req) {
     case "enrollCourse": {
       if (await roleOf(uid) !== "student") fail("permission-denied","Course enrollment केवल Student account के लिए है।");
       const courseId=String(d.courseId||"").trim();
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
       if(!allowed.has(courseId))fail("not-found","यह course उपलब्ध नहीं है।");
       const fullName=String(d.fullName||"").trim().replace(/\\s+/g," ").slice(0,100);
       const fatherName=String(d.fatherName||"").trim().replace(/\\s+/g," ").slice(0,100);
@@ -1911,7 +1911,7 @@ async function run(name, req) {
     }
     case "getCourseLessons": {
       const courseId=String(d.courseId||"").trim();
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
       if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
@@ -1930,10 +1930,29 @@ async function run(name, req) {
       const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
       return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId)};
     }
+    case "saveCourseCatalog": {
+      await requireAdmin(req);
+      const id=String(d.id||"").trim();
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
+      if(!allowed.has(id))fail("invalid-argument","Unknown course or batch.");
+      const title=String(d.title||"").trim().slice(0,100);
+      const description=String(d.description||"").trim().slice(0,500);
+      const category=String(d.category||"").trim().slice(0,60);
+      const level=String(d.level||"Beginner").trim().slice(0,40);
+      const duration=String(d.duration||"Self-paced").trim().slice(0,60);
+      const skills=Array.isArray(d.skills)?d.skills.slice(0,8).map(x=>String(x).trim().slice(0,40)).filter(Boolean):[];
+      const coverStoragePath=String(d.coverStoragePath||"").trim().slice(0,300);
+      if(title.length<3||description.length<20||!category)fail("invalid-argument","Title, category and a clear description are required.");
+      if(coverStoragePath&&!coverStoragePath.startsWith("course-covers/"))fail("invalid-argument","Invalid course cover storage path.");
+      const visible=d.visible!==false;
+      await db.doc("courseCatalog/"+id).set({title,description,category,level,duration,skills,coverStoragePath,visible,updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      await recordAdminActivity(uid,"update","courseCatalog",id,{title,visible});
+      return {saved:true,id};
+    }
     case "publishCourseLesson": {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),title=String(d.title||"").trim().slice(0,160),body=String(d.body||"").trim().slice(0,30000);
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
       if(!allowed.has(courseId)||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
       const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
       if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!x.url.startsWith("https://"))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
@@ -1957,7 +1976,7 @@ async function run(name, req) {
     }
     case "getCourseExam": {
       const courseId=String(d.courseId||"").trim();
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
       if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enroll करें।");
@@ -1973,7 +1992,7 @@ async function run(name, req) {
     case "publishCourseExam": {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),questions=Array.isArray(d.questions)?d.questions:[];
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
       if(!allowed.has(courseId)||questions.length!==50)fail("invalid-argument","हर course final test में ठीक 50 questions जरूरी हैं।");
       const clean=questions.map((q,i)=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").trim().slice(0,1200),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"}));
       const difficultyCounts=clean.reduce((counts,q)=>(counts[q.difficulty]=(counts[q.difficulty]||0)+1,counts),{});
@@ -1985,7 +2004,7 @@ async function run(name, req) {
     case "submitCourseExam": {
       if(await roleOf(uid)!=="student")fail("permission-denied","केवल Student course test दे सकता है।");
       const courseId=String(d.courseId||"").trim(),answers=Array.isArray(d.answers)?d.answers:[];
-      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
+      const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
       if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
       const enrollmentRef=db.doc("courseEnrollments/"+uid+"_"+courseId),examRef=db.doc("courseExams/"+courseId);
       const [enrollmentSnap,examSnap]=await Promise.all([enrollmentRef.get(),examRef.get()]);
@@ -2076,19 +2095,48 @@ app.get("/health/storage", async (_req, res) => {
     });
   }
 });
-app.get("/api/public/course-catalog", (req,res) => {
-  res.set("Cache-Control","public, max-age=300");
-  return res.json({courses:[
-    {id:"artificial-intelligence",title:"Artificial Intelligence Foundations",category:"Technology",level:"Beginner",duration:"Self-paced",description:"AI concepts, machine learning basics, responsible AI and practical examples.",skills:["AI basics","Machine learning","Responsible AI"]},
-    {id:"python-programming",title:"Python Programming",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn Python from variables and conditions to functions, files and small projects.",skills:["Python","Problem solving","Projects"]},
-    {id:"html-css",title:"HTML & CSS Web Design",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Build accessible web pages with semantic HTML, responsive layouts and CSS.",skills:["HTML","CSS","Responsive design"]},
-    {id:"javascript",title:"JavaScript Essentials",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn JavaScript fundamentals, DOM interaction, events and browser projects.",skills:["JavaScript","DOM","Web projects"]},
-    {id:"law-awareness",title:"Law & Citizens’ Rights Awareness",category:"Law & Society",level:"Beginner",duration:"Self-paced",description:"Understand basic rights, public services, legal terminology and how to find official help. Educational awareness only, not legal advice.",skills:["Constitution basics","Rights awareness","Legal processes"]},
+app.get("/api/public/course-catalog", async (req,res) => {
+  res.set("Cache-Control","public, max-age=60");
+  const defaults=[
+    {id:"artificial-intelligence",title:"Artificial Intelligence Foundations",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"AI concepts, machine learning basics, responsible AI and practical examples.",skills:["AI basics","Machine learning","Responsible AI"]},
+    {id:"python-programming",title:"Python Programming",category:"Programming",level:"Beginner",duration:"Self-paced",description:"Learn Python from variables and conditions to functions, files and small projects.",skills:["Python","Problem solving","Projects"]},
+    {id:"html-css",title:"HTML & CSS Web Design",category:"Programming",level:"Beginner",duration:"Self-paced",description:"Build accessible web pages with semantic HTML, responsive layouts and CSS.",skills:["HTML","CSS","Responsive design"]},
+    {id:"javascript",title:"JavaScript Essentials",category:"Programming",level:"Beginner",duration:"Self-paced",description:"Learn JavaScript fundamentals, DOM interaction, events and browser projects.",skills:["JavaScript","DOM","Web projects"]},
+    {id:"law-awareness",title:"Law & Citizens’ Rights Awareness",category:"Career & Exams",level:"Beginner",duration:"Self-paced",description:"Understand basic rights, public services, legal terminology and how to find official help. Educational awareness only, not legal advice.",skills:["Constitution basics","Rights awareness","Legal processes"]},
     {id:"spoken-english",title:"Spoken English",category:"Communication",level:"Beginner",duration:"Self-paced",description:"Build everyday speaking, vocabulary, grammar and confidence through guided text practice.",skills:["Speaking","Vocabulary","Grammar"]},
     {id:"digital-literacy",title:"Digital Literacy",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Learn safe internet use, documents, email, digital privacy and online services.",skills:["Computer basics","Online safety","Productivity"]},
     {id:"computer-basics",title:"Computer Fundamentals",category:"Technology",level:"Beginner",duration:"Self-paced",description:"Understand hardware, software, operating systems, files and common computer tasks.",skills:["Computer basics","Files","Operating systems"]},
-    {id:"communication-skills",title:"Communication & Interview Skills",category:"Career Skills",level:"Beginner",duration:"Self-paced",description:"Practise clear communication, introductions, listening and interview preparation.",skills:["Communication","Interview practice","Confidence"]}
-  ]});
+    {id:"communication-skills",title:"Communication & Interview Skills",category:"Communication",level:"Beginner",duration:"Self-paced",description:"Practise clear communication, introductions, listening and interview preparation.",skills:["Communication","Interview practice","Confidence"]},
+    {id:"prompt-engineering",title:"Prompt Engineering",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Design better prompts and evaluate AI responses.",skills:["Prompt design","Context","Evaluation"]},
+    {id:"ai-workflow-automation",title:"AI Workflow Automation",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Connect AI tools into reliable workflows and automations.",skills:["Workflows","Automation","Integrations"]},
+    {id:"ai-content-media",title:"AI Content & Media Generation",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Learn responsible text, image and media generation workflows.",skills:["Content","Image generation","Creative tools"]},
+    {id:"api-integration-agents",title:"API Integration: AI Agents & Chatbots",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Build useful AI assistants using APIs and tool integrations.",skills:["APIs","Agents","Chatbots"]},
+    {id:"rag-systems",title:"RAG (Retrieval-Augmented Generation)",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Ground AI answers in trusted documents and knowledge sources.",skills:["Embeddings","Retrieval","Grounding"]},
+    {id:"python-ai-data",title:"Python for AI & Data Handling",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Use Python to prepare, inspect and work with data for AI.",skills:["Python","Data handling","Libraries"]},
+    {id:"fine-tuning-models",title:"Fine-Tuning Models",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Understand model adaptation, datasets and evaluation.",skills:["Datasets","Training","Evaluation"]},
+    {id:"machine-learning",title:"Machine Learning",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Explore supervised learning, model evaluation and core ML ideas.",skills:["Algorithms","Features","Evaluation"]},
+    {id:"deep-learning",title:"Deep Learning",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Learn neural networks and modern deep learning foundations.",skills:["Neural networks","Training","Models"]},
+    {id:"natural-language-processing",title:"Natural Language Processing (NLP)",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Explore how computers process and understand human language.",skills:["Text processing","Language models","NLP"]},
+    {id:"computer-vision",title:"Computer Vision",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Understand image data, visual recognition and computer vision systems.",skills:["Images","Recognition","Vision"]},
+    {id:"data-science-analytics",title:"Data Science & Analytics",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Turn data into clear analysis, insights and visualisations.",skills:["Analysis","Visualisation","Statistics"]},
+    {id:"ai-ethics-safety",title:"AI Ethics & Safety",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Study fairness, privacy, reliability and responsible AI use.",skills:["Fairness","Privacy","Safety"]},
+    {id:"voice-audio-ai",title:"Voice & Audio AI",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Explore speech-to-text, text-to-speech and audio AI concepts.",skills:["Speech","Audio","Accessibility"]},
+    {id:"vector-databases",title:"Vector Databases",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Understand vector search and tools such as Pinecone and ChromaDB.",skills:["Vectors","Similarity search","Databases"]},
+    {id:"mlops-deployment",title:"MLOps: Model Deployment & Monitoring",category:"AI Academy",level:"Beginner",duration:"Self-paced",description:"Learn the foundations of deploying and monitoring ML systems.",skills:["Deployment","Monitoring","Reliability"]}
+  ];
+  try {
+    const snap=await db.collection("courseCatalog").get();
+    const overrides=new Map(snap.docs.map(doc=>[doc.id,doc.data()]));
+    const courses=defaults.map(item=>{
+      const saved=overrides.get(item.id)||{};
+      return {...item,...saved,id:item.id,coverUrl:saved.coverStoragePath?null:(typeof saved.coverUrl==="string"&&saved.coverUrl.startsWith("https://")?saved.coverUrl:null)};
+    }).filter(item=>item.visible!==false);
+    for(const item of courses){const saved=overrides.get(item.id);if(saved?.coverStoragePath){try{item.coverUrl=await signedStorageUrl(saved.coverStoragePath,900)}catch(error){console.error("Course cover signing failed:",error.message)}}}
+    return res.json({courses});
+  } catch(error) {
+    console.error("Public course catalogue error:",error);
+    return res.status(500).json({message:"The course catalogue is temporarily unavailable."});
+  }
 });
 app.get("/api/public/certificates/:certificateId", async (req,res) => {
   try {
