@@ -1919,7 +1919,7 @@ async function run(name, req) {
         for(const lesson of batch.lessons){
           if(existingOrders.has(lesson.order)){existing++;continue;}
           const ref=db.collection("courseLessons").doc();
-          await ref.create({courseId:batch.id,title:lesson.title,body:lesson.body,section:lesson.section,order:lesson.order,estimatedMinutes:lesson.minutes,materials:[],published:true,source:"studymeld-ai-academy-v1",updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+          await ref.create({courseId:batch.id,title:lesson.title,body:lesson.body,section:lesson.section,order:lesson.order,estimatedMinutes:lesson.minutes,revisionNotes:lesson.revisionNotes||[],materials:[],published:true,source:"studymeld-ai-academy-v1",updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
           created++;
         }
         const projectRef=db.doc("courseProjects/"+batch.id),projectSnap=await projectRef.get();
@@ -1946,7 +1946,7 @@ async function run(name, req) {
           else if(String(file.url||"").startsWith("https://"))url=String(file.url);
           materials.push({title:String(file.title||"Study material"),type:file.type==="image"?"image":"pdf",url});
         }
-        lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",estimatedMinutes:item.estimatedMinutes||10,materials});
+        lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",revisionNotes:Array.isArray(item.revisionNotes)?item.revisionNotes:[],estimatedMinutes:item.estimatedMinutes||10,materials});
       }
       const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
       const [projectSnap,assessmentSnap,examSnap]=await Promise.all([db.doc("courseProjects/"+courseId).get(),db.doc("courseModuleAssessments/"+courseId).get(),db.doc("courseExams/"+courseId).get()]);
