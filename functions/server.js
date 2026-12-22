@@ -1727,17 +1727,15 @@ async function run(name, req) {
       await db.runTransaction(async tx=>{
         const latest=await tx.get(enrollmentRef);
         if(!latest.exists||latest.data().passed||Number(latest.data().attempts||0)>=2)fail("resource-exhausted","इस course के attempts पूरे हो चुके हैं।");
+        const certRef=db.collection("courseCertificates").doc(uid+"_"+courseId);
+        const certSnap=passed?await tx.get(certRef):null;
         const latestAttempt=Number(latest.data().attempts||0)+1;
         result.attempt=latestAttempt;
         tx.update(enrollmentRef,{attempts:latestAttempt,passed,latestResult:result,updatedAt:FieldValue.serverTimestamp()});
-        if(passed){
-          const certRef=db.collection("courseCertificates").doc(uid+"_"+courseId);
-          const certSnap=await tx.get(certRef);
-          if(!certSnap.exists){
-            const certificateId="SM-"+new Date().getFullYear()+"-"+certRef.id.slice(-12).toUpperCase();
-            certificate={certificateId,courseId,studentName:latest.data().profile.fullName,score:percentage};
-            tx.create(certRef,{...certificate,uid,profile:latest.data().profile,issuedAt:FieldValue.serverTimestamp(),status:"valid"});
-          }
+        if(passed&&!certSnap.exists){
+          const certificateId="SM-"+new Date().getFullYear()+"-"+certRef.id.slice(-12).toUpperCase();
+          certificate={certificateId,courseId,studentName:latest.data().profile.fullName,score:percentage};
+          tx.create(certRef,{...certificate,uid,profile:latest.data().profile,issuedAt:FieldValue.serverTimestamp(),status:"valid"});
         }
       });
       return { ...result,certificate };
