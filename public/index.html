@@ -12,16 +12,17 @@
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="googlebot" content="index, follow">
   <meta name="keywords" content="StudyMeld, online learning, Hindi science learning, Hindi maths learning, interactive science lab, AI doubt solving, online tests">
-  <link rel="canonical" href="https://studymeld-1c3dd.web.app/">
+  <link rel="canonical" href="https://edufuture-1c3dd.web.app/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="StudyMeld – Free Online Learning Platform">
   <meta property="og:description" content="StudyMeld पर हिंदी में Science और Maths सीखें। Interactive Labs, AI Doubt Solving, Online Tests और Digital Learning के साथ अपनी पढ़ाई को बेहतर बनाएँ।">
-  <meta property="og:url" content="https://studymeld-1c3dd.web.app/">
+  <meta property="og:url" content="https://edufuture-1c3dd.web.app/">
   <title>StudyMeld – Free Online Learning Platform</title>
   <link rel="stylesheet" href="./style.css?v=studymeld-refresh-20261222">
   <link rel="stylesheet" href="./redesign.css?v=studymeld-refresh-20261222">
   <link rel="stylesheet" href="./landing.css?v=studymeld-refresh-20261222">
   <link rel="stylesheet" href="./learning-lab.css?v=20261118-2">
+  <link rel="stylesheet" href="./edufuture-3d.css?v=studymeld-3d-20261222">
   <link rel="stylesheet" href="./edufuture-next.css?v=studymeld-refresh-20261222">
   <link rel="stylesheet" href="./studymeld.css?v=2">
   <link rel="stylesheet" href="./studymeld-polish.css?v=20261222-1"></head>
@@ -35,7 +36,7 @@
   <div class="ef-3d-float ef-float-star">✦</div>
   <div class="ef-3d-desk"></div>
   <div class="ef-3d-book"><div class="ef-book-page ef-book-left"><span class="ef-book-lines"></span><b>Explore</b><small>Ideas become knowledge.</small></div><div class="ef-book-page ef-book-right"><span class="ef-book-equation">E = mc²</span><span class="ef-book-lines"></span><small>Learn • Think • Create</small></div></div>
-  <div class="ef-3d-laptop"><div class="ef-laptop-screen"><div class="ef-laptop-ui"><span class="ef-laptop-brand">EF</span><span class="ef-laptop-label">YOUR LEARNING SPACE</span><b>Think beyond<br>the textbook.</b><div class="ef-laptop-bars"><i></i><i></i><i></i></div><small>StudyMeld • Class 6–12</small></div></div><div class="ef-laptop-base"></div></div>
+  <div class="ef-3d-laptop"><div class="ef-laptop-screen"><div class="ef-laptop-ui"><span class="ef-laptop-brand">SM</span><span class="ef-laptop-label">YOUR LEARNING SPACE</span><b>Think beyond<br>the textbook.</b><div class="ef-laptop-bars"><i></i><i></i><i></i></div><small>StudyMeld • Class 6–12</small></div></div><div class="ef-laptop-base"></div></div>
   <div class="ef-3d-notebook"><span>MY NOTES</span><i></i><i></i><i></i></div>
   <div class="ef-3d-pen ef-pen-one"></div><div class="ef-3d-pen ef-pen-two"></div>
   <div class="ef-3d-sticky"><b>Today's goal</b><span>Learn something<br>new ✦</span></div>
@@ -142,13 +143,14 @@
       sessionStorage.setItem("ef_selected_class", selected);
       document.querySelectorAll("[data-pick-class]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       const status = document.getElementById("guestStatus");
-      if (status) status.textContent = selected + " selected. Opening your class learning path…";\n      location.href = "./classes.html?class=" + encodeURIComponent(selected.replace("Class ",""));
+      if (status) status.textContent = selected + " selected. Opening your class learning path…";
+      location.href = "./classes.html?class=" + encodeURIComponent(selected.replace("Class ",""));
     }));
     document.addEventListener("click", event => {
       if (event.target.closest("[data-open-gyan]")) openGyan(event);
     }, true);
   </script>
   <script defer src="./edufuture-immersive.js?v=20261217-4"></script>
-<script defer src="./edufuture-brand.js?v=20261218-1"></script>
+
 </body>
 </html>

@@ -17,12 +17,16 @@ const app = express();
 const allowedOrigins = new Set([
   "https://edufuture-1c3dd.web.app",
   "https://edufuture-1c3dd.firebaseapp.com",
+  "https://studymeld-1c3dd.web.app",
+  "https://studymeld-1c3dd.firebaseapp.com",
   "http://localhost:5000",
-  "http://127.0.0.1:5000"
+  "http://127.0.0.1:5000",
+  ...(process.env.EXTRA_ALLOWED_ORIGINS || "").split(",").map(origin => origin.trim()).filter(Boolean),
+  ...(process.env.EXTRA_ALLOWED_ORIGIN ? [process.env.EXTRA_ALLOWED_ORIGIN.trim()] : [])
 ]);
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.has(origin) || (process.env.EXTRA_ALLOWED_ORIGIN && origin === process.env.EXTRA_ALLOWED_ORIGIN)) return callback(null, true);
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
     return callback(new Error("Origin is not allowed by StudyMeld API."));
   },
   methods: ["POST", "OPTIONS"],
@@ -232,17 +236,29 @@ async function run(name, req) {
       const currentRole = await roleOf(uid);
       if (currentRole !== "student") fail("permission-denied", "केवल Student अपना profile पूरा कर सकता है।");
       const displayName = String(d.displayName || "").trim().replace(/\s+/g, " ").slice(0, 80);
-      const className = String(d.className || "").trim().slice(0, 30);
-      const board = ["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"].includes(d.board) ? d.board : "Other State Board";
-      const medium = ["Hindi","English","Hinglish"].includes(d.medium) ? d.medium : "Hindi";
-      if (displayName.length < 2 || !className) fail("invalid-argument", "पूरा नाम और कक्षा भरना जरूरी है।");
+      const allowedPaths = new Set(["school","spoken-english","artificial-intelligence","python-programming","html-css","javascript","law-awareness","digital-literacy","computer-basics","communication-skills"]);
+      const learningPaths = [...new Set((Array.isArray(d.learningPaths) ? d.learningPaths : []).filter(x => allowedPaths.has(String(x))))];
+      const hasSchool = learningPaths.includes("school");
+      const className = hasSchool ? String(d.className || "").trim().slice(0, 30) : "";
+      const boardOptions = ["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"];
+      const board = hasSchool && boardOptions.includes(d.board) ? d.board : "";
+      const mediumOptions = ["Hindi","English","Hinglish"];
+      const medium = hasSchool && mediumOptions.includes(d.medium) ? d.medium : "";
+      const batchInterest = d.batchInterest === true;
+      const batchOptions = ["spoken-english","programming","school","other"];
+      const batchCategory = batchInterest && batchOptions.includes(d.batchCategory) ? d.batchCategory : "";
+      const spokenEnglishLevel = ["beginner","intermediate","advanced"].includes(d.spokenEnglishLevel) ? d.spokenEnglishLevel : "beginner";
+      if (displayName.length < 2 || !learningPaths.length) fail("invalid-argument", "पूरा नाम और कम-से-कम एक learning path चुनना जरूरी है।");
+      if (hasSchool && (!className || !board || !medium)) fail("invalid-argument", "School Classes के लिए class, board और learning medium चुनें।");
       await auth.updateUser(uid, { displayName });
-      await db.doc("roles/" + uid).set({
+      const profile = {
         role: "student", email: (req.user.email || "").toLowerCase(),
-        displayName, className, board, medium, profileCompleted: true,
+        displayName, className, board, medium, learningPaths, batchInterest, batchCategory,
+        spokenEnglishLevel, profileCompleted: true, onboardingVersion: 2,
         updatedAt: FieldValue.serverTimestamp()
-      }, { merge: true });
-      return { ok: true, displayName, className };
+      };
+      await db.doc("roles/" + uid).set(profile, { merge: true });
+      return { ok: true, displayName, className, board, medium, learningPaths, batchInterest, batchCategory, spokenEnglishLevel };
     }
     case "bootstrapFirstAdmin": {
       const email = (req.user.email || "").toLowerCase();

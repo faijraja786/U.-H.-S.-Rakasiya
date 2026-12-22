@@ -41,7 +41,7 @@ jobs:
                   if tag == "script" and self.in_script:
                       self.scripts.append("".join(self.current))
                       self.in_script = False
-          pages = ["public/courses.html", "public/verify-certificate.html", "public/course-admin.html", "public/course-content-admin.html", "public/privacy.html"]
+          pages = ["public/index.html", "public/courses.html", "public/verify-certificate.html", "public/course-admin.html", "public/course-content-admin.html", "public/privacy.html"]
           count = 0
           for name in pages:
               parser = Check()

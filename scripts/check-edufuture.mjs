@@ -11,6 +11,8 @@ const app = read("public/app.js");
 const server = read("functions/server.js");
 const css = read("public/edufuture-next.css");
 const sw = read("public/sw.js");
+const homepage = read("public/index.html");
+const courses = read("public/courses.html");
 const learn = read("public/learn.html");
 const learnAI = read("public/learn-ai.js");
 
@@ -22,6 +24,24 @@ else pass(clientCalls.length + " core frontend API calls have backend handlers."
 
 if (!server.includes('app.post("/api/:name", authenticate')) fail("Authenticated dynamic API route is missing.");
 else pass("Backend API dispatcher requires Firebase authentication.");
+
+if (homepage.includes("\\n      location.href")) fail("Homepage class navigation contains a literal escaped newline and cannot execute.");
+else pass("Homepage class navigation inline script has no literal escaped newline.");
+
+if (!homepage.includes('href="./edufuture-3d.css') || homepage.includes("edufuture-brand.js")) fail("Homepage 3D scene stylesheet or safe scene mounting is missing.");
+else pass("Homepage uses the styled 3D study scene without replacing its markup.");
+
+if (!app.includes("Choose Your Learning Path") || !app.includes("learningPaths") || !server.includes("learningPaths")) fail("Student learning-path onboarding is not connected to profile storage.");
+else pass("Student learning choices are collected and persisted by the backend.");
+
+if (!courses.includes("Sign in to enrol") || !courses.includes('get("enrol")') || !app.includes("sm_pending_course_id")) fail("Course enrolment does not preserve its sign-in-first return flow.");
+else pass("Course enrolment signs in first and resumes the selected course.");
+
+if (!app.includes('tab="home";') || !app.includes('includes("spoken-english")')) fail("Student sign-in default or spoken-English navigation gating is missing.");
+else pass("Students land on their dashboard; Spoken English is shown only when selected.");
+
+if (!server.includes("EXTRA_ALLOWED_ORIGINS")) fail("Backend CORS does not support configured additional hosting origins.");
+else pass("Backend CORS supports the Firebase site and explicitly configured additional origins.");
 
 if (!server.includes('case "aiTutorChat":')) fail("AI Tutor backend action is missing.");
 else pass("AI Tutor backend action is present.");
