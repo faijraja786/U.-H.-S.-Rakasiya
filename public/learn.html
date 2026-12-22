@@ -61,11 +61,20 @@ return (hi?"Chalo ":"Let's learn ")+topic+(hi?" ko "+level+" level par samajhte 
 async function generate(raw){
 const topic=raw.trim();if(!topic){toast("Pehle topic ya question likho.");return}if(topic.length>12000){toast("Input bahut lamba hai. 12,000 characters tak paste karo.");return}
 bubble("user",topic);messages.push({role:"user",text:topic,tool,at:Date.now()});persist();$("#prompt").value="";$("#send").disabled=true;$("#send").textContent="Working…";
-let answer="",endpoint=window.EDUFUTURE_AI_ENDPOINT||"";
+let answer="";
 try{
-if(endpoint){const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:topic,tool,language:$("#language").value,depth:$("#depth").value,history:messages.slice(-12)})});if(!r.ok)throw Error("AI service returned "+r.status);const data=await r.json();answer=String(data.reply||data.answer||data.output||"");if(!answer)throw Error("AI service returned an empty answer.");$("#apiStatus").textContent="Connected AI endpoint is responding."}
-else answer=mock(topic,tool,$("#language").value,$("#depth").value);
-}catch(e){answer=mock(topic,tool,$("#language").value,$("#depth").value)+"\n\nConnection note: "+e.message+" — showing the built-in offline fallback.";$("#apiStatus").textContent="AI endpoint unavailable; offline fallback is active."}
+if(tool==="tutor"){
+  if(typeof window.__efAskTutor!=="function")throw Error("AI Tutor connection is starting. Please try again in a moment.");
+  answer=await window.__efAskTutor({topic,tool,language:$("#language").value,depth:$("#depth").value,history:messages.slice(-12)});
+  $("#apiStatus").textContent="Connected to EduFuture AI Tutor.";
+}else{
+  answer=mock(topic,tool,$("#language").value,$("#depth").value);
+  $("#apiStatus").textContent="This tool is currently using its built-in practice template; live AI is connected for AI Tutor.";
+}
+}catch(e){
+  answer="AI Tutor से अभी जवाब नहीं मिल पाया।\n\n"+String(e.message||"Connection error")+"\n\nInternet connection जाँचें और थोड़ी देर बाद फिर कोशिश करें।";
+  $("#apiStatus").textContent="AI Tutor connection unavailable. No demo answer was substituted.";
+}
 last=answer;bubble("ai",answer,true);messages.push({role:"assistant",text:answer,tool,at:Date.now()});persist();$("#send").disabled=false;$("#send").textContent="Generate ↗";
 }
 $("#send").onclick=()=>generate($("#prompt").value);$("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();generate($("#prompt").value)}});
@@ -86,5 +95,6 @@ if(window.EDUFUTURE_AI_ENDPOINT)$("#apiStatus").textContent="AI endpoint configu
 messages.slice(-30).forEach(m=>bubble(m.role==="assistant"?"ai":"user",m.text,m.role==="assistant"));
 stats();
 })();
-</script>  <script defer src="./edufuture-immersive.js?v=20261217-4"></script>
+</script>  <script type="module" src="./learn-ai.js?v=20261222-1"></script>
+  <script defer src="./edufuture-immersive.js?v=20261217-4"></script>
 </body></html>
