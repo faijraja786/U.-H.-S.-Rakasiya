@@ -1973,9 +1973,14 @@ async function run(name, req) {
       if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
+      const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
+      if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);
+      const selectedSubjects=new Set(Array.isArray(enrollment.data().profile?.subjects)?enrollment.data().profile.subjects:[]);
       const snap=await db.collection("courseLessons").where("courseId","==",courseId).get();
+      const visibleDocs=snap.docs.filter(x=>x.data().published===true&&(!isSchoolBatch||!selectedSubjects.size||selectedSubjects.has(x.data().section))).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0));
+      const visibleIds=new Set(visibleDocs.map(x=>x.id));
       const lessons=[];
-      for(const doc of snap.docs.filter(x=>x.data().published===true).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0))){
+      for(const doc of visibleDocs){
         const item=doc.data(),materials=[];
         for(const file of (Array.isArray(item.materials)?item.materials:[])){
           let url="";
@@ -1988,9 +1993,9 @@ async function run(name, req) {
       const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
       const [projectSnap,assessmentSnap,examSnap]=await Promise.all([db.doc("courseProjects/"+courseId).get(),db.doc("courseModuleAssessments/"+courseId).get(),db.doc("courseExams/"+courseId).get()]);
       const project=projectSnap.exists&&projectSnap.data().status==="published"?projectSnap.data():null;
-      const assessment=assessmentSnap.exists&&assessmentSnap.data().status==="published"?(assessmentSnap.data().questions||[]).map((q,index)=>({id:String(index),question:q.question,options:q.options})): [];
+      const assessment=assessmentSnap.exists&&assessmentSnap.data().status==="published"?(assessmentSnap.data().questions||[]).filter(q=>!isSchoolBatch||!selectedSubjects.size||selectedSubjects.has(q.section)).map((q,index)=>({id:String(index),question:q.question,options:q.options})): [];
       const hasFinalExam=examSnap.exists&&examSnap.data().status==="published"&&(examSnap.data().questions||[]).length===50;
-      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId),project,assessment,hasFinalExam};
+      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true&&visibleIds.has(x.data().lessonId)).map(x=>x.data().lessonId),project,assessment,hasFinalExam};
     }
     case "getCourseCatalogAdmin": {
       await requireAdmin(req);
