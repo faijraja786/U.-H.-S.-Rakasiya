@@ -1736,8 +1736,126 @@ async function run(name, req) {
           created++;
         }
       }
+      const examBank={
+        "artificial-intelligence":[
+          ["Which statement best describes Artificial Intelligence?",["A system that performs tasks such as recognising patterns or understanding language","A computer screen","A type of internet cable","A file extension"],0,"AI systems perform tasks that normally require pattern recognition, prediction or language processing."],
+          ["What is an algorithm?",["A computer brand","A clear sequence of steps to solve a problem","A random guess","A storage device"],1,"An algorithm is a defined sequence of steps."],
+          ["In supervised learning, training examples usually contain:",["Only pictures","No information","Inputs and labels or target answers","Only passwords"],2,"Supervised learning uses labelled examples to learn relationships."],
+          ["Why keep test data separate from training data?",["To make files smaller","To hide errors","To increase screen brightness","To estimate performance on unseen examples"],3,"Separate test data helps measure how well a model generalises."],
+          ["What is overfitting?",["Memorising training patterns but performing poorly on new data","A model learning nothing","A computer overheating","A secure backup"],0,"Overfitting means the model fits training data too closely and generalises poorly."],
+          ["A neural network is commonly organised as:",["Folders only","Connected units arranged in layers","A keyboard layout","A network cable"],1,"Neural networks contain connected numerical units, commonly arranged in layers."],
+          ["A language model can sometimes:",["Guarantee every answer is correct","Replace every teacher and source","Generate confident but incorrect information","Read private passwords safely"],2,"Language models can hallucinate, so important information must be checked."],
+          ["Which data practice is responsible?",["Collect everything without reason","Publish private data","Use unlicensed data without checking","Use data with appropriate rights and protect personal information"],3,"Responsible AI requires lawful, consented data use and privacy safeguards."],
+          ["What is inference in machine learning?",["Using a trained model to produce an output","Deleting a dataset","Installing a monitor","Writing a password"],0,"Inference is applying a trained model to new input."],
+          ["What should a learner do with a high-impact AI answer?",["Trust it automatically","Verify it with reliable sources and qualified people","Share passwords with it","Assume it is always unbiased"],1,"AI outputs need human verification, especially for important decisions."]
+        ],
+        "python-programming":[
+          ["Which function displays output in Python?",["input()","type()","print()","range()"],2,"print() displays values."],
+          ["Which is a valid Python string?",["'StudyMeld'","StudyMeld","[StudyMeld]","=StudyMeld"],0,"Strings are text values written inside quotes."],
+          ["Which keyword defines a function?",["class","def","return","import"],1,"The def keyword starts a function definition."],
+          ["What type does input() return by default?",["int","bool","float","str"],3,"input() returns text, which can be converted when needed."],
+          ["Which operator checks equality?",["==","=","!=","**"],0,"== compares values; = assigns a value."],
+          ["Which statement chooses between conditions?",["for","while","if","print"],2,"if runs a block when its condition is true."],
+          ["Which loop is commonly used to iterate over a list?",["try","for","def","with"],1,"A for loop iterates over items in a sequence."],
+          ["Which collection stores ordered items and can be changed?",["tuple","string","integer","list"],3,"Lists are ordered and mutable."],
+          ["How do you access a dictionary value by key?",["data[key]","data.key() only","data( key )","key.data"],0,"Square brackets retrieve a dictionary value by key."],
+          ["What is a common first debugging step?",["Delete the whole project","Ignore the error","Read the traceback and inspect the indicated line","Reinstall the operating system"],2,"Tracebacks help locate the line and type of failure."]
+        ],
+        "html-css":[
+          ["What is HTML mainly used for?",["Page structure and meaning","Database backups","Network routing","Image compression"],0,"HTML describes the structure and meaning of web content."],
+          ["Which element represents the main page content?",["<footer>","<main>","<title>","<meta>"],1,"The main element identifies the dominant content of a document."],
+          ["Why should informative images have alt text?",["To change their file size","To add animation","To provide a text alternative","To hide the image"],2,"Alt text communicates image information to users who cannot see it."],
+          ["A CSS rule contains:",["A selector and declarations","Only a paragraph","A database table","A browser password"],0,"CSS rules pair selectors with property-value declarations."],
+          ["Which selector targets a class named card?",["#card","card()",".card","*card"],2,"A dot selects a class in CSS."],
+          ["Which parts are in the CSS box model?",["CPU, RAM, SSD","Header, body, footer","Rows and columns only","Content, padding, border and margin"],3,"The box model describes content, padding, border and margin."],
+          ["Flexbox is especially useful for:",["One-dimensional layout","Encrypting files","Storing passwords","Writing HTML tags"],0,"Flexbox arranges items along a row or column."],
+          ["CSS Grid is designed for:",["Audio playback","Two-dimensional row and column layouts","Database authentication","Image alt text"],1,"Grid supports layouts with rows and columns."],
+          ["What helps a page adapt to different screen widths?",["Only fixed pixel widths","Removing all text","Flexible layouts and media queries","Using images as buttons"],2,"Responsive design uses flexible sizing and breakpoints."],
+          ["What should be associated with a form control?",["A random colour","An empty heading","A decorative icon only","A meaningful label"],3,"Labels make form controls easier to understand and access."]
+        ],
+        "javascript":[
+          ["Which declaration cannot be reassigned?",["const","let","var","function"],0,"const prevents reassignment of the binding."],
+          ["Which comparison is strict equality?",["=","===","==","!=="],1,"=== compares without automatic type coercion."],
+          ["What does DOM stand for?",["Data Output Method","Digital Object Memory","Document Object Model","Document Order Map"],2,"The DOM represents a web document as objects."],
+          ["What does querySelector() return?",["The first element matching a CSS selector","Every image file","A server password","A new browser tab"],0,"querySelector finds the first matching element."],
+          ["Which method attaches an event handler?",["innerHTML","parseInt","JSON.stringify","addEventListener"],3,"addEventListener registers a handler for an event."],
+          ["What does preventDefault() do in a form submit handler?",["Stops the default browser action","Deletes the form","Signs the user out","Encrypts the database"],0,"It prevents the default action, allowing custom handling."],
+          ["After fetch(), what should code check?",["Only the URL colour","response.ok or the HTTP status","The screen size","The user's name"],1,"fetch may resolve even for HTTP errors, so check response.ok."],
+          ["Why is server-side validation still needed?",["Browser validation is always disabled","It makes the page colourful","Client input can be changed or bypassed","It removes the need for authentication"],2,"Clients are untrusted; the server must validate requests."],
+          ["What does await do inside an async function?",["Deletes a promise","Creates a CSS rule","Stops all browser networking","Waits for a promise to settle and gives its result"],3,"await makes asynchronous code easier to read."],
+          ["Where should private API keys be stored?",["On a trusted server, not in public browser code","In a public HTML file","Inside a button label","In a public GitHub repository"],0,"Browser code is visible to users; private keys belong on a secure server."]
+        ],
+        "law-awareness":[
+          ["What is the Constitution of India?",["A private company policy","The supreme legal framework of India","A school timetable","A local newspaper"],1,"The Constitution establishes India's legal and governmental framework."],
+          ["Which values appear in the Preamble?",["Speed and profit only","Secrecy and privilege","Justice, liberty, equality and fraternity","Competition and advertising"],2,"These are among the values expressed in the Preamble."],
+          ["Fundamental Rights are mainly contained in:",["Part III","Part V only","Part IX only","The schedules only"],0,"Part III of the Constitution contains Fundamental Rights."],
+          ["Directive Principles are mainly in:",["Part I","Part II","Part III","Part IV"],3,"Part IV contains the Directive Principles of State Policy."],
+          ["Fundamental Duties are described in:",["Part II","Part IVA","Part VI","Part X"],1,"Part IVA contains Fundamental Duties."],
+          ["Which is a primary source for central Indian Acts?",["An anonymous social post","A forwarded screenshot","India Code","An unverified message"],2,"India Code is an official source for central legislation."],
+          ["Why check the date and amendments of a law?",["Laws and procedures can change","Older screenshots are always current","Dates do not matter","Headlines are complete laws"],0,"Current status and commencement matter when reading legislation."],
+          ["Does a general learning course provide legal advice for an individual case?",["Yes, automatically","Only from a quiz score","Always replaces a lawyer","No, seek a qualified lawyer for case-specific advice"],3,"Educational awareness is not a substitute for legal advice."],
+          ["What should you do with an unexpected OTP request?",["Share it to verify identity","Never share it; verify through an official channel","Post it publicly","Send it to an unknown caller"],1,"OTP codes should not be shared with callers or messages."],
+          ["Are Fundamental Rights without any lawful limits?",["Yes, in every situation","Only for adults","No, their scope and limits depend on constitutional and legal rules","They are optional"],2,"Rights are protected, but their application can involve lawful restrictions."]
+        ],
+        "spoken-english":[
+          ["Which is a complete simple sentence?",["I read books.","Read books I.","Books read I am.","I books reading."],0,"Subject-verb-object is a common clear sentence pattern."],
+          ["Choose the correct sentence:",["She are ready.","She is ready.","She am ready.","She be ready."],1,"Use is with she in the present tense of be."],
+          ["Which question is correct?",["Where you does study?","Where does you study?","Where do you study?","Where studying you?"],2,"Use do with you in a simple present question."],
+          ["Which sentence is present continuous?",["I study yesterday.","I studies now.","I studied now.","I am studying now."],3,"Present continuous uses am/is/are plus an -ing verb."],
+          ["Which sentence describes a completed past action?",["I practised yesterday.","I practise tomorrow.","I am practise now.","I practising every day."],0,"Practised is the simple past form."],
+          ["Which article fits: “I saw ___ elephant”?",["a","an","the always","no article"],1,"Use an before a vowel sound in this singular countable noun phrase."],
+          ["What is a polite clarification phrase?",["Speak faster!","That is wrong.","Could you repeat that, please?","I refuse to listen."],2,"This phrase politely asks someone to repeat information."],
+          ["Which phrase helps organise a presentation?",["Whatever","No idea","Anyway","First, next and finally"],3,"Signposting phrases help listeners follow the structure."],
+          ["What is the main goal of pronunciation practice?",["Clear, understandable communication","Copying one accent perfectly","Speaking as fast as possible","Avoiding all conversation"],0,"Understandability matters more than imitating a particular accent."],
+          ["What is a useful way to build speaking confidence?",["Never practise aloud","Regular low-pressure speaking practice","Memorise without understanding","Avoid feedback"],1,"Consistent practice and small improvements build confidence."]
+        ],
+        "digital-literacy":[
+          ["What does HTTPS provide?",["A guarantee that a site is honest","A free certificate","An encrypted connection to the site","A virus scan"],2,"HTTPS encrypts the connection but does not prove the site is trustworthy."],
+          ["What is a domain name?",["The address identifying a website","A keyboard shortcut","A file password","A type of printer"],0,"The domain identifies the website's internet address."],
+          ["What does multi-factor authentication add?",["A larger screen","An additional verification factor","More advertisements","A public password"],1,"MFA adds another check beyond the password."],
+          ["Should you share an OTP with an unexpected caller?",["Yes, if they sound official","Only at night","Post it online","No, never share it"],3,"An OTP is a security code and should remain private."],
+          ["Why install software updates?",["They can fix security issues and bugs","They always delete files","They reveal passwords","They disable all apps"],0,"Updates often include security fixes and improvements."],
+          ["Which format is commonly used for portable documents?",[".exe",".pdf",".mp3",".zip only"],1,"PDF is widely used for sharing documents."],
+          ["What is a useful email subject line?",["Hello","Urgent!!!","Specific and related to the message","A blank line"],2,"A clear subject helps the recipient understand the message."],
+          ["What does least-privilege sharing mean?",["Give everyone editor access","Make every file public","Share passwords with a group","Give only the access needed"],3,"Only the minimum necessary permissions should be granted."],
+          ["What is a digital footprint?",["Information about activity that may remain online","A shoe measurement","A computer cable","A printer setting"],0,"Posts, comments and shared files can contribute to a digital footprint."],
+          ["How should you verify a government service website?",["Trust any logo","Check the exact official domain and department","Follow a random message link","Share OTP with an agent"],1,"Verify the official domain and department before entering information."]
+        ],
+        "computer-basics":[
+          ["What does the CPU do?",["Displays images only","Stores files permanently","Executes instructions","Connects Wi-Fi only"],2,"The CPU executes program instructions."],
+          ["What is RAM mainly used for?",["Temporary working memory while programs run","Permanent archive only","Printing pages","Internet naming"],0,"RAM holds data and instructions currently in use."],
+          ["Which storage usually keeps data when power is off?",["CPU cache only","SSD","Keyboard","Monitor"],1,"An SSD is non-volatile storage."],
+          ["What is an operating system?",["A web page","A keyboard layout","A photo format","Software that manages hardware and applications"],3,"The OS manages system resources and provides user interaction."],
+          ["Which is an input device?",["Keyboard","Monitor","Speaker","Projector"],0,"A keyboard sends input to a computer."],
+          ["Which is an output device?",["Mouse","Monitor","Microphone","Scanner"],1,"A monitor displays output."],
+          ["What does a file extension often indicate?",["The user's age","The computer brand","The file type or format","The internet speed"],2,"Extensions such as .pdf and .jpg indicate common file formats."],
+          ["Why back up important files?",["To make the computer heavier","To slow down the system","To remove all folders","To recover information if the original is lost or damaged"],3,"Backups provide another copy if the original is unavailable."],
+          ["What is Wi-Fi?",["A wireless networking technology","A type of CPU","A file extension","A word processor"],0,"Wi-Fi connects devices to a network wirelessly."],
+          ["What is a sensible first troubleshooting step?",["Change many settings at once","Observe the error and check basic power or connection","Delete system files","Open the device casing"],1,"Start with simple checks and change one thing at a time."]
+        ],
+        "communication-skills":[
+          ["What is active listening?",["Planning your reply while ignoring others","Interrupting often","Paying attention and checking understanding","Changing the subject"],2,"Active listening includes attention, questions and summarising."],
+          ["A clear presentation usually includes:",["Opening, key points, example and conclusion","Only a long title","Unrelated facts","No conclusion"],0,"A simple structure helps the audience follow the message."],
+          ["How should you disagree respectfully?",["Attack the person","Focus on the idea and give a reason","Shout louder","Ignore the question"],1,"Respectful disagreement addresses the idea rather than the person."],
+          ["What should slides do?",["Contain every word spoken","Use tiny text","Replace the speaker","Support the explanation with readable information"],3,"Slides should support, not replace, the speaker."],
+          ["What does STAR stand for in interview answers?",["Situation, Task, Action, Result","Stop, Talk, Ask, Repeat","Study, Test, Answer, Read","Start, Time, Aim, Review"],0,"STAR is a structure for explaining an example."],
+          ["Should you invent experience in an interview?",["Yes, to impress","Only for easy questions","No, describe your real skills and learning honestly","Always claim expert level"],2,"Honest examples are more credible and safer."],
+          ["What is good interview etiquette?",["Arrive very late","Listen fully and be punctual","Interrupt every answer","Ignore the role description"],1,"Punctuality and attentive listening show respect."],
+          ["What should you do when a question is unclear?",["Guess wildly","Ignore it","End the interview","Ask politely for clarification"],3,"Clarifying helps you answer the actual question."],
+          ["What makes written communication effective?",["Clear, concise and organised wording","Very long unrelated paragraphs","All capital letters","No subject line"],0,"Concise, organised writing is easier to understand."],
+          ["What is a good response when you do not know an answer?",["Make up a fact","Blame the interviewer","Say honestly that you would check a reliable source","Change the subject"],2,"Honesty and a plan to verify are better than guessing."]
+        ]
+      };
+      let examsCreated=0,examsExisting=0;
+      for(const [courseId,items] of Object.entries(examBank)){
+        const ref=db.collection("courseExams").doc(courseId),snap=await ref.get();
+        if(snap.exists){examsExisting++;continue;}
+        const questions=items.map(([text,options,answer,explanation])=>({text,options,answer,explanation}));
+        await ref.create({courseId,title:"Starter Course Final Assessment",questions,status:"published",publishedBy:uid,publishedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
+        examsCreated++;
+      }
       await recordAdminActivity(uid,"seed","courseCurriculum","starter",{created,existing});
-      return {created,existing,total:created+existing};
+      return {created,existing,total:created+existing,examsCreated,examsExisting};
     }
     case "getCourseLessons": {
       const courseId=String(d.courseId||"").trim();
