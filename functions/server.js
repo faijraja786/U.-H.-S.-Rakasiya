@@ -1243,12 +1243,15 @@ async function run(name, req) {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
       const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-      if (!apiKey) fail("failed-precondition","Gemini API Key Render में उपलब्ध नहीं है।");
+      const customModelUrl = String(process.env.CUSTOM_MODEL_URL || "").trim();
+      if (!apiKey && !customModelUrl) fail("failed-precondition","AI service configured नहीं है। Render में GEMINI_API_KEY या CUSTOM_MODEL_URL configure करें।");
       const profileSnap = await db.doc("roles/" + uid).get();
       const profile = profileSnap.exists ? profileSnap.data() : {};
       const student = currentRole === "student";
       const anonymousStudent=student&&req.user?.firebase?.sign_in_provider==="anonymous";
-      const className = student ? (anonymousStudent?String(d.className||profile.className||"").trim():String(profile.className||"").trim()) : String(d.className || "").trim();
+      const learningPaths = Array.isArray(profile.learningPaths) ? profile.learningPaths : [];
+      const schoolLearner = student && learningPaths.includes("school");
+      const className = student ? (schoolLearner ? String(profile.className || "").trim() : "Skill learning") : String(d.className || "General learning").trim();
       const subject = String(d.subject || "सामान्य पढ़ाई").trim().slice(0,80);
       const topic = String(d.topic || ("कक्षा " + className + " का पाठ्यक्रम")).trim().slice(0,160);
       const question = String(d.question || "").trim().slice(0,3000);
@@ -1258,7 +1261,7 @@ async function run(name, req) {
         role: x.role === "model" ? "model" : "user",
         parts: [{ text: String(x.text || "").slice(0,1500) }]
       })).filter(x => x.parts[0].text) : [];
-      if (student && !className) fail("failed-precondition","पहले Student Profile में अपनी कक्षा भरें।");
+      if (schoolLearner && !className) fail("failed-precondition","AI Tutor इस्तेमाल करने से पहले अपनी School Class चुनें।");
       if (!question) fail("invalid-argument","अपना पढ़ाई से जुड़ा सवाल लिखें।");
       const prompt = [
         "You are StudyMeld Study Tutor for a school student in India.",
@@ -1269,15 +1272,21 @@ async function run(name, req) {
         "Do not invent textbook page numbers, board syllabus claims, citations or facts. If unsure, clearly say so.",
         "For mathematics, preserve exact mathematical notation. Write inline formulas as \\( ... \\) and display formulas as \\[ ... \\]. Use standard LaTeX commands such as \\frac{a}{b}, \\sqrt{x}, x^2, \\times, \div, \\le and \\ge; never replace formulas with vague words or malformed symbols.",
         "Do not ask for personal information. Avoid adult, dangerous or harmful content.",
-        "Student class: " + className,
+        "Learner level: " + className,
+        "Selected learning paths: " + (learningPaths.length ? learningPaths.join(", ") : "general learning"),
+        "For skill-based learning, explain from beginner level unless the learner specifies otherwise.",
         "Latest student question: " + question
       ].join("\n");
-      const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey);
-      const userParts=[{text:prompt}];if(image)userParts.push({inlineData:{mimeType:image.mimeType,data:image.data}});
-      const contents = [...history, { role:"user", parts:userParts }];
-      const response = await geminiHttpsRequest(endpoint, JSON.stringify({
-        contents, generationConfig:{maxOutputTokens:1400,temperature:0.35}
-      }), 90000);
+      let response;
+      if (customModelUrl && !apiKey) {
+        response = await learningModelRequest(prompt, { maxOutputTokens: 1400, temperature: 0.35, timeoutMs: 90000 });
+      } else {
+        const model = String(process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+        const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+        const userParts=[{text:prompt}];if(image)userParts.push({inlineData:{mimeType:image.mimeType,data:image.data}});
+        const contents = [...history, { role:"user", parts:userParts }];
+        response = await geminiHttpsRequest(endpoint, JSON.stringify({ contents, generationConfig:{maxOutputTokens:1400,temperature:0.35} }), 90000);
+      }
       let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{}
       if(!response.ok){
         const error=new Error(payload.error?.message||"AI Tutor अभी जवाब नहीं दे पाया।");
