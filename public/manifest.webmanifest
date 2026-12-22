@@ -1,7 +1,7 @@
 {
-  "name": "EduFuture • U.H.S. Rakasiya",
-  "short_name": "EduFuture",
-  "description": "Smart Learning Portal",
+  "name": "StudyMeld • U.H.S. Rakasiya",
+  "short_name": "StudyMeld",
+  "description": "StudyMeld Learning Platform",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
