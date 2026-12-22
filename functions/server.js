@@ -1735,8 +1735,9 @@ async function run(name, req) {
       if(d.privacyConsent!==true)fail("failed-precondition","Course enrolment से पहले privacy notice और आवश्यक parent/guardian permission की पुष्टि करें।");
       if(dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
       const ref=db.doc("courseEnrollments/"+uid+"_"+courseId),snap=await ref.get();
-      if(snap.exists)return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};
+      if(snap.exists){if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};}
       await ref.create({uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth,privacyConsent:true,...(isSchoolBatch?{className:"Class "+courseId.slice(6),board:schoolBoard,subjects:schoolSubjects}: {})},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);
       return {enrolled:true,enrollmentId:ref.id,profile:{fullName,fatherName,gender,dateOfBirth}};
     }
     case "seedStarterCurriculum": {
@@ -2145,7 +2146,9 @@ async function run(name, req) {
       const enrollments=await Promise.all(enrollmentSnap.docs.map(async enrollmentDoc=>{
         const data=enrollmentDoc.data(),courseId=String(data.courseId||"");
         const lessonSnap=await db.collection("courseLessons").where("courseId","==",courseId).get();
-        const published=lessonSnap.docs.filter(item=>item.data().published===true);
+        const selectedSubjects=new Set(Array.isArray(data.profile?.subjects)?data.profile.subjects:[]);
+        const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
+        const published=lessonSnap.docs.filter(item=>item.data().published===true&&(!isSchoolBatch||!selectedSubjects.size||selectedSubjects.has(item.data().section)));
         const completed=new Set(progressSnap.docs.filter(item=>item.data().courseId===courseId&&item.data().completed===true).map(item=>item.data().lessonId));
         return {
           courseId,profile:data.profile||{},attempts:Number(data.attempts||0),passed:data.passed===true,
