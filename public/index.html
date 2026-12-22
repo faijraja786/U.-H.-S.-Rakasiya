@@ -36,7 +36,7 @@
   <div class="ef-3d-float ef-float-star">✦</div>
   <div class="ef-3d-desk"></div>
   <div class="ef-3d-book"><div class="ef-book-page ef-book-left"><span class="ef-book-lines"></span><b>Explore</b><small>Ideas become knowledge.</small></div><div class="ef-book-page ef-book-right"><span class="ef-book-equation">E = mc²</span><span class="ef-book-lines"></span><small>Learn • Think • Create</small></div></div>
-  <div class="ef-3d-laptop"><div class="ef-laptop-screen"><div class="ef-laptop-ui"><span class="ef-laptop-brand">EF</span><span class="ef-laptop-label">YOUR LEARNING SPACE</span><b>Think beyond<br>the textbook.</b><div class="ef-laptop-bars"><i></i><i></i><i></i></div><small>StudyMeld • Class 6–12</small></div></div><div class="ef-laptop-base"></div></div>
+  <div class="ef-3d-laptop"><div class="ef-laptop-screen"><div class="ef-laptop-ui"><span class="ef-laptop-brand">SM</span><span class="ef-laptop-label">YOUR LEARNING SPACE</span><b>Think beyond<br>the textbook.</b><div class="ef-laptop-bars"><i></i><i></i><i></i></div><small>StudyMeld • Class 6–12</small></div></div><div class="ef-laptop-base"></div></div>
   <div class="ef-3d-notebook"><span>MY NOTES</span><i></i><i></i><i></i></div>
   <div class="ef-3d-pen ef-pen-one"></div><div class="ef-3d-pen ef-pen-two"></div>
   <div class="ef-3d-sticky"><b>Today's goal</b><span>Learn something<br>new ✦</span></div>
@@ -143,7 +143,8 @@
       sessionStorage.setItem("ef_selected_class", selected);
       document.querySelectorAll("[data-pick-class]").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
       const status = document.getElementById("guestStatus");
-      if (status) status.textContent = selected + " selected. Opening your class learning path…";\n      location.href = "./classes.html?class=" + encodeURIComponent(selected.replace("Class ",""));
+      if (status) status.textContent = selected + " selected. Opening your class learning path…";
+      location.href = "./classes.html?class=" + encodeURIComponent(selected.replace("Class ",""));
     }));
     document.addEventListener("click", event => {
       if (event.target.closest("[data-open-gyan]")) openGyan(event);
