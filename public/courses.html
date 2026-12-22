@@ -54,6 +54,21 @@ function showCertificate(c){
 }
 $("closeEnrol").onclick=()=>modal("enrolModal",false);$("closeCourse").onclick=()=>modal("courseModal",false);$("closeExam").onclick=()=>{if(examTimer){clearInterval(examTimer);examTimer=null}modal("examModal",false)};
 document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));render(b.dataset.filter)});
-onAuthStateChanged(auth,async user=>{currentUser=user;await load();const requestedCourse=new URLSearchParams(location.search).get("enrol");if(user&&requestedCourse){openCourse(requestedCourse);$("startEnrol")?.click();const saved=sessionStorage.getItem("sm_pending_enrol_data");if(saved){try{const d=JSON.parse(saved);$("fullName").value=d.fullName||"";$("privacyConsent").checked=d.privacyConsent===true;}catch{}sessionStorage.removeItem("sm_pending_enrol_data");}history.replaceState({}, "", location.pathname);}});
+onAuthStateChanged(auth,async user=>{
+ currentUser=user;await load();
+ const requestedCourse=new URLSearchParams(location.search).get("enrol");
+ if(user&&requestedCourse){
+  const existingData=await api("getMyCourseEnrollments").catch(()=>({enrollments:[]}));
+  const existing=(existingData.enrollments||[]).find(item=>item.courseId===requestedCourse);
+  const course=courses.find(item=>item.id===requestedCourse);
+  if(existing&&course){selectedCourse=course;await openLearning(course,{profile:existing.profile||{}});}
+  else{
+   openCourse(requestedCourse);$("startEnrol")?.click();
+   const saved=sessionStorage.getItem("sm_pending_enrol_data");
+   if(saved){try{const d=JSON.parse(saved);$("fullName").value=d.fullName||user.displayName||"";$("privacyConsent").checked=d.privacyConsent===true;}catch{}sessionStorage.removeItem("sm_pending_enrol_data");}
+  }
+  history.replaceState({}, "", location.pathname);
+ }
+});
 </script>
 </body></html>
