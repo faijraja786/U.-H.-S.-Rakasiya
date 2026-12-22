@@ -27,6 +27,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Prompt engineering is an iterative process: define success, test the prompt on varied examples, inspect failures and revise one part at a time. Evaluate factual accuracy, completeness, consistency, tone and whether the output follows the requested format. Keep a small test set so that improvements are measurable.\n\nPrompts do not remove model limitations. Check important claims against trusted sources, treat retrieved or user-provided text as data rather than instructions, and avoid requesting private or harmful information. Document the prompt version and the tests used.\n\nPractice: compare two prompt versions using the same three test cases."
+      },
+      {
+        "title": "Build: Build a reusable prompt template",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Create a prompt pack for a fictional school science tutor. Include fields for learner level, topic, prior knowledge, answer length, examples and output structure. Add a rule that the assistant must say when it is uncertain. Test the template with three different science topics and record whether the outputs follow the same structure.\n\nKeep the core instructions stable while changing only the input fields. Do not include personal student information. Save the template with a short usage guide and version number."
+      },
+      {
+        "title": "Evaluate: Evaluate and improve a prompt safely",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Create a small evaluation sheet with five test prompts: a clear request, an ambiguous request, a request with missing context, a conflicting instruction and a request that needs a factual source. Score each output for relevance, correctness, completeness and format. Revise one instruction at a time and compare the results.\n\nDocument failures instead of hiding them. A prompt is ready for reuse only when its limitations and review steps are clear."
       }
     ],
     "project": {
@@ -124,6 +138,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Production workflows need logs, monitoring and clear ownership. Track whether each run succeeded, how long it took and which step failed. Use a unique run identifier and avoid logging sensitive personal content. Alerts should tell an operator what failed without exposing secrets.\n\nHuman approval is important before external publication, financial actions, account changes or other consequential steps. Define a rollback or manual fallback. Test normal inputs, missing fields, duplicate events and service outages.\n\nPractice: write a short test plan with at least four failure cases and a human approval point."
+      },
+      {
+        "title": "Build: Build a small workflow prototype",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Prototype a workflow that receives a fictional learning question, checks that required fields exist, creates a draft summary and stores a run status. Use mock data and a manual approval step. Draw each step and identify what happens if an input is missing or a service is unavailable.\n\nKeep the prototype read-only: it should not send external messages, change accounts or perform purchases. Record each run using a unique ID."
+      },
+      {
+        "title": "Evaluate: Test retries, failures and approvals",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Test the workflow with valid input, missing input, duplicate input, a slow service and an unavailable service. Confirm that retries do not create duplicate outcomes. Check that logs contain run IDs and status but no passwords or private content.\n\nWrite a short operator guide describing how to pause the workflow, review a failed run and complete the task manually."
       }
     ],
     "project": {
@@ -221,6 +249,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "A publishing checklist should cover accuracy, permission, attribution, privacy, accessibility and audience suitability. Add captions or transcripts to audio-video content. Provide meaningful alt text for important images. Confirm that music, photos, fonts and clips are licensed for the intended use.\n\nFor educational content, cite trustworthy sources and distinguish evidence from creative illustration. Keep an approval step before public release. Store project files securely and remove unused personal data.\n\nPractice: review a sample media brief with a rights-and-quality checklist."
+      },
+      {
+        "title": "Build: Create a coherent media prototype",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Produce a short storyboard for an original educational explainer. Define the audience, learning objective, three scenes, narration and visual direction. Create or select only assets you are allowed to use. Check that the visuals support the learning objective rather than merely decorating the page.\n\nKeep a record of sources and permissions. Include captions or a transcript for spoken content and alt text for important images."
+      },
+      {
+        "title": "Evaluate: Review and package the media",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Review the draft for factual accuracy, readable text, continuity, sound quality, accessibility and rights. Ask a reviewer to check the content against the brief. Correct misleading visuals and label synthetic media when context requires it.\n\nPackage the final files with a source list, revision notes and a short explanation of limitations. Do not publish until the checklist is complete."
       }
     ],
     "project": {
@@ -318,6 +360,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Authentication establishes who is making a request; authorization determines what that identity may do. Use short-lived tokens where suitable, least-privilege roles, secure secret storage and server-side permission checks. Never trust a role supplied by the browser alone.\n\nTest invalid inputs, expired sessions, permission failures, rate limits and unavailable services. Log request IDs and outcomes without recording secrets. Before deployment, document the tool contract, data handled and escalation route to a human.\n\nPractice: create a test matrix for a chatbot API endpoint."
+      },
+      {
+        "title": "Build: Build a bounded chatbot prototype",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Design a small course FAQ chatbot with one read-only search tool. Define a strict input schema, allowed fields, response format and a clear fallback when no trusted answer is found. Use mock API responses first, then document the authentication and server-side validation needed for a real integration.\n\nThe model may suggest a tool call, but application code must validate it. Do not add account-changing tools to this beginner project."
+      },
+      {
+        "title": "Evaluate: Test agent boundaries and failure paths",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Test empty inputs, malformed arguments, expired authentication, a missing search result, repeated tool calls and an untrusted instruction inside retrieved text. Confirm that the chatbot refuses actions outside its tool permissions and does not reveal secrets.\n\nWrite an escalation message for questions the bot cannot answer and a test report showing expected versus actual behaviour."
       }
     ],
     "project": {
@@ -415,6 +471,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "A grounded answer should use retrieved evidence, cite the source passages and say when the collection does not contain enough information. Measure retrieval quality separately from answer quality. Useful checks include whether relevant passages appear near the top and whether each answer claim is supported.\n\nDocuments can contain outdated or malicious instructions. Treat retrieved text as untrusted reference material, preserve access controls and filter sensitive content. Keep a human review route for high-impact topics.\n\nPractice: create five test questions and mark which source passage should support each answer."
+      },
+      {
+        "title": "Build: Build a small grounded knowledge collection",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Use a small set of public or fictional documents. Record each document title, version, source and access level. Split the text into passages with clear boundaries and create a searchable index using an approved embedding or keyword-search tool. Keep the original documents so that every passage can be traced to its source.\n\nDo not index private files without permission. Add a process for removing a document and its chunks when it becomes outdated."
+      },
+      {
+        "title": "Evaluate: Test retrieval and grounded answers",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Prepare five questions with known supporting passages and two questions that the collection cannot answer. Check whether the right passages are retrieved and whether the generated answer stays within the evidence. Require source references and a clear “not found” response when evidence is missing.\n\nRecord false matches, missed passages and outdated content. Improve chunking or metadata filters, then repeat the same test set."
       }
     ],
     "project": {
@@ -512,6 +582,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Model preparation may include selecting features, encoding categories, scaling numerical values and splitting data. Fit preprocessing steps on training data only, then apply the same fitted steps to validation and test data. This prevents information from the evaluation set leaking into training.\n\nRecord the dataset version, transformations, target variable and evaluation method. A reproducible notebook should explain each step and produce the same results when rerun with the same inputs.\n\nPractice: draw a pipeline from raw CSV to a train/test split."
+      },
+      {
+        "title": "Build: Build a reproducible data notebook",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Create a small fictional CSV with a few categories and numerical fields. Load it, inspect the schema, count missing values and duplicates, clean inconsistent labels and calculate simple summaries. Keep the raw input unchanged and explain every transformation in a notebook or script.\n\nDo not use real personal records. Add comments and a short README so another learner can reproduce the work."
+      },
+      {
+        "title": "Evaluate: Validate the data pipeline",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Run the pipeline on a second file with missing fields, unexpected categories and duplicate rows. Confirm that invalid data is reported clearly rather than silently producing misleading results. Separate training and test data before any model experiment and avoid fitting preprocessing steps on test data.\n\nRecord the output schema, known limitations and how to rerun the pipeline."
       }
     ],
     "project": {
@@ -609,6 +693,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Evaluate an adapted model on examples it has not seen. Compare it with the original model using the same tests. Measure task accuracy, format adherence, refusal behaviour where appropriate, bias and regressions on general tasks. Include difficult and ambiguous examples.\n\nVersion the model and keep a rollback option. Monitor real-world feedback and retrain only when there is a justified need and approved data. Document known limitations for users.\n\nPractice: design a simple before-and-after evaluation table."
+      },
+      {
+        "title": "Build: Prepare a reviewed training dataset",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Create a small fictional instruction-response dataset for one narrow task. Write a consistent format, review every answer, remove duplicates and ensure that examples do not contain private information. Split examples into training and evaluation sets before training.\n\nCompare the fine-tuning approach with a prompt-only baseline. Explain what behaviour you want to improve and why retrieval or ordinary configuration may not be enough."
+      },
+      {
+        "title": "Evaluate: Evaluate the adapted model",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Use unseen evaluation examples to compare the base and adapted model. Include normal, ambiguous and out-of-scope requests. Score correctness, instruction following, format, safety and regressions on general tasks. Record the base model version and training configuration.\n\nDo not claim improvement from one example. Summarise results, known limitations and the conditions under which you would roll back."
       }
     ],
     "project": {
@@ -706,6 +804,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "A model generalises when it performs well on new data. Overfitting occurs when it learns training details that do not transfer; underfitting occurs when it cannot capture important patterns. More features or a larger model do not guarantee improvement.\n\nCheck data quality, representativeness, fairness and the cost of different errors. Document limitations and monitor performance as real-world data changes. Human review may be necessary when decisions affect people.\n\nPractice: suggest two ways to investigate a model that performs well in training but poorly on test data."
+      },
+      {
+        "title": "Build: Build a baseline model plan",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Choose a small, permitted and non-sensitive dataset for a clearly defined prediction task. Identify the target, features and a simple baseline. Decide how to split the data and choose metrics that reflect the cost of different errors.\n\nWrite the plan before training. Explain what information would be unavailable at prediction time and how you will prevent leakage."
+      },
+      {
+        "title": "Evaluate: Analyse model errors",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Compare training and test performance and inspect a confusion matrix or error distribution. Review examples the model gets wrong and consider whether the errors cluster around a category or data condition. Try one improvement at a time and keep the test set separate.\n\nWrite a short report with metrics, limitations, fairness considerations and a recommendation about whether the model is useful for the defined task."
       }
     ],
     "project": {
@@ -803,6 +915,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Different architectures suit different data. Convolutional networks are common in image tasks; recurrent and transformer-based approaches have been used for sequences and language. The best architecture depends on data, compute, latency and the task.\n\nDeep models can be expensive and difficult to interpret. Evaluate robustness, fairness, privacy and environmental cost. Keep a clear human escalation route for important decisions and explain limitations to users.\n\nPractice: compare an image-classification task with a text-classification task and identify different data needs."
+      },
+      {
+        "title": "Build: Design a neural-network experiment",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Choose a simple learning task and sketch the network inputs, layers and outputs. Define the loss function, optimiser, learning rate and evaluation split. Start with a small baseline and record compute requirements before attempting a larger model.\n\nDescribe what each layer is intended to learn at a high level. Keep the experiment reproducible by recording library versions, random seed and dataset version."
+      },
+      {
+        "title": "Evaluate: Read training curves and diagnose",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Compare training and validation loss across epochs. Identify signs of overfitting, underfitting or unstable optimisation. Propose one controlled change, such as early stopping or regularisation, and explain why it might help.\n\nSummarise the result without claiming that a more complex model is automatically better. Include resource use, error examples and a rollback to the baseline."
       }
     ],
     "project": {
@@ -900,6 +1026,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "NLP evaluation depends on the task. Classification may use precision and recall; translation and generation need a mix of automatic metrics and human review. Check factuality, fluency, coverage, bias, language variation and harmful failure modes.\n\nUse consented, representative data and avoid exposing private text. Test code-switching and spelling variation when serving multilingual users. Make uncertainty clear and provide a way to report errors.\n\nPractice: prepare a small evaluation rubric for a Hindi-English FAQ assistant."
+      },
+      {
+        "title": "Build: Build a small multilingual text task",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Create a tiny fictional dataset of short messages in Hindi, English and mixed Hindi-English. Define a small set of categories and write consistent labels. Inspect spelling variation and code-switching before choosing preprocessing steps.\n\nBuild a simple baseline such as keyword rules or TF-IDF classification. Keep the data synthetic and do not include real conversations or personal details."
+      },
+      {
+        "title": "Evaluate: Evaluate language coverage",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Test the model on messages with spelling variation, regional phrasing, code-switching and ambiguous meaning. Report per-language and per-category results rather than only one overall score. Review incorrect predictions with a human and update the dataset only when labels are justified.\n\nDocument unsupported languages and phrases. Provide a way for users to correct errors and avoid using the classifier as the sole basis for consequential decisions."
       }
     ],
     "project": {
@@ -997,6 +1137,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Images may contain identifiable people or sensitive information. Collect and use them only with appropriate permission and safeguards. Minimise storage, restrict access and define retention periods. Do not infer sensitive personal traits from appearance.\n\nVision systems can fail under unfamiliar conditions. Communicate limitations, provide human review and avoid using a model as the sole basis for consequential decisions. Secure image uploads and remove metadata when it is not needed.\n\nPractice: write a privacy and safety checklist for a classroom plant-identification app."
+      },
+      {
+        "title": "Build: Plan an image dataset responsibly",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Choose a non-sensitive object-recognition task, such as identifying types of leaves or classroom objects. Define the classes, image conditions and label rules. Use images you created or have permission to use, and avoid collecting identifiable people.\n\nCreate a dataset inventory and split images into training, validation and test groups without near-duplicate leakage. Record resolution and known collection limitations."
+      },
+      {
+        "title": "Evaluate: Review visual model errors",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Test images under different lighting, angles, backgrounds and device cameras. Inspect false positives and false negatives for each class. Use a confusion matrix and representative examples to explain where the model is reliable and where it needs human review.\n\nDocument privacy, permissions and failure conditions. Do not infer sensitive personal traits from images or use the prototype for consequential decisions."
       }
     ],
     "project": {
@@ -1094,6 +1248,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "A useful analysis report states the question, data source, method, findings, uncertainty and limitations. Separate measured results from recommendations. Explain what the data cannot establish and what additional evidence would help.\n\nProtect privacy by aggregating or de-identifying data where appropriate. Share only information the audience is authorised to see. Keep calculations reproducible so another analyst can check the result.\n\nPractice: write a five-sentence summary of a fictional trend without claiming causation."
+      },
+      {
+        "title": "Build: Create a clear analysis dashboard",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Use a fictional aggregate dataset and define two questions before creating charts. Clean labels, check missing values and calculate suitable summaries. Choose chart types that match the question and label every axis, unit and time period.\n\nKeep the dashboard simple and include the data source, sample size and date range. Avoid showing small groups if that could reveal personal information."
+      },
+      {
+        "title": "Evaluate: Write an evidence-based insight report",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Write a concise report containing the question, data, method, findings and limitations. Separate correlation from causation and explain uncertainty. Include one chart that supports the main finding and one note about what additional evidence would be needed.\n\nAsk another learner to reproduce one calculation. Correct any ambiguity and keep the final report traceable to the source data."
       }
     ],
     "project": {
@@ -1191,6 +1359,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Assess risk by considering possible harms, likelihood, severity, affected groups and available safeguards. Test normal and unusual cases. Define who can pause the system, investigate incidents and communicate corrections. Human oversight must be meaningful, not merely a button that people are expected to click.\n\nFor high-impact areas such as health, law, finance or education access, AI should not replace qualified judgement. Keep audit records and monitor for changes in performance or misuse.\n\nPractice: create a risk register with three risks, mitigations and responsible owners."
+      },
+      {
+        "title": "Build: Complete an AI impact review",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Choose a fictional low-risk AI helper and identify users, affected groups, data collected and possible harms. Rate each risk by likelihood and severity, then propose a practical safeguard and an accountable owner. Include privacy, fairness, security, accessibility and transparency.\n\nAsk what happens when the system is wrong or unavailable. Define when a human must review the output and how a user can raise a concern."
+      },
+      {
+        "title": "Evaluate: Run a safety and governance tabletop test",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Walk through three scenarios: a biased result, a data exposure concern and an incorrect answer that a user wants to challenge. For each scenario, define who investigates, how the system can be paused, what evidence is retained and how users are informed.\n\nCreate a short governance note with approval criteria, monitoring responsibilities and a process for correcting or retiring the system."
       }
     ],
     "project": {
@@ -1288,6 +1470,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Voice data can identify a person and reveal private information. Obtain permission before recording or cloning a voice, explain storage and use, and provide deletion controls. Do not imitate someone’s voice without permission or misrepresent synthetic speech as a real recording.\n\nAdd captions, transcripts and controls for playback speed or volume where possible. Monitor recognition errors and give users a way to correct transcripts. Keep sensitive audio access restricted and retention limited.\n\nPractice: draft a short consent and accessibility checklist for a speech-learning tool."
+      },
+      {
+        "title": "Build: Prototype a speech-learning flow",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Design a speech practice activity using a short fictional sentence. Map the microphone permission, recording, speech-to-text, transcript review and learner feedback steps. Use test audio with consent and provide a text alternative for learners who cannot or do not wish to record speech.\n\nDo not clone a real person's voice. Explain what is recorded, why it is needed and how a learner can delete it."
+      },
+      {
+        "title": "Evaluate: Evaluate speech quality and accessibility",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Test the flow with different speaking speeds, background noise and mixed Hindi-English phrases. Review recognition errors and allow the learner to correct the transcript. Check captions, playback controls, keyboard access and the clarity of consent messages.\n\nDocument supported languages and known limitations. Delete test audio when it is no longer needed and restrict access to any retained recordings."
       }
     ],
     "project": {
@@ -1385,6 +1581,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Evaluate retrieval with a fixed set of questions and known relevant passages. Measure whether relevant results appear near the top, inspect false matches and test filters. Tune chunking, metadata and search settings based on evidence rather than guesswork.\n\nTreat stored documents as sensitive data where appropriate. Enforce access checks before retrieval, protect service credentials and do not expose an unrestricted vector query endpoint to the public. Back up indexes and document re-indexing steps.\n\nPractice: write five retrieval tests, including one that must not reveal a restricted document."
+      },
+      {
+        "title": "Build: Design a vector search prototype",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Use a small collection of public or fictional learning passages. Choose an embedding model, record its version and define metadata such as subject, language and document version. Create vectors and store them with stable source identifiers.\n\nAdd filters that limit results to the correct subject and access scope. Keep a way to trace each result back to its source passage and remove stale chunks when documents change."
+      },
+      {
+        "title": "Evaluate: Evaluate search relevance and access",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Create a fixed test set with expected relevant passages. Measure whether the right result appears near the top and inspect false matches. Test metadata filters with restricted and unrestricted documents to confirm that users cannot retrieve material they should not see.\n\nDocument re-indexing, backup and model-version migration steps. Keep credentials on the server and avoid exposing unrestricted vector queries."
       }
     ],
     "project": {
@@ -1482,6 +1692,20 @@ module.exports = [
         "order": 3,
         "minutes": 25,
         "body": "Monitor service health, latency, error rates, resource use and model quality. Data drift means incoming data changes; concept drift means the relationship between inputs and outcomes changes. Monitoring signals should trigger investigation, not automatic retraining without review.\n\nTrack model versions, approvals, evaluation results and incidents. Avoid logging sensitive inputs. Set ownership for alerts and review performance across relevant groups. Retire models that are no longer safe or useful.\n\nPractice: define three monitoring metrics and the action an owner should take when each crosses a threshold."
+      },
+      {
+        "title": "Build: Package a model release",
+        "section": "Module 4 · Build",
+        "order": 4,
+        "minutes": 30,
+        "body": "Choose a small model or mock inference service and define its input and output contract. Record the model version, code version, dependencies and evaluation results. Add input validation, timeouts, resource limits and clear error responses.\n\nDeploy first to a staging environment. Keep credentials in environment variables or a secret manager and never commit them to source control. Write a smoke test that confirms the service starts and responds as expected."
+      },
+      {
+        "title": "Evaluate: Create a monitoring and rollback plan",
+        "section": "Module 5 · Evaluate",
+        "order": 5,
+        "minutes": 30,
+        "body": "Define service metrics such as availability, latency, error rate and resource use, plus model-quality signals that can be measured safely. Assign an owner to each alert and explain how to investigate data drift or a sudden increase in errors.\n\nDocument how to restore the previous stable model, verify recovery and communicate an incident. Do not automatically retrain or replace a production model without evaluation and approval."
       }
     ],
     "project": {
