@@ -3,6 +3,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
+const vm=require("node:vm");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 const app=read("public/app.js");
 const server=read("functions/server.js");
@@ -31,6 +32,9 @@ test("student login opens a compact dashboard with independent school and skill 
 test("school class selector offers every class from 6 through 12",()=>{
   assert.match(classes,/for\(let n=6;n<=12;n\+\+\)/);
   assert.match(classes,/courses\.html\?enrol=class-/);
+  const inline=classes.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+  assert.ok(inline);
+  assert.doesNotThrow(()=>new vm.Script(inline));
   assert.match(courses,/schoolDetails/);
   assert.match(batchAdmin,/value="class-12"/);
   assert.match(lessonAdmin,/value="class-6"/);
