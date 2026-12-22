@@ -153,7 +153,8 @@ onAuthStateChanged(auth,async u=>{
     openApp();
     tab="home";
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!Array.isArray(profile.learningPaths)||!profile.learningPaths.length||(profile.learningPaths.includes("school")&&(!profile.className||!profile.board||!profile.medium)))){showStudentProfileSetup(u,profile);return;}
-    if(!u.isAnonymous&&continuePendingCourseEnrollment())return;\n    if(!u.isAnonymous&&continuePendingCourseEnrollment())return;
+    if(!u.isAnonymous&&continuePendingCourseEnrollment())return;
+    if(!u.isAnonymous&&continuePendingCourseEnrollment())return;
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
   }catch(e){
@@ -227,7 +228,8 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=false;premiumAction.style.display="inline-flex";}
-  let tabs=studentTabs.filter(x=>x[0]!=="premium");\n  if(role==="student"&&!((studentProfile.learningPaths||[]).includes("spoken-english")))tabs=tabs.filter(x=>x[0]!=="jack");
+  let tabs=studentTabs.filter(x=>x[0]!=="premium");
+  if(role==="student"&&!((studentProfile.learningPaths||[]).includes("spoken-english")))tabs=tabs.filter(x=>x[0]!=="jack");
   if(role==="teacher")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"]];
   if(role==="admin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"]];
   if(role==="superadmin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["overview","Institution Report"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"],["super","System Control"]];
