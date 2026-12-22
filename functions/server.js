@@ -1698,7 +1698,7 @@ async function run(name, req) {
         for(const file of (Array.isArray(item.materials)?item.materials:[])){
           let url="";
           if(file.storagePath){try{url=await signedStorageUrl(file.storagePath,1800)}catch(error){console.error("Course material signing failed:",error.message)}}
-          else if(/^https?:\\/\\//i.test(String(file.url||"")))url=String(file.url);
+          else if(String(file.url||"").startsWith("https://"))url=String(file.url);
           materials.push({title:String(file.title||"Study material"),type:file.type==="image"?"image":"pdf",url});
         }
         lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",estimatedMinutes:item.estimatedMinutes||10,materials});
@@ -1712,7 +1712,7 @@ async function run(name, req) {
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills"]);
       if(!allowed.has(courseId)||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
       const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
-      if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!/^https?:\\/\\//i.test(x.url))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
+      if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!x.url.startsWith("https://"))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
       const order=Math.max(1,Math.min(10000,Number(d.order)||1));
       const requestedId=String(d.id||"").trim();
       if(requestedId&&!/^[A-Za-z0-9_-]{10,100}$/.test(requestedId))fail("invalid-argument","Lesson ID format is not valid.");
