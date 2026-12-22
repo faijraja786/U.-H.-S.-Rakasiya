@@ -10,8 +10,8 @@ test("AI Academy contains all 16 unique batches", () => {
 
 test("each batch has three ordered, substantial shared lessons", () => {
   for (const batch of batches) {
-    assert.equal(batch.lessons.length, 3, batch.id);
-    assert.deepEqual(batch.lessons.map(x => x.order), [1, 2, 3], batch.id);
+    assert.equal(batch.lessons.length, 5, batch.id);
+    assert.deepEqual(batch.lessons.map(x => x.order), [1, 2, 3, 4, 5], batch.id);
     for (const lesson of batch.lessons) {
       assert.ok(lesson.title.length >= 12, batch.id + " title");
       assert.ok(lesson.body.length >= 300, batch.id + " lesson body");
