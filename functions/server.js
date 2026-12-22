@@ -5,6 +5,7 @@ const { getFirestore, FieldValue, Timestamp, FieldPath } = require("firebase-adm
 const { getAuth } = require("firebase-admin/auth");
 const https = require("https");
 const crypto = require("crypto");
+const aiAcademyCurriculum = require("./ai-academy-curriculum");
 
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON environment variable is required.");
@@ -1909,6 +1910,26 @@ async function run(name, req) {
       await recordAdminActivity(uid,"seed","courseCurriculum","starter",{created,existing});
       return {created,existing,total:created+existing,examsCreated,examsExisting};
     }
+    case "seedAIAcademyCurriculum": {
+      await requireAdmin(req);
+      let created=0,existing=0,projectsCreated=0,assessmentsCreated=0;
+      for(const batch of aiAcademyCurriculum){
+        const snap=await db.collection("courseLessons").where("courseId","==",batch.id).get();
+        const existingOrders=new Set(snap.docs.filter(doc=>doc.data().published===true).map(doc=>Number(doc.data().order)));
+        for(const lesson of batch.lessons){
+          if(existingOrders.has(lesson.order)){existing++;continue;}
+          const ref=db.collection("courseLessons").doc();
+          await ref.create({courseId:batch.id,title:lesson.title,body:lesson.body,section:lesson.section,order:lesson.order,estimatedMinutes:lesson.minutes,materials:[],published:true,source:"studymeld-ai-academy-v1",updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+          created++;
+        }
+        const projectRef=db.doc("courseProjects/"+batch.id),projectSnap=await projectRef.get();
+        if(!projectSnap.exists){await projectRef.create({courseId:batch.id,...batch.project,status:"published",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});projectsCreated++;}
+        const assessmentRef=db.doc("courseModuleAssessments/"+batch.id),assessmentSnap=await assessmentRef.get();
+        if(!assessmentSnap.exists){await assessmentRef.create({courseId:batch.id,questions:batch.assessment,status:"published",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});assessmentsCreated++;}
+      }
+      await recordAdminActivity(uid,"seed","aiAcademyCurriculum","v1",{created,existing,projectsCreated,assessmentsCreated});
+      return {created,existing,total:created+existing,projectsCreated,assessmentsCreated,batches:aiAcademyCurriculum.length};
+    }
     case "getCourseLessons": {
       const courseId=String(d.courseId||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment"]);
@@ -1928,7 +1949,10 @@ async function run(name, req) {
         lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",estimatedMinutes:item.estimatedMinutes||10,materials});
       }
       const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
-      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId)};
+      const [projectSnap,assessmentSnap]=await Promise.all([db.doc("courseProjects/"+courseId).get(),db.doc("courseModuleAssessments/"+courseId).get()]);
+      const project=projectSnap.exists&&projectSnap.data().status==="published"?projectSnap.data():null;
+      const assessment=assessmentSnap.exists&&assessmentSnap.data().status==="published"?(assessmentSnap.data().questions||[]).map((q,index)=>({id:String(index),question:q.question,options:q.options})): [];
+      return {lessons,completedLessonIds:progress.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId),project,assessment};
     }
     case "getCourseCatalogAdmin": {
       await requireAdmin(req);
@@ -1984,6 +2008,26 @@ async function run(name, req) {
       const ref=db.doc("courseLessonProgress/"+uid+"_"+courseId+"_"+lessonId);
       await ref.set({uid,courseId,lessonId,completed,updatedAt:FieldValue.serverTimestamp()},{merge:true});
       return {updated:true,completed};
+    }
+    case "submitCourseModuleAssessment": {
+      const courseId=String(d.courseId||"").trim(),answers=Array.isArray(d.answers)?d.answers:[];
+      const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
+      if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
+      const [lessonsSnap,progressSnap,assessmentSnap]=await Promise.all([
+        db.collection("courseLessons").where("courseId","==",courseId).get(),
+        db.collection("courseLessonProgress").where("uid","==",uid).get(),
+        db.doc("courseModuleAssessments/"+courseId).get()
+      ]);
+      if(!assessmentSnap.exists||assessmentSnap.data().status!=="published")fail("failed-precondition","Module assessment अभी उपलब्ध नहीं है।");
+      const published=lessonsSnap.docs.filter(x=>x.data().published===true);
+      const completed=new Set(progressSnap.docs.filter(x=>x.data().courseId===courseId&&x.data().completed===true).map(x=>x.data().lessonId));
+      if(!published.length||published.some(x=>!completed.has(x.id)))fail("failed-precondition","Assessment से पहले सभी core lessons complete करें।");
+      const questions=assessmentSnap.data().questions||[];
+      if(answers.length!==questions.length||answers.some(x=>!Number.isInteger(Number(x))||Number(x)<0||Number(x)>3))fail("invalid-argument","हर assessment question का valid answer चुनें।");
+      const correct=questions.reduce((n,q,i)=>n+(Number(answers[i])===Number(q.answer)?1:0),0);
+      const result={uid,courseId,correct,total:questions.length,percentage:Math.round(correct/questions.length*100),submittedAt:FieldValue.serverTimestamp()};
+      await db.collection("courseModuleAssessmentAttempts").add(result);
+      return {correct,total:questions.length,percentage:result.percentage,passed:result.percentage>=60,explanations:questions.map((q,i)=>({correct:Number(answers[i])===Number(q.answer),answer:q.answer,explanation:q.explanation}))};
     }
     case "getCourseExam": {
       const courseId=String(d.courseId||"").trim();
