@@ -15,6 +15,7 @@ test("each batch has three ordered, substantial shared lessons", () => {
     for (const lesson of batch.lessons) {
       assert.ok(lesson.title.length >= 12, batch.id + " title");
       assert.ok(lesson.body.length >= 300, batch.id + " lesson body");
+      assert.ok(Array.isArray(lesson.revisionNotes) && lesson.revisionNotes.length >= 3, batch.id + " revision notes");
       assert.ok(lesson.minutes >= 10, batch.id + " duration");
     }
   }
