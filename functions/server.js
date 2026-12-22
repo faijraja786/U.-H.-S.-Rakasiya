@@ -266,7 +266,7 @@ async function ensureStarterCurriculum(courseId, uid) {
   for(let index=0;index<course.lessons.length;index++){
     const [title,body]=course.lessons[index],id="starter_"+courseId+"_"+(index+1);
     const ref=db.collection("courseLessons").doc(id);
-    await createIfMissing(ref,{courseId,title,body,section:"Starter module",order:index+1,estimatedMinutes:12,revisionNotes:body.split("\\n\\n").slice(0,4),materials:[],published:true,seeded:true,source:"studymeld-starter-curriculum-v1",updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+    await createIfMissing(ref,{courseId,title,body,section:"Starter module",order:index+1,estimatedMinutes:12,revisionNotes:body.split("\n\n").slice(0,4),materials:[],published:true,seeded:true,source:"studymeld-starter-curriculum-v1",updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
   }
   const bank=starterCurriculum.examBank[courseId]||[];
   const assessmentRef=db.doc("courseModuleAssessments/"+courseId);
@@ -1839,7 +1839,7 @@ async function run(name, req) {
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
       const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
-      if(isSchoolBatch)await ensureSchoolCurriculum(courseId,uid);else await ensureAIAcademyCurriculum(courseId,uid);
+      await ensureCourseCurriculum(courseId,uid);
       const selectedSubjects=new Set(Array.isArray(enrollment.data().profile?.subjects)?enrollment.data().profile.subjects:[]);
       const snap=await db.collection("courseLessons").where("courseId","==",courseId).get();
       const visibleDocs=snap.docs.filter(x=>x.data().published===true&&(!isSchoolBatch||!selectedSubjects.size||selectedSubjects.has(x.data().section))).sort((a,b)=>(Number(a.data().order)||0)-(Number(b.data().order)||0));
