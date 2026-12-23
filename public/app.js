@@ -49,7 +49,7 @@ async function uploadNoticeFile(id,file){
 }
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("StudyMeld: browser persistence unavailable; continuing with default Firebase Auth persistence.",e)}
-let user=null, role="student", tab="home", activeQuiz=null, answers={}, timer=null, activeQrStop=null, studentProfile={};
+let user=null, role="student", tab="home", activeQuiz=null, answers={}, timer=null, activeQrStop=null, studentProfile={}, authStateVersion=0;
 
 function friendlyAuthError(error){
   const code=String(error?.code||"");
@@ -73,7 +73,9 @@ function msg(t,ok=false){const node=$("authMessage");if(!node)return;node.textCo
 function alertMsg(t){window.alert(t)}
 function panel(title,body){
   const warning=window.__efApiWarning?'<p class="ef-api-status" role="status"><span aria-hidden="true">●</span> आपका account सुरक्षित रूप से sign in है। कुछ online सुविधाएँ server connection बहाल होने पर फिर उपलब्ध होंगी।</p>':"";
-  $("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">STUDYMELD • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+warning+body+'</div></section>'
+  const back=tab!=="home"?'<button id="workspaceBack" class="sm-workspace-back" type="button">← Back</button>':"";
+  $("view").innerHTML=back+'<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">STUDYMELD • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+warning+body+'</div></section>';
+  const backButton=$("workspaceBack");if(backButton)backButton.onclick=()=>{if(Number(history.state?.smIndex)>0)history.back();else{tab="home";render();}};
 }
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
 function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").hidden=false }
@@ -118,9 +120,10 @@ $("menuToggle").onclick=()=>{
   else $("app").classList.toggle("sidebar-collapsed");
 };
 $("sidebarOverlay").onclick=closeWorkspaceMenu;
-$("logout").onclick=()=>signOut(auth);
+$("logout").onclick=()=>{if(window.confirm("क्या आप StudyMeld से logout करना चाहते हैं?"))signOut(auth).catch(error=>alertMsg(friendlyAuthError(error)));};
 
 onAuthStateChanged(auth,async u=>{
+  const stateVersion=++authStateVersion;
   user=u;if(!u){if(new URLSearchParams(location.search).get("signIn")==="course")openLogin();else openPublicHome();return}
   try{
     let backendReady=true,roleInfo={role:"student"};
@@ -142,6 +145,7 @@ onAuthStateChanged(auth,async u=>{
       if(backendReady){try{await call("saveStudentProfile",guestProfile);profileSnap=await getDoc(doc(db,"roles",u.uid));profile=profileSnap.exists()?profileSnap.data():guestProfile}catch(guestError){window.__efApiWarning=true;profile=guestProfile;console.warn("Guest profile sync unavailable:",guestError)}}else profile=guestProfile;
       studentProfile=profile;
     }
+    if(stateVersion!==authStateVersion)return;
     const displayName=profile.displayName||u.displayName||u.email||"Guest Learner";
     $("identity").textContent=displayName;
     $("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");
@@ -158,6 +162,7 @@ onAuthStateChanged(auth,async u=>{
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
   }catch(e){
+    if(stateVersion!==authStateVersion)return;
     console.error("StudyMeld workspace setup failed after sign-in:",e);
     window.__efApiWarning=true;role="student";openApp();
     panel("You are signed in",'<p>Your Firebase sign-in session is active, but the workspace could not finish loading because a data service did not respond. Your account has not been signed out.</p><button id="retryRoleVerification" class="primary" type="button">Try again ↗</button>');
@@ -225,6 +230,8 @@ function closeWorkspaceMenu(){
   $("menuToggle").setAttribute("aria-expanded","false");
 }
 function render(){
+  if(!window.__smHandlingPop&&history.state?.smTab!==tab){const oldIndex=Number(history.state?.smIndex);history.pushState({smTab:tab,smIndex:Number.isFinite(oldIndex)?oldIndex+1:0},"","#"+encodeURIComponent(tab));}
+  window.__smHandlingPop=false;
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   let tabs=studentTabs;
 
@@ -260,6 +267,7 @@ function render(){
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();closeWorkspaceMenu()});
   (pages[tab]||homePage)().catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
 }
+window.addEventListener("popstate",event=>{if(!$("app")||$("app").hidden)return;if(event.state?.smTab){tab=String(event.state.smTab);window.__smHandlingPop=true;render();}else{tab="home";window.__smHandlingPop=true;render();}});
 async function superOverviewPage(){
   const [quizSnap,admins,students]=await Promise.all([
     getDocs(collection(db,"quizzes")),
