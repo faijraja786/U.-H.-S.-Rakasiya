@@ -43,3 +43,32 @@ test("login branding uses the committed StudyMeld logo asset directly", () => {
   assert.match(html, /class="brand-mark" src="\.\/assets\/studymeld-logo\.webp"/);
   assert.match(read("public/studymeld.css"), /#auth img\.brand-mark/);
 });
+
+test("course duration labels parse numeric day, week and month values", () => {
+  const batches = read("public/batches.js");
+  assert.match(batches, /match\(/\(\\d\+\)\\s\*\(day\|days\|week\|weeks\|month\|months\)\//i\)/);
+  const durationPattern = /(\d+)\s*(day|days|week|weeks|month|months)/i;
+  assert.equal("8 weeks".match(durationPattern)?.[1], "8");
+  assert.equal("6 months".match(durationPattern)?.[1], "6");
+});
+
+test("enrolment creation is safe when two requests race", () => {
+  const server = read("functions/server.js");
+  const route = server.slice(server.indexOf('case "enrollCourse"'), server.indexOf('case "seedStarterCurriculum"'));
+  assert.match(route, /const created=await createIfMissing\(ref,/);
+  assert.match(route, /if\(!created\)\{const existing=await ref\.get\(\)/);
+  assert.match(server, /error\.code === 6/);
+});
+
+test("student names are normalized with whitespace regexes", () => {
+  const server = read("functions/server.js");
+  assert.match(server, /d\.fullName\|\|""\)\.trim\(\)\.replace\(\/\\s\+\//);
+  assert.match(server, /d\.fatherName\|\|""\)\.trim\(\)\.replace\(\/\\s\+\//);
+});
+
+test("published AI notes filter normalizes class labels", () => {
+  const app = read("public/app.js");
+  const noteFilter = app.slice(app.indexOf('if(kind==="note"){try{'), app.indexOf('const uploaded=docs.map', app.indexOf('if(kind==="note"){try{')));
+  assert.match(noteFilter, /replace\(\/\^\(class\|कक्षा\)\\s\*\/i/);
+  assert.match(noteFilter, /replace\(\/\[\^\\p\{L\}\\p\{N\}\]\/gu/);
+});
