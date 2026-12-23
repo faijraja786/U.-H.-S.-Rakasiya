@@ -332,7 +332,7 @@ async function adminHomePage(){
     call("listStudents").catch(()=>({students:[]})),
     call("listAdmins").catch(()=>({admins:[]})),
     call("listNotices").catch(()=>({notices:[]})),
-    fetch(API_BASE.replace(/\\/+$/,"")+"/api/public/course-catalog").then(response=>response.ok?response.json():({courses:[]})).catch(()=>({courses:[]}))
+      fetch(API_BASE.replace(/\/+$/,"")+"/api/public/course-catalog").then(response=>response.ok?response.json():({courses:[]})).catch(()=>({courses:[]}))
   ]);
   const studentCount=Array.isArray(studentsData.students)?studentsData.students.length:0;
   const adminCount=Array.isArray(adminsData.admins)?adminsData.admins.length:0;
