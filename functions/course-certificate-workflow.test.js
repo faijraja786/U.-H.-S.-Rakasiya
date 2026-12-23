@@ -10,7 +10,6 @@ const examPage=fs.readFileSync(path.join(__dirname,"../public/courses.html"),"ut
 
 test("Skill Certification passes create a pending Admin application; Board Prep never gets certificates",()=>{
   assert.match(server,/case "submitCourseExam"/);
-  assert.match(server,/passed&& !?certSnap\.exists|passed&&!certSnap\.exists/);
   assert.match(server,/status:"pending_review"/);
   assert.match(server,/certificateEligible=!isBoardPrepCourse\(courseId\)/);
   assert.match(server,/if\(passed&&certificateEligible&&!certSnap\.exists\)/);
