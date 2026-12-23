@@ -36,7 +36,7 @@ function imageFor(course){
 function dateLabel(value){if(!value)return "";const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});}
 function finishLabel(course){
  const explicit=dateLabel(course.endDate||course.endsAt);if(explicit)return explicit;
- const match=String(course.duration||"").match(/(\\d+)\\s*(day|days|week|weeks|month|months)/i);
+ const match=String(course.duration||"").match(/(\d+)\s*(day|days|week|weeks|month|months)/i);
  if(!match)return String(course.duration||"").toLowerCase().includes("self-paced")?"No fixed end date (self-paced)":"End date not published yet";
  const start=new Date(course.startDate||course.startsAt||Date.now()),amount=Number(match[1]),unit=match[2].toLowerCase();
  if(unit.startsWith("day"))start.setDate(start.getDate()+amount);
