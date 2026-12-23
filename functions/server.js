@@ -1865,6 +1865,8 @@ async function run(name, req) {
       const fatherName=String(d.fatherName||"").trim().replace(/\s+/g," ").slice(0,100);
       const gender=["Male","Female","Prefer not to say","Other"].includes(d.gender)?d.gender:"Prefer not to say";
       const dateOfBirth=String(d.dateOfBirth||"").trim().slice(0,10);
+      const learningLanguage=["Hindi","Hinglish","English","Hindi + English"].includes(d.learningLanguage)?d.learningLanguage:"Hindi + English";
+      const learningMode=["mixed","text","video","audio"].includes(d.learningMode)?d.learningMode:"mixed";
       const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
       const schoolDetails=isSchoolBatch&&d.schoolDetails&&typeof d.schoolDetails==="object"?d.schoolDetails:{};
       const validBoards=["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"];
@@ -1875,8 +1877,8 @@ async function run(name, req) {
       if(d.privacyConsent!==true)fail("failed-precondition","Course enrolment से पहले privacy notice और आवश्यक parent/guardian permission की पुष्टि करें।");
       if(dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
       const ref=db.doc("courseEnrollments/"+uid+"_"+courseId),snap=await ref.get();
-      if(snap.exists){await ensureCourseCurriculum(courseId,uid);return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};}
-      const created=await createIfMissing(ref,{uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth,privacyConsent:true,...(isSchoolBatch?{className:"Class "+courseId.slice(6),board:schoolBoard,subjects:schoolSubjects}: {})},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      if(snap.exists){const existingProfile=snap.data().profile||{};await ref.set({profile:{...existingProfile,learningLanguage,learningMode},updatedAt:FieldValue.serverTimestamp()},{merge:true});await ensureCourseCurriculum(courseId,uid);return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:{...existingProfile,learningLanguage,learningMode}};}
+      const created=await createIfMissing(ref,{uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth,learningLanguage,learningMode,privacyConsent:true,...(isSchoolBatch?{className:"Class "+courseId.slice(6),board:schoolBoard,subjects:schoolSubjects}: {})},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
       await ensureCourseCurriculum(courseId,uid);
       if(!created){const existing=await ref.get();return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:existing.exists?existing.data().profile:{fullName}};}
       return {enrolled:true,enrollmentId:ref.id,profile:{fullName,fatherName,gender,dateOfBirth}};
@@ -1998,7 +2000,7 @@ async function run(name, req) {
       return {saved:true,id};
     }
     case "generateCourseDraft": {
-      await requireAdmin(req,true);
+      await requireAdmin(req);
       const topic=String(d.topic||"").trim().slice(0,160),audience=String(d.audience||"Beginners").trim().slice(0,100),level=String(d.level||"Beginner").trim().slice(0,40),language=String(d.language||"English").trim().slice(0,30);
       const lessonCount=Math.max(6,Math.min(18,Number(d.lessonCount)||12));
       if(topic.length<3)fail("invalid-argument","Course topic कम-से-कम 3 अक्षर का होना चाहिए।");
@@ -2016,7 +2018,7 @@ async function run(name, req) {
       return {title:String(draft.title||topic).slice(0,100),description:String(draft.description||"").slice(0,500),objectives:Array.isArray(draft.objectives)?draft.objectives.slice(0,12):[],skills:Array.isArray(draft.skills)?draft.skills.slice(0,8):[],includes:Array.isArray(draft.includes)?draft.includes.slice(0,12):[],lessons,assessment,finalExam,project:draft.project||null,teachingPreview:draft.teachingPreview||{}};
     }
     case "publishGeneratedCourse": {
-      await requireAdmin(req,true);
+      await requireAdmin(req);
       const id=String(d.id||"").trim(),title=String(d.title||"").trim().slice(0,100),description=String(d.description||"").trim().slice(0,500);
       if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)||id.length>80||title.length<3||description.length<20)fail("invalid-argument","Course ID, title और description जाँचें।");
       const old=await db.doc("courseCatalog/"+id).get();if(old.exists&&old.data().isCustom!==true)fail("already-exists","यह ID पहले से मौजूद built-in course की है।");
