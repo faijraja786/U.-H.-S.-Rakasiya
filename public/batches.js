@@ -4,7 +4,7 @@ import { firebaseConfig, API_BASE } from "./firebase-config.js";
 const auth=getAuth(initializeApp(firebaseConfig));
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const state={courses:[],goal:"all",query:""};
+const state={courses:[],goal:"all",query:"",role:"checking"};
 const goalTerms={
  school:["school","class","board","science","math","maths","social science","biology","physics","chemistry"],
  technology:["ai academy","artificial intelligence","ai","digital literacy","computer","data","machine learning","technology","prompt engineering","rag","deep learning","computer vision","mlops"],
@@ -48,9 +48,9 @@ function closeDetails(){$("batchDetailModal").hidden=true;document.body.classLis
 function openCourseDetails(course){
  const duration=course.duration||"Self-paced",price=course.isFree===true||Number(course.priceInr||0)===0?"Free":"₹"+Number(course.priceInr).toLocaleString("en-IN"),start=dateLabel(course.startDate||course.startsAt)||(String(course.duration||"").toLowerCase().includes("self-paced")?"Starts when you enrol":"Schedule not published yet"),finish=finishLabel(course);
  const skills=Array.isArray(course.skills)?course.skills:[],includes=Array.isArray(course.includes)?course.includes:[(course.lessonCount||0)+" published lessons", "Lesson revision notes and downloadable PDFs", course.hasModuleAssessment?"Module knowledge check":"Module knowledge check not published yet", course.hasProject?"Applied project":"Project not published yet"];
- $("batchDetailContent").innerHTML='<div class="detail-cover"><img src="'+esc(course.bannerUrl||course.coverUrl||course.coverImage||imageFor(course))+'" alt="'+esc(course.title)+' learning cover"><span>'+esc(course.category||"STUDYMELD PROGRAMME")+'</span></div><div class="detail-body"><span class="eyebrow">STUDYMELD • PROGRAMME DETAILS</span><h2>'+esc(course.title)+'</h2><p>'+esc(course.description||"A structured learning programme with guided lessons and practice.")+'</p><div class="detail-facts"><div><small>Duration</small><b>'+esc(duration)+'</b></div><div><small>Start</small><b>'+esc(start)+'</b></div><div><small>Finish</small><b>'+esc(finish)+'</b></div><div><small>Level</small><b>'+esc(course.level||"Beginner friendly")+'</b></div><div><small>Price</small><b>'+esc(price)+'</b></div><div><small>Lessons in programme</small><b>'+esc(course.lessonCount||0)+'</b></div></div><h3>What you will get</h3><div class="detail-includes">'+(includes.length?includes.map(x=>'<span>✓ '+esc(x)+'</span>').join(""):'<span>✓ Structured lessons and learning sequence</span><span>✓ Lesson revision notes and downloadable PDFs after completion</span><span>✓ Practice activities and progress tracking</span><span>✓ Projects or applied activities where published</span>')+'</div>'+(skills.length?'<h3>Topics covered</h3><div class="batch-tags">'+skills.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'<h3>Assessment & certificate</h3><p>Final exam: '+(course.hasFinalExam?"Published — 50 questions, 60 minutes, 75% pass mark.":"Not published yet.")+' Certificate: available after passing the 50-question final exam with at least 75%. '+(course.certificateTemplate?.autoIssue?"It is issued automatically using the enrolment name.":"It is issued after Admin approval.")+'</p><div class="detail-actions"><button class="detail-enrol" id="detailEnrol" type="button">Continue to enrol ↗</button><button class="detail-close" id="detailClose" type="button">Close</button></div></div>';
+ $("batchDetailContent").innerHTML='<div class="detail-cover"><img src="'+esc(course.bannerUrl||course.coverUrl||course.coverImage||imageFor(course))+'" alt="'+esc(course.title)+' learning cover"><span>'+esc(course.category||"STUDYMELD PROGRAMME")+'</span></div><div class="detail-body"><span class="eyebrow">STUDYMELD • PROGRAMME DETAILS</span><h2>'+esc(course.title)+'</h2><p>'+esc(course.description||"A structured learning programme with guided lessons and practice.")+'</p><div class="detail-facts"><div><small>Duration</small><b>'+esc(duration)+'</b></div><div><small>Start</small><b>'+esc(start)+'</b></div><div><small>Finish</small><b>'+esc(finish)+'</b></div><div><small>Level</small><b>'+esc(course.level||"Beginner friendly")+'</b></div><div><small>Price</small><b>'+esc(price)+'</b></div><div><small>Lessons in programme</small><b>'+esc(course.lessonCount||0)+'</b></div></div><h3>What you will get</h3><div class="detail-includes">'+(includes.length?includes.map(x=>'<span>✓ '+esc(x)+'</span>').join(""):'<span>✓ Structured lessons and learning sequence</span><span>✓ Lesson revision notes and downloadable PDFs after completion</span><span>✓ Practice activities and progress tracking</span><span>✓ Projects or applied activities where published</span>')+'</div>'+(skills.length?'<h3>Topics covered</h3><div class="batch-tags">'+skills.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'<h3>Assessment & certificate</h3><p>Final exam: '+(course.hasFinalExam?"Published — 50 questions, 60 minutes, 75% pass mark.":"Not published yet.")+' Certificate: available after passing the 50-question final exam with at least 75%. '+(course.certificateTemplate?.autoIssue?"It is issued automatically using the enrolment name.":"It is issued after Admin approval.")+'</p><div class="detail-actions"><button class="detail-enrol" id="detailEnrol" type="button">'+(state.role==="student"||state.role==="guest"?"Continue to enrol ↗":state.role==="checking"?"Checking account…":"Open management workspace ↗")+'</button><button class="detail-close" id="detailClose" type="button">Close</button></div></div>';
  $("batchDetailModal").hidden=false;document.body.classList.add("modal-open");
- $("detailClose").onclick=closeDetails;$("detailEnrol").onclick=()=>{location.href="./courses.html?enrol="+encodeURIComponent(course.id)};
+ $("detailClose").onclick=closeDetails;$("detailEnrol").onclick=()=>{if(state.role==="student"||state.role==="guest")location.href="./courses.html?enrol="+encodeURIComponent(course.id);else location.href="./index.html";};
 }
 function symbolFor(course){
  const s=(course.title+" "+course.id).toLowerCase();
@@ -104,7 +104,19 @@ $("goalGrid").querySelectorAll("[data-goal]").forEach(button=>button.addEventLis
  $("goalGrid").querySelectorAll("[data-goal]").forEach(item=>item.classList.toggle("selected",item===button));
  render();
 }));
-onAuthStateChanged(auth,()=>{});
+onAuthStateChanged(auth,async user=>{
+ state.role=user?"checking":"guest";
+ if(user){
+  try{
+   const token=await user.getIdToken();
+   const response=await fetch(API_BASE.replace(/\/+$/,"")+"/api/ensureStudentRole",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({data:{}})});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error?.message||"Role verification failed.");
+   state.role=payload.data?.role||"student";
+  }catch(error){state.role="restricted";$("batchStatus").textContent="Account role could not be verified. Open your dashboard before continuing.";}
+ }else state.role="guest";
+ render();
+});
 $("batchDetailClose")?.addEventListener("click",closeDetails);
 $("batchDetailModal")?.addEventListener("click",event=>{if(event.target.id==="batchDetailModal")closeDetails()});
 load();

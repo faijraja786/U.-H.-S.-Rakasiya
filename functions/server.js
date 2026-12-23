@@ -224,7 +224,7 @@ async function setRole(uid, role, extra = {}) {
 async function createIfMissing(ref, data) {
   try { await ref.create(data); return true; }
   catch (error) {
-    if (error.code === "already-exists" || error.code === "ALREADY_EXISTS") return false;
+    if (error.code === "already-exists" || error.code === "ALREADY_EXISTS" || error.code === 6 || String(error.code) === "6") return false;
     throw error;
   }
 }
