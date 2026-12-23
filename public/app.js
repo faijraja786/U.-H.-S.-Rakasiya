@@ -227,7 +227,7 @@ function closeWorkspaceMenu(){
 function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   let tabs=studentTabs;
-  if(role==="student"&&!((studentProfile.learningPaths||[]).includes("spoken-english")))tabs=tabs.filter(x=>x[0]!=="jack");
+
   if(role==="teacher")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"]];
   if(role==="admin")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"],["pyqdiscover","Content Discovery"],["admin","Course & Content Management"],["activity","Activity Log"]];
   if(role==="superadmin")tabs=[["home","Dashboard"],["overview","Institution Report"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"],["pyqdiscover","Content Discovery"],["admin","Course & Content Management"],["activity","Activity Log"],["super","System Control"]];
