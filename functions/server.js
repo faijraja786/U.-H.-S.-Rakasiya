@@ -2273,9 +2273,11 @@ app.get("/api/public/certificates/:certificateId", async (req,res) => {
     if(snap.empty) return res.status(404).json({valid:false,message:"Certificate not found."});
     const data=snap.docs[0].data();
     const issuedAt=data.issuedAt?.toDate?data.issuedAt.toDate().toISOString():null;
+    const [catalogSnap]=await Promise.all([db.doc("courseCatalog/"+data.courseId).get()]);
+    const courseTitle=catalogSnap.exists?String(catalogSnap.data().title||data.courseId):data.courseId;
     const certificateTemplate=data.certificateTemplate||{};let logoUrl="";
     if(certificateTemplate.logoStoragePath){try{logoUrl=await signedStorageUrl(certificateTemplate.logoStoragePath,900)}catch(error){console.error("Certificate verification logo signing failed:",error.message)}}
-    return res.json({valid:data.status==="valid",certificate:{certificateId:data.certificateId,studentName:data.studentName,courseId:data.courseId,score:data.score,issuedAt,status:data.status,certificateTemplate:{...certificateTemplate,logoUrl}}});
+    return res.json({valid:data.status==="valid",certificate:{certificateId:data.certificateId,studentName:data.studentName,courseId:data.courseId,courseTitle,score:data.score,issuedAt,status:data.status,certificateTemplate:{...certificateTemplate,logoUrl}}});
   } catch(error) {
     console.error("Certificate verification error:",error);
     return res.status(500).json({valid:false,message:"Verification is temporarily unavailable."});
