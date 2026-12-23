@@ -8,6 +8,7 @@ const crypto = require("crypto");
 const aiAcademyCurriculum = require("./ai-academy-curriculum");
 const schoolCurriculum = require("./school-curriculum");
 const starterCurriculum = require("./starter-curriculum");
+const { createIfMissing } = require("./firestore-helpers");
 
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON environment variable is required.");
@@ -238,13 +239,6 @@ async function setRole(uid, role, extra = {}) {
   await auth.setCustomUserClaims(uid, claims);
 }
 
-async function createIfMissing(ref, data) {
-  try { await ref.create(data); return true; }
-  catch (error) {
-    if (error.code === "already-exists" || error.code === "ALREADY_EXISTS" || error.code === 6 || String(error.code) === "6") return false;
-    throw error;
-  }
-}
 async function ensureSchoolCurriculum(courseId, uid) {
   const batch=schoolCurriculum[courseId];
   if(!batch)return;
