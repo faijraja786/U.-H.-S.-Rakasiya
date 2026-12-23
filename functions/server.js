@@ -2245,7 +2245,7 @@ app.get("/api/public/course-catalog", async (req,res) => {
       const saved=overrides.get(item.id)||{};
       return {...item,...saved,id:item.id,coverUrl:saved.coverStoragePath?null:(typeof saved.coverUrl==="string"&&saved.coverUrl.startsWith("https://")?saved.coverUrl:null)};
     }).filter(item=>item.visible!==false),...customCourses.filter(item=>item.visible!==false)];
-    for(const item of courses){const saved=overrides.get(item.id);if(saved?.coverStoragePath){try{item.coverUrl=await signedStorageUrl(saved.coverStoragePath,900)}catch(error){console.error("Course cover signing failed:",error.message)}}}
+    for(const item of courses){const saved=overrides.get(item.id);if(saved?.coverStoragePath){try{item.coverUrl=await signedStorageUrl(saved.coverStoragePath,900)}catch(error){console.error("Course cover signing failed:",error.message)}}if(saved?.brandLogoStoragePath){try{item.brandLogoUrl=await signedStorageUrl(saved.brandLogoStoragePath,900)}catch(error){console.error("Course logo signing failed:",error.message)}}if(saved?.bannerStoragePath){try{item.bannerUrl=await signedStorageUrl(saved.bannerStoragePath,900)}catch(error){console.error("Course banner signing failed:",error.message)}}}
     const [lessonSnap,assessmentSnap,projectSnap,examSnap]=await Promise.all([
       db.collection("courseLessons").where("published","==",true).get(),
       db.collection("courseModuleAssessments").get(),
