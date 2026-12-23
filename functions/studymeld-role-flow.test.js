@@ -76,3 +76,11 @@ test("published AI notes filter normalizes class labels", () => {
   assert.ok(noteFilter.includes("replace(/^(class|कक्षा)" + slash + "s*/i," + '""' + ")"));
   assert.ok(noteFilter.includes("replace(/[^" + slash + "p{L}" + slash + "p{N}]/gu," + '""' + ")"));
 });
+
+
+test("course catalogue loads the shared StudyMeld theme after all page-specific styles",()=>{
+  const page=read("public/courses.html");
+  const shared=page.lastIndexOf("studymeld-sky-blue-theme.css");
+  const pageSpecific=Math.max(page.lastIndexOf("studymeld-polish.css"),page.lastIndexOf("studymeld-global-accents.css"));
+  assert.ok(shared>pageSpecific,"shared theme must load after catalogue-specific and accent styles");
+});
