@@ -143,3 +143,22 @@ input:focus,textarea:focus,select:focus{border-color:#78bce8!important;box-shado
 .sm-lesson-mode-note{padding:12px 15px;background:#f4f8fc;border-radius:13px;color:#70869a;font-size:13px}
 .sm-lesson-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 .sm-lesson-actions button{background:#eaf5ff!important;color:#216f9f!important;border:0!important;padding:10px 16px!important}
+
+/* Neutralise the older global gradient-button rule; restore only intentional actions. */
+button{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:inherit!important}
+.ef-public-login,.ef-public-secondary,.secondary,.text-button,.sm-lesson-actions button{
+ background:#eaf5ff!important;color:#216f9f!important;border:0!important;box-shadow:none!important
+}
+.ef-public-primary,.primary,.sm-primary,.hero-primary,.nav-cta{
+ background:#2584c7!important;color:#fff!important;border:0!important;box-shadow:none!important
+}
+.ef-class-tile,.sm-class{background:#eaf4fb!important;color:#fff!important}
+.ef-public-feature button,.nav button,.mobile-bottom-nav button,.sidebar-logout,.goal-card,.filter,.sm-subject{
+ box-shadow:none!important
+}
+.ef-public-feature button{background:transparent!important;color:#237db6!important}
+.nav button,.mobile-bottom-nav button{background:transparent!important;color:#5d758b!important}
+.sidebar-logout{background:#eef6fc!important;color:#236d9f!important}
+.goal-card{background:#fff!important;color:var(--sm-ink)!important}
+.filter,.sm-subject{background:#fff!important;color:#45647e!important}
+.filter.active,.sm-subject[aria-pressed=true]{background:#e6f4ff!important;color:#176da9!important}
