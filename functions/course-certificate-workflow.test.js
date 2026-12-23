@@ -18,6 +18,8 @@ test("Skill Certification passes create a pending Admin application; Board Prep 
   assert.match(server,/if\(isBoardPrepCourse\(pending\.courseId\)\)/);
   assert.match(server,/if\(isBoardPrepCourse\(data\.courseId\)\)/);
   assert.match(server,/if\(isBoardPrepCourse\(v\.courseId\)\)continue/);
+  assert.match(server,/async function requireSkillLessonsComplete\(uid, courseId\)/);
+  assert.equal((server.match(/await requireSkillLessonsComplete\(uid,courseId\)/g)||[]).length,2);
   assert.match(server,/certificateIssued/);
   assert.match(server,/certificatePendingReview/);
   assert.doesNotMatch(server,/tx\.create\(certRef,\{\.\.\.certificate,uid,profile:latest\.data\(\)\.profile,issuedAt:FieldValue\.serverTimestamp\(\),status:"valid"\}\)/);
