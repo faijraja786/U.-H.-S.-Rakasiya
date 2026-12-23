@@ -54,6 +54,12 @@ test("AI Tutor accepts skill-only learners and keeps school class validation for
   const chat=server.slice(start,end);
   assert.match(chat,/learningPaths\.includes\("school"\)/);
   assert.match(chat,/schoolLearner && !className/);
+  assert.match(aiUi,/id="tutorTrack"/);
+  assert.match(aiUi,/track:\$\("tutorTrack"\)\.value/);
+  assert.match(aiUi,/if\(isStudent&&schoolLearner&&!classValue&&!guestMode\)/);
+  assert.match(aiUi,/return extracted\.slice\(0,6500\)/);
+  assert.doesNotMatch(aiUi,/slice\(0,1900\)/);
+  assert.match(aiUi,/b>StudyMeld AI/);
   assert.match(chat,/Skill learning/);
   assert.match(chat,/process\.env\.GEMINI_MODEL \|\| "gemini-2\.5-flash"/);
   assert.doesNotMatch(chat,/gemini-3\.5-flash-lite/);
