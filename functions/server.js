@@ -2235,12 +2235,6 @@ app.get("/api/public/course-catalog", async (req,res) => {
     const overrides=new Map(snap.docs.map(doc=>[doc.id,doc.data()]));
     const builtInIds=new Set(defaults.map(item=>item.id));
     const customCourses=snap.docs.filter(doc=>!builtInIds.has(doc.id)&&doc.data().isCustom===true).map(doc=>({id:doc.id,...doc.data()}));
-    for(const item of customCourses){
-      item.coverUrl=null;item.brandLogoUrl=null;item.bannerUrl=null;
-      if(item.coverStoragePath){try{item.coverUrl=await signedStorageUrl(item.coverStoragePath,900)}catch(error){console.error("Custom cover signing failed:",error.message)}}
-      if(item.brandLogoStoragePath){try{item.brandLogoUrl=await signedStorageUrl(item.brandLogoStoragePath,900)}catch(error){console.error("Custom logo signing failed:",error.message)}}
-      if(item.bannerStoragePath){try{item.bannerUrl=await signedStorageUrl(item.bannerStoragePath,900)}catch(error){console.error("Custom banner signing failed:",error.message)}}
-    }
     const courses=[...defaults.map(item=>{
       const saved=overrides.get(item.id)||{};
       return {...item,...saved,id:item.id,coverUrl:saved.coverStoragePath?null:(typeof saved.coverUrl==="string"&&saved.coverUrl.startsWith("https://")?saved.coverUrl:null)};
