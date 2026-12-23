@@ -34,7 +34,6 @@ const toolInstructions = {
 window.__efAskTutor = async ({ topic, tool = "tutor", language = "Hindi", depth = "normal", history = [], attachment = null, className = "", track = "board_prep" }) => {
   const user = await getStudentUser();
   const token = await user.getIdToken();
-  const className = sessionStorage.getItem("ef_guest_class") || localStorage.getItem("ef_selected_class") || "Class 10";
   const question = (toolInstructions[tool] || "") + topic;
   const mappedHistory = history.slice(-8).map(item => ({ role: item.role === "assistant" ? "model" : "user", text: String(item.text || "").slice(0, 1500) })).filter(item => item.text);
   const normalizedLanguage = language === "en" || language === "English" ? "English" : language === "Bilingual" ? "Bilingual" : "Hindi";
