@@ -1342,9 +1342,10 @@ async function run(name, req) {
       const student = currentRole === "student";
       const anonymousStudent=student&&req.user?.firebase?.sign_in_provider==="anonymous";
       const learningPaths = Array.isArray(profile.learningPaths) ? profile.learningPaths : [];
+      const requestedTrack = ["board_prep","skill_cert"].includes(d.track) ? d.track : "";
       const guestClassName = String(d.className || "").trim().slice(0,40);
       const guestSelectedSchoolClass = /^(?:class\s*[-:]?\s*)?(?:[6-9]|1[0-2])$/i.test(guestClassName);
-      const schoolLearner = student && (learningPaths.includes("school") || (anonymousStudent && guestSelectedSchoolClass));
+      const schoolLearner = student && (requestedTrack ? requestedTrack === "board_prep" : (learningPaths.includes("school") || (anonymousStudent && guestSelectedSchoolClass)));
       const className = student
         ? (schoolLearner ? String(profile.className || (anonymousStudent ? guestClassName : "")).trim() : "Skill learning")
         : String(d.className || "General learning").trim();
