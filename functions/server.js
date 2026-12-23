@@ -200,6 +200,11 @@ async function requireTeacher(req, subject, className) {
   return true;
 }
 
+async function isCustomCourseId(courseId) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(courseId || "")) || String(courseId).length > 80) return false;
+  const snap = await db.doc("courseCatalog/" + courseId).get();
+  return snap.exists && snap.data().isCustom === true;
+}
 function normalizeClassName(value) {
   return String(value || "").toLowerCase().replace(/^(class|कक्षा)\s*/i, "").replace(/[^\p{L}\p{N}]/gu, "");
 }
@@ -1769,7 +1774,7 @@ async function run(name, req) {
       if (await roleOf(uid) !== "student") fail("permission-denied","Course enrollment केवल Student account के लिए है।");
       const courseId=String(d.courseId||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId))fail("not-found","यह course उपलब्ध नहीं है।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","यह course उपलब्ध नहीं है।");
       const fullName=String(d.fullName||"").trim().replace(/\\s+/g," ").slice(0,100);
       const fatherName=String(d.fatherName||"").trim().replace(/\\s+/g," ").slice(0,100);
       const gender=["Male","Female","Prefer not to say","Other"].includes(d.gender)?d.gender:"Prefer not to say";
@@ -1835,7 +1840,7 @@ async function run(name, req) {
     case "getCourseLessons": {
       const courseId=String(d.courseId||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
       const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
@@ -1877,7 +1882,8 @@ async function run(name, req) {
       await requireAdmin(req);
       const id=String(d.id||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(id))fail("invalid-argument","Unknown course or batch.");
+      const isCustom = !allowed.has(id) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && id.length <= 80;
+      if(!allowed.has(id) && !isCustom)fail("invalid-argument","Use a valid course ID (lowercase letters, numbers and hyphens).");
       const title=String(d.title||"").trim().slice(0,100);
       const description=String(d.description||"").trim().slice(0,500);
       const category=String(d.category||"").trim().slice(0,60);
@@ -1887,12 +1893,18 @@ async function run(name, req) {
       const includes=Array.isArray(d.includes)?d.includes.slice(0,12).map(x=>String(x).trim().slice(0,120)).filter(Boolean):[];
       const startDate=String(d.startDate||"").trim().slice(0,10),endDate=String(d.endDate||"").trim().slice(0,10);
       const coverStoragePath=String(d.coverStoragePath||"").trim().slice(0,300);
+      const brandLogoStoragePath=String(d.brandLogoStoragePath||"").trim().slice(0,300);
+      const bannerStoragePath=String(d.bannerStoragePath||"").trim().slice(0,300);
+      const certificateTemplate=d.certificateTemplate&&typeof d.certificateTemplate==="object"?{primaryColor:String(d.certificateTemplate.primaryColor||"#173f70").slice(0,20),accentColor:String(d.certificateTemplate.accentColor||"#d2a84a").slice(0,20),issuer:String(d.certificateTemplate.issuer||"StudyMeld Certification Office").slice(0,100),signatureName:String(d.certificateTemplate.signatureName||"").slice(0,80),autoIssue:d.certificateTemplate.autoIssue===true,showScore:d.certificateTemplate.showScore!==false,logoStoragePath:String(d.certificateTemplate.logoStoragePath||brandLogoStoragePath||"").slice(0,300)}:null;
       if(title.length<3||description.length<20||!category)fail("invalid-argument","Title, category and a clear description are required.");
       if(coverStoragePath&&!coverStoragePath.startsWith("course-covers/"))fail("invalid-argument","Invalid course cover storage path.");
+      if(brandLogoStoragePath&&!brandLogoStoragePath.startsWith("course-logos/"))fail("invalid-argument","Invalid course logo storage path.");
+      if(bannerStoragePath&&!bannerStoragePath.startsWith("course-banners/"))fail("invalid-argument","Invalid course banner storage path.");
+      if(certificateTemplate?.logoStoragePath&&!certificateTemplate.logoStoragePath.startsWith("course-logos/"))fail("invalid-argument","Invalid certificate logo storage path.");
       if((startDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate))||(endDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)))fail("invalid-argument","Batch dates must use YYYY-MM-DD.");
       if(startDate&&endDate&&endDate<startDate)fail("invalid-argument","Batch end date cannot be before its start date.");
       const visible=d.visible!==false;
-      await db.doc("courseCatalog/"+id).set({title,description,category,level,duration,skills,includes,startDate,endDate,coverStoragePath,visible,updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      await db.doc("courseCatalog/"+id).set({title,description,category,level,duration,skills,includes,startDate,endDate,coverStoragePath,brandLogoStoragePath,bannerStoragePath,...(certificateTemplate?{certificateTemplate}:{}),...(isCustom?{isCustom:true}:{}),visible,updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
       await recordAdminActivity(uid,"update","courseCatalog",id,{title,visible});
       return {saved:true,id};
     }
@@ -1900,7 +1912,7 @@ async function run(name, req) {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),title=String(d.title||"").trim().slice(0,160),body=String(d.body||"").trim().slice(0,30000);
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId)||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId))||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
       const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
       if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!x.url.startsWith("https://"))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
       const order=Math.max(1,Math.min(10000,Number(d.order)||1));
@@ -1956,7 +1968,7 @@ async function run(name, req) {
     case "getCourseExam": {
       const courseId=String(d.courseId||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enroll करें।");
       const exam=await db.doc("courseExams/"+courseId).get();
@@ -1972,7 +1984,7 @@ async function run(name, req) {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),questions=Array.isArray(d.questions)?d.questions:[];
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId)||questions.length!==50)fail("invalid-argument","हर course final test में ठीक 50 questions जरूरी हैं।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId))||questions.length!==50)fail("invalid-argument","हर course final test में ठीक 50 questions जरूरी हैं।");
       const clean=questions.map((q,i)=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").trim().slice(0,1200),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"}));
       const difficultyCounts=clean.reduce((counts,q)=>(counts[q.difficulty]=(counts[q.difficulty]||0)+1,counts),{});
       if(clean.some(q=>!q.text||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)||!["easy","medium","hard"].every(level=>difficultyCounts[level]>0))fail("invalid-argument","50 सवालों में चार options, सही answer और Easy, Medium, Hard तीनों स्तर जरूरी हैं।");
@@ -1984,7 +1996,7 @@ async function run(name, req) {
       if(await roleOf(uid)!=="student")fail("permission-denied","केवल Student course test दे सकता है।");
       const courseId=String(d.courseId||"").trim(),answers=Array.isArray(d.answers)?d.answers:[];
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","Course नहीं मिला।");
       const enrollmentRef=db.doc("courseEnrollments/"+uid+"_"+courseId),examRef=db.doc("courseExams/"+courseId);
       const [enrollmentSnap,examSnap]=await Promise.all([enrollmentRef.get(),examRef.get()]);
       if(!enrollmentSnap.exists)fail("failed-precondition","पहले course में enroll करें।");
@@ -2163,10 +2175,18 @@ app.get("/api/public/course-catalog", async (req,res) => {
   try {
     const snap=await db.collection("courseCatalog").get();
     const overrides=new Map(snap.docs.map(doc=>[doc.id,doc.data()]));
-    const courses=defaults.map(item=>{
+    const builtInIds=new Set(defaults.map(item=>item.id));
+    const customCourses=snap.docs.filter(doc=>!builtInIds.has(doc.id)&&doc.data().isCustom===true).map(doc=>({id:doc.id,...doc.data()}));
+    for(const item of customCourses){
+      item.coverUrl=null;item.brandLogoUrl=null;item.bannerUrl=null;
+      if(item.coverStoragePath){try{item.coverUrl=await signedStorageUrl(item.coverStoragePath,900)}catch(error){console.error("Custom cover signing failed:",error.message)}}
+      if(item.brandLogoStoragePath){try{item.brandLogoUrl=await signedStorageUrl(item.brandLogoStoragePath,900)}catch(error){console.error("Custom logo signing failed:",error.message)}}
+      if(item.bannerStoragePath){try{item.bannerUrl=await signedStorageUrl(item.bannerStoragePath,900)}catch(error){console.error("Custom banner signing failed:",error.message)}}
+    }
+    const courses=[...defaults.map(item=>{
       const saved=overrides.get(item.id)||{};
       return {...item,...saved,id:item.id,coverUrl:saved.coverStoragePath?null:(typeof saved.coverUrl==="string"&&saved.coverUrl.startsWith("https://")?saved.coverUrl:null)};
-    }).filter(item=>item.visible!==false);
+    }).filter(item=>item.visible!==false),...customCourses.filter(item=>item.visible!==false)];
     for(const item of courses){const saved=overrides.get(item.id);if(saved?.coverStoragePath){try{item.coverUrl=await signedStorageUrl(saved.coverStoragePath,900)}catch(error){console.error("Course cover signing failed:",error.message)}}}
     const [lessonSnap,assessmentSnap,projectSnap,examSnap]=await Promise.all([
       db.collection("courseLessons").where("published","==",true).get(),
@@ -2232,6 +2252,12 @@ app.post("/api/content-upload/:id",
       const requestedMime = String(req.get("X-File-Type") || "").toLowerCase();
       const mime = !requestedMime || requestedMime === "application/octet-stream" ? mimeByExt[ext] : requestedMime;
       if (!allowed.has(mime)) fail("invalid-argument", "यह file type supported नहीं है।");
+      if (["course-covers","course-logos","course-banners"].includes(contentId)) {
+        const imageTypes=new Set(["image/jpeg","image/png","image/webp"]);
+        if(!imageTypes.has(mime))fail("invalid-argument","Course branding के लिए JPG, PNG या WEBP image जरूरी है।");
+        const validSignature=(mime==="image/jpeg"&&req.body.length>=3&&req.body[0]===0xff&&req.body[1]===0xd8&&req.body[2]===0xff)||(mime==="image/png"&&req.body.length>=8&&req.body.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||(mime==="image/webp"&&req.body.length>=12&&req.body.toString("ascii",0,4)==="RIFF"&&req.body.toString("ascii",8,12)==="WEBP");
+        if(!validSignature)fail("invalid-argument","Image file content does not match its declared format.");
+      }
       if (contentId === "course-covers") {
         const imageTypes = new Set(["image/jpeg","image/png","image/webp"]);
         if (!imageTypes.has(mime)) fail("invalid-argument", "Course cover के लिए JPG, PNG या WEBP image जरूरी है।");
