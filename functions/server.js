@@ -1330,6 +1330,9 @@ async function run(name, req) {
       const subject = String(d.subject || "सामान्य पढ़ाई").trim().slice(0,80);
       const topic = String(d.topic || ("कक्षा " + className + " का पाठ्यक्रम")).trim().slice(0,160);
       const question = String(d.question || "").trim().slice(0,3000);
+      const tutorTool = ["tutor","notes","quiz","solver","visual","planner","ideas"].includes(d.tool) ? d.tool : "tutor";
+      const language = ["Hindi","English","Bilingual"].includes(d.language) ? d.language : "Hindi";
+      const depth = ["quick","normal","exam"].includes(d.depth) ? d.depth : "normal";
       const image=d.image&&typeof d.image==="object"?d.image:null;
       if(image&&(!["image/jpeg","image/png","image/webp"].includes(String(image.mimeType))||!/^([A-Za-z0-9+/]+={0,2})$/.test(String(image.data||""))||Buffer.byteLength(String(image.data||""),"base64")>3*1024*1024))fail("invalid-argument","Image JPG, PNG या WebP हो और 3 MB से छोटी हो।");
       const history = Array.isArray(d.history) ? d.history.slice(-8).map(x => ({
@@ -1342,8 +1345,25 @@ async function run(name, req) {
         "You are StudyMeld Study Tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
         "If the request is unrelated to studies, politely say you can only help with school learning and invite a study question.",
-        "Use very simple everyday Hindi suitable for the declared class. Prefer familiar school textbook terms used in Bihar/NCERT books. Avoid difficult, artificial or machine-translated Hindi. Explain every new term in one short sentence.",
-        "Keep the answer clear and not unnecessarily long. Use short headings, numbered steps and one simple example. For maths, show the standard school-book formula first, then substitute values step by step. End with one short practice question.",
+        language === "English"
+          ? "Answer in clear, simple English suitable for the declared class."
+          : language === "Bilingual"
+            ? "Explain in simple Hindi and English together. Define difficult terms in both languages."
+            : "Use very simple everyday Hindi suitable for the declared class. Prefer familiar school textbook terms used in Bihar/NCERT books. Avoid difficult, artificial or machine-translated Hindi. Explain every new term in one short sentence.",
+        depth === "quick"
+          ? "Give a concise quick-revision answer with the essential definition, key points and one example."
+          : depth === "exam"
+            ? "Give a detailed exam-preparation answer with definitions, step-by-step reasoning, formulas where relevant, common mistakes and a model answer."
+            : "Give a balanced lesson: concept explanation, numbered steps, one worked example and a short recap.",
+        "Tutor mode: " + tutorTool + ".",
+        tutorTool === "notes" ? "Create structured revision notes with title, definitions, key points, examples and a short recap." :
+        tutorTool === "quiz" ? "Create exactly 5 topic-specific multiple-choice questions, each with four distinct options, correct answer and a short explanation. Do not use generic placeholder questions." :
+        tutorTool === "solver" ? "Solve the exact supplied question step by step. State the relevant formula/rule, show working and verify the result. Do not invent missing information." :
+        tutorTool === "visual" ? "Start with a readable text concept map/flowchart using arrows, then explain each node." :
+        tutorTool === "planner" ? "Create a realistic 7-day study plan with small daily goals, practice and revision." :
+        tutorTool === "ideas" ? "Create a practical school project idea with objective, materials/software, steps, expected output and safety notes." :
+        "Teach the topic patiently from basics, checking understanding with one short practice question.",
+        "For maths, show the standard school-book formula first, then substitute values step by step.",
         "Do not invent textbook page numbers, board syllabus claims, citations or facts. If unsure, clearly say so.",
         "For mathematics, preserve exact mathematical notation. Write inline formulas as \\( ... \\) and display formulas as \\[ ... \\]. Use standard LaTeX commands such as \\frac{a}{b}, \\sqrt{x}, x^2, \\times, \div, \\le and \\ge; never replace formulas with vague words or malformed symbols.",
         "Do not ask for personal information. Avoid adult, dangerous or harmful content.",
