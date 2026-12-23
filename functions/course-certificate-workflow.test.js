@@ -8,12 +8,16 @@ const studentPage=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8"
 const adminPage=fs.readFileSync(path.join(__dirname,"../public/certificate-approval-admin.html"),"utf8");
 const examPage=fs.readFileSync(path.join(__dirname,"../public/courses.html"),"utf8");
 
-test("passing final exams either create a pending application or auto-issue using the saved course template",()=>{
+test("Skill Certification passes create a pending Admin application; Board Prep never gets certificates",()=>{
   assert.match(server,/case "submitCourseExam"/);
   assert.match(server,/passed&& !?certSnap\.exists|passed&&!certSnap\.exists/);
-  assert.match(server,/status:autoIssue\?"valid":"pending_review"/);
-  assert.match(server,/if\(autoIssue\)\{certificate\.certificateId=autoCertificateId;certificate\.issuedAt=FieldValue\.serverTimestamp\(\);/);
-  assert.match(server,/certificatePendingReview=!autoIssue/);
+  assert.match(server,/status:"pending_review"/);
+  assert.match(server,/certificateEligible=!isBoardPrepCourse\(courseId\)/);
+  assert.match(server,/if\(passed&&certificateEligible&&!certSnap\.exists\)/);
+  assert.match(server,/certificatePendingReview=true/);
+  assert.match(server,/if\(isBoardPrepCourse\(pending\.courseId\)\)/);
+  assert.match(server,/if\(isBoardPrepCourse\(data\.courseId\)\)/);
+  assert.match(server,/if\(isBoardPrepCourse\(v\.courseId\)\)continue/);
   assert.match(server,/certificateIssued/);
   assert.match(server,/certificatePendingReview/);
   assert.doesNotMatch(server,/tx\.create\(certRef,\{\.\.\.certificate,uid,profile:latest\.data\(\)\.profile,issuedAt:FieldValue\.serverTimestamp\(\),status:"valid"\}\)/);
@@ -37,4 +41,5 @@ test("students see pending status and Admin has a one-click approval action",()=
   assert.match(adminPage,/approveCourseCertificate/);
   assert.match(adminPage,/Approve & issue certificate/);
   assert.match(examPage,/sent to the StudyMeld Certification Office for Admin approval/);
+  assert.match(examPage,/This is the Board Prep learning track\. It does not award certificates/);
 });
