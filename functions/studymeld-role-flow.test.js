@@ -108,6 +108,8 @@ test("AI Tutor enforces Board Prep and Skill Certification tracks and multimodal
   assert.match(route, /JSON\.stringify\(trackState\)/);
   assert.match(page, /id="track"/);
   assert.match(page, /id="attachment"/);
+  assert.doesNotMatch(page, /Your learning data stays in this browser/);
+  assert.match(page, /attachments are sent to the AI service for processing/);
   assert.match(route, /Create exactly 5 topic-specific multiple-choice questions/);
   assert.match(route, /Create structured revision notes/);
   assert.match(route, /No demo answer was substituted|AI Tutor से खाली जवाब मिला/);
