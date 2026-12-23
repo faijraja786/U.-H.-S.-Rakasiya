@@ -44,3 +44,9 @@ test("students see pending status and Admin has a one-click approval action",()=
   assert.match(examPage,/sent to the StudyMeld Certification Office for Admin approval/);
   assert.match(examPage,/This is the Board Prep learning track\. It does not award certificates/);
 });
+
+test("course details do not promise Skill Certificates to Board Prep students",()=>{
+  assert.match(examPage,/Board Prep: this course builds school knowledge and progress; it does not issue a Skill Certificate/);
+  assert.match(examPage,/Skill Certification: complete all lessons, pass the 50-question final test/);
+  assert.match(examPage,/Admin approval before a certificate is issued/);
+});
