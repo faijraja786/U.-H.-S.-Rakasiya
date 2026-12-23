@@ -1775,8 +1775,8 @@ async function run(name, req) {
       const courseId=String(d.courseId||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","यह course उपलब्ध नहीं है।");
-      const fullName=String(d.fullName||"").trim().replace(/\\s+/g," ").slice(0,100);
-      const fatherName=String(d.fatherName||"").trim().replace(/\\s+/g," ").slice(0,100);
+      const fullName=String(d.fullName||"").trim().replace(/\s+/g," ").slice(0,100);
+      const fatherName=String(d.fatherName||"").trim().replace(/\s+/g," ").slice(0,100);
       const gender=["Male","Female","Prefer not to say","Other"].includes(d.gender)?d.gender:"Prefer not to say";
       const dateOfBirth=String(d.dateOfBirth||"").trim().slice(0,10);
       const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
@@ -1790,8 +1790,9 @@ async function run(name, req) {
       if(dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth))fail("invalid-argument","Date of birth सही format में भरें।");
       const ref=db.doc("courseEnrollments/"+uid+"_"+courseId),snap=await ref.get();
       if(snap.exists){await ensureCourseCurriculum(courseId,uid);return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:snap.data().profile};}
-      await ref.create({uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth,privacyConsent:true,...(isSchoolBatch?{className:"Class "+courseId.slice(6),board:schoolBoard,subjects:schoolSubjects}: {})},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      const created=await createIfMissing(ref,{uid,courseId,profile:{fullName,fatherName,gender,dateOfBirth,privacyConsent:true,...(isSchoolBatch?{className:"Class "+courseId.slice(6),board:schoolBoard,subjects:schoolSubjects}: {})},attempts:0,passed:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
       await ensureCourseCurriculum(courseId,uid);
+      if(!created){const existing=await ref.get();return {enrolled:true,alreadyEnrolled:true,enrollmentId:ref.id,profile:existing.exists?existing.data().profile:{fullName}};}
       return {enrolled:true,enrollmentId:ref.id,profile:{fullName,fatherName,gender,dateOfBirth}};
     }
     case "seedStarterCurriculum": {

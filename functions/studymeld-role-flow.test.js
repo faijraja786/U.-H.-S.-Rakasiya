@@ -43,3 +43,36 @@ test("login branding uses the committed StudyMeld logo asset directly", () => {
   assert.match(html, /class="brand-mark" src="\.\/assets\/studymeld-logo\.webp"/);
   assert.match(read("public/studymeld.css"), /#auth img\.brand-mark/);
 });
+
+test("course duration labels parse numeric day, week and month values", () => {
+  const batches = read("public/batches.js");
+  const slash = String.fromCharCode(92);
+  assert.ok(batches.includes("match(/(" + slash + "d+)" + slash + "s*(day|days|week|weeks|month|months)/i)"));
+  const durationPattern = new RegExp("(" + slash + "d+)" + slash + "s*(day|days|week|weeks|month|months)", "i");
+  assert.equal("8 weeks".match(durationPattern)?.[1], "8");
+  assert.equal("6 months".match(durationPattern)?.[1], "6");
+});
+
+test("enrolment creation is safe when two requests race", () => {
+  const server = read("functions/server.js");
+  const route = server.slice(server.indexOf('case "enrollCourse"'), server.indexOf('case "seedStarterCurriculum"'));
+  assert.ok(route.includes("const created=await createIfMissing(ref,"));
+  assert.ok(route.includes("if(!created){const existing=await ref.get()"));
+  assert.ok(server.includes("error.code === 6"));
+});
+
+test("student names are normalized with whitespace regexes", () => {
+  const server = read("functions/server.js");
+  const slash = String.fromCharCode(92);
+  assert.ok(server.includes('String(d.fullName||"").trim().replace(/' + slash + 's+/g," ")'));
+  assert.ok(server.includes('String(d.fatherName||"").trim().replace(/' + slash + 's+/g," ")'));
+});
+
+test("published AI notes filter normalizes class labels", () => {
+  const app = read("public/app.js");
+  const start = app.indexOf('if(kind==="note"){try{');
+  const noteFilter = app.slice(start, app.indexOf("const uploaded=docs.map", start));
+  const slash = String.fromCharCode(92);
+  assert.ok(noteFilter.includes("replace(/^(class|कक्षा)" + slash + "s*/i," + '""' + ")"));
+  assert.ok(noteFilter.includes("replace(/[^" + slash + "p{L}" + slash + "p{N}]/gu," + '""' + ")"));
+});
