@@ -91,7 +91,9 @@ window.aiChatPage=async function(){
  const classValue=String(profile.className||""),isStudent=profile.role==="student",isAdmin=["admin","superadmin"].includes(profile.role),storageKey="edufuture-ai-chat-"+auth.currentUser.uid;
  const guestMode=Boolean(auth.currentUser?.isAnonymous);
  const learningPaths=Array.isArray(profile.learningPaths)?profile.learningPaths:[];
- const schoolLearner=learningPaths.includes("school")||guestMode;
+  const hasLearningPathSelection = learningPaths.length > 0;
+  const legacySchoolClass = /^class\s*(?:[6-9]|1[0-2])$/i.test(classValue.trim());
+  const schoolLearner = guestMode || learningPaths.includes("school") || (!hasLearningPathSelection && legacySchoolClass);
  const defaultTrack=schoolLearner?"board_prep":"skill_cert";
  const classOptions=isStudent&&!guestMode?(classValue?'<option value="'+esc(classValue)+'">'+esc(classValue)+'</option>':'<option value="Skill learning">Skill learning</option>'):['6','7','8','9','10','11','12'].map(x=>'<option value="Class '+x+'" '+(classValue.toLowerCase().replace("class ","")===x||(!classValue&&x==="10")?"selected":"")+' >Class '+x+'</option>').join("");
  let chats=[];try{chats=JSON.parse(localStorage.getItem(storageKey)||"[]");if(!Array.isArray(chats))chats=[];}catch{}
