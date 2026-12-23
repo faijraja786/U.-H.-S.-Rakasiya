@@ -1354,7 +1354,7 @@ async function run(name, req) {
       const skillId = String(d.courseId || "").trim().slice(0,80);
       const subject = String(d.subject || "सामान्य पढ़ाई").trim().slice(0,80);
       const topic = String(d.topic || ("कक्षा " + className + " का पाठ्यक्रम")).trim().slice(0,160);
-      const question = String(d.question || "").trim().slice(0,3000);
+      const question = String(d.question || "").trim().slice(0,9000);
       const tutorTool = ["tutor","notes","quiz","solver","visual","planner","ideas"].includes(d.tool) ? d.tool : "tutor";
       const language = ["Hindi","English","Bilingual"].includes(d.language) ? d.language : "Hindi";
       const depth = ["quick","normal","exam"].includes(d.depth) ? d.depth : "normal";
@@ -1425,7 +1425,7 @@ async function run(name, req) {
         if(image)userParts.push({inlineData:{mimeType:image.mimeType,data:image.data}});
         if(document)userParts.push({inlineData:{mimeType:document.mimeType,data:document.data}});
         const contents = [...history, { role:"user", parts:userParts }];
-        response = await geminiHttpsRequest(endpoint, JSON.stringify({ contents, generationConfig:{maxOutputTokens:1400,temperature:0.35} }), 90000);
+        response = await geminiHttpsRequest(endpoint, JSON.stringify({ contents, generationConfig:{maxOutputTokens:2400,temperature:0.35} }), 90000);
       }
       let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{}
       if(!response.ok){
