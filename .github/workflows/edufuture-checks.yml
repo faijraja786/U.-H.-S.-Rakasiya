@@ -18,8 +18,9 @@ jobs:
       - name: Refresh vulnerable transitive dependencies and report audit
         working-directory: functions
         run: |
+          cp package-lock.json /tmp/old-lock.json
           npm update fast-xml-parser websocket-driver
-          node -e "const l=require('./package-lock.json'); for (const p of ['node_modules/fast-xml-parser','node_modules/websocket-driver']) console.log(p, JSON.stringify(l.packages[p]))"
+          node -e "const old=require('/tmp/old-lock.json').packages, now=require('./package-lock.json').packages; for (const p of new Set([...Object.keys(old),...Object.keys(now)])) if(JSON.stringify(old[p])!==JSON.stringify(now[p])) console.log(p, JSON.stringify(now[p]||null))"
           npm audit --json > /tmp/npm-audit.json || true
           node -e "const a=require('/tmp/npm-audit.json'); const out={metadata:a.metadata?.vulnerabilities,advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range}),fixAvailable:v.fixAvailable}))}; console.log(JSON.stringify(out,null,2))"
       - name: Run API and curriculum tests
