@@ -155,3 +155,6 @@ body:has(.layout) .panel{border-color:#e0e9f4;border-radius:20px;box-shadow:0 12
 #view .quiz-card:nth-child(6n+4),#view .notice-card:nth-child(6n+4){background:linear-gradient(145deg,#fff,var(--sm-accent-coral-soft))!important}
 #view .quiz-card:nth-child(6n+5),#view .notice-card:nth-child(6n+5){background:linear-gradient(145deg,#fff,var(--sm-accent-amber-soft))!important}
 #view .quiz-card:nth-child(6n),#view .notice-card:nth-child(6n){background:linear-gradient(145deg,#fff,var(--sm-accent-leaf-soft))!important}
+
+/* Explicit login logo asset: avoids background-image inheritance and sizing collisions. */
+#auth img.brand-mark{display:block;width:76px;height:76px;max-width:76px;object-fit:contain;margin:0 auto 12px;border-radius:18px;background:#fff;padding:4px;box-shadow:0 10px 26px rgba(20,65,135,.14)}
