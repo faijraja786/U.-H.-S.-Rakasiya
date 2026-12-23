@@ -89,6 +89,8 @@ test("Skill Certification final test remains 50 MCQ, 60 minutes, 75%, Admin-appr
 test("Admin and Student workspaces no longer expose each other's navigation",()=>{
   assert.match(app,/if\(role==="admin"\)tabs=\[/);
   assert.match(app,/if\(role==="teacher"\)tabs=\[/);
+  assert.match(app,/const allowedPageIds=role==="student"\?studentPageIds/);
+  assert.match(app,/if\(!allowedPageIds\.has\(tab\)\)tab="home"/);
   assert.doesNotMatch(app,/if\(role==="student"&&!\(\(studentProfile\.learningPaths\|\|\[\]\)\.includes\("spoken-english"\)\)\)tabs=/);
   assert.doesNotMatch(admin,/Student Course Hub/);
   assert.doesNotMatch(admin,/href="\.\/batches\.html"/);
