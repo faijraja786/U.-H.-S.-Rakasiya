@@ -1438,7 +1438,7 @@ async function run(name, req) {
       const trackState = schoolLearner
         ? {track:"board_prep",board,class:className,level_est:"unknown",error_tags:[],weak_topics:[]}
         : {track:"skill_cert",skill_id:skillId,lesson_done:false,capstone_linked:false,score_pct:null,passed_75:false,needs_admin_approval:false};
-      const answer=modelAnswer+"\\n\\n"+String.fromCharCode(96,96,96)+"json\\n"+JSON.stringify(trackState)+"\\n"+String.fromCharCode(96,96,96);
+      const answer=modelAnswer+"\n\n"+String.fromCharCode(96,96,96)+"json\n"+JSON.stringify(trackState)+"\n"+String.fromCharCode(96,96,96);
       return {answer,className,subject,topic,track,board};
     }
     case "adminGenerateMedia": {
