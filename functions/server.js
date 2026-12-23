@@ -2039,13 +2039,21 @@ async function run(name, req) {
       await batch.commit();await recordAdminActivity(uid,"publish","generatedCourse",id,{title,lessonCount:lessons.length});
       return {published:true,id,lessonCount:lessons.length,assessmentCount:assessment.length};
     }
+    case "getCourseLessonsAdmin": {
+      await requireAdmin(req);
+      const courseId=String(d.courseId||"").trim();
+      if(!courseId)fail("invalid-argument","Course select करें।");
+      const snap=await db.collection("courseLessons").where("courseId","==",courseId).get();
+      const lessons=snap.docs.map(doc=>{const v=doc.data();return {id:doc.id,title:v.title||"",body:v.body||"",section:v.section||"",order:Number(v.order)||0,estimatedMinutes:Number(v.estimatedMinutes)||10,videoUrl:String(v.videoUrl||""),materials:Array.isArray(v.materials)?v.materials:[],published:v.published===true};}).sort((x,y)=>x.order-y.order);
+      return {lessons};
+    }
     case "publishCourseLesson": {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),title=String(d.title||"").trim().slice(0,160),body=String(d.body||"").trim().slice(0,30000);
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!(allowed.has(courseId)||await isCustomCourseId(courseId))||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
       const videoUrl=String(d.videoUrl||"").trim().slice(0,1000);
-      if(videoUrl){let parsed;try{parsed=new URL(videoUrl)}catch{fail("invalid-argument","Video link valid HTTPS URL होना चाहिए।")}if(parsed.protocol!=="https:"||(!["youtube.com","www.youtube.com","youtu.be","www.youtu.be","vimeo.com","www.vimeo.com","player.vimeo.com"].includes(parsed.hostname)&&! /\\.(mp4|webm|ogg)$/i.test(parsed.pathname)))fail("invalid-argument","Video के लिए YouTube, Vimeo या HTTPS MP4/WebM/Ogg link इस्तेमाल करें।")}
+      if(videoUrl){let parsed;try{parsed=new URL(videoUrl)}catch{fail("invalid-argument","Video link valid HTTPS URL होना चाहिए।")}if(parsed.protocol!=="https:"||(!["youtube.com","www.youtube.com","youtu.be","www.youtu.be","vimeo.com","www.vimeo.com","player.vimeo.com"].includes(parsed.hostname)&&! /\.(mp4|webm|ogg)$/i.test(parsed.pathname)))fail("invalid-argument","Video के लिए YouTube, Vimeo या HTTPS MP4/WebM/Ogg link इस्तेमाल करें।")}
       const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
       if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!x.url.startsWith("https://"))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
       const order=Math.max(1,Math.min(10000,Number(d.order)||1));
