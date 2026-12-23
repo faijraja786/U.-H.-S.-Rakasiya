@@ -4,11 +4,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+const { isAlreadyExistsError } = require("./firestore-helpers");
 
 test("Firestore curriculum seeding treats numeric ALREADY_EXISTS as idempotent", () => {
   const server = read("functions/server.js");
-  assert.match(server, /error\.code === 6/);
-  assert.match(server, /String\(error\.code\) === "6"/);
+  assert.match(server, /require\("\.\/firestore-helpers"\)/);
+  assert.equal(isAlreadyExistsError({ code: 6 }), true);
+  assert.equal(isAlreadyExistsError({ code: "6 ALREADY_EXISTS" }), true);
   assert.match(server, /await ensureCourseCurriculum\(courseId,uid\)/);
 });
 
@@ -58,7 +60,7 @@ test("enrolment creation is safe when two requests race", () => {
   const route = server.slice(server.indexOf('case "enrollCourse"'), server.indexOf('case "seedStarterCurriculum"'));
   assert.ok(route.includes("const created=await createIfMissing(ref,"));
   assert.ok(route.includes("if(!created){const existing=await ref.get()"));
-  assert.ok(server.includes("error.code === 6"));
+  assert.ok(server.includes('require("./firestore-helpers")'));
 });
 
 test("student names are normalized with whitespace regexes", () => {
