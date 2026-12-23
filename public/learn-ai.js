@@ -31,16 +31,20 @@ const toolInstructions = {
   ideas: "Help turn this learning idea into a clear school project or study prompt: "
 };
 
-window.__efAskTutor = async ({ topic, tool = "tutor", language = "Hindi", depth = "normal", history = [] }) => {
+window.__efAskTutor = async ({ topic, tool = "tutor", language = "Hindi", depth = "normal", history = [], attachment = null, className = "", track = "board_prep" }) => {
   const user = await getStudentUser();
   const token = await user.getIdToken();
-  const className = sessionStorage.getItem("ef_guest_class") || localStorage.getItem("ef_selected_class") || "Class 10";
   const question = (toolInstructions[tool] || "") + topic;
   const mappedHistory = history.slice(-8).map(item => ({ role: item.role === "assistant" ? "model" : "user", text: String(item.text || "").slice(0, 1500) })).filter(item => item.text);
+  const normalizedLanguage = language === "en" || language === "English" ? "English" : language === "Bilingual" ? "Bilingual" : "Hindi";
+  const normalizedDepth = depth === "exam" ? "exam" : depth === "quick" ? "quick" : "normal";
+  const data = { question, className: String(className || sessionStorage.getItem("ef_guest_class") || localStorage.getItem("ef_selected_class") || "Class 10"), track, subject: "General study", topic: String(topic).slice(0, 160), tool, language: normalizedLanguage, depth: normalizedDepth, history: mappedHistory };
+  if (attachment && attachment.mimeType === "application/pdf") data.document = attachment;
+  else if (attachment) data.image = attachment;
   const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/aiTutorChat", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-    body: JSON.stringify({ data: { question, className, subject: "General study", topic: String(topic).slice(0, 160), tool, language, depth, history: mappedHistory } })
+    body: JSON.stringify({ data })
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error?.message || result.message || "AI service returned HTTP " + response.status);

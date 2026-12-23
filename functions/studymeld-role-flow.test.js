@@ -85,14 +85,31 @@ test("course catalogue loads the shared StudyMeld theme after all page-specific 
   assert.ok(shared>pageSpecific,"shared theme must load after catalogue-specific and accent styles");
 });
 
-test("AI Tutor passes and applies selected mode, language and depth", () => {
+test("AI Tutor enforces Board Prep and Skill Certification tracks and multimodal inputs", () => {
   const server = read("functions/server.js");
   const frontend = read("public/learn-ai.js");
+  const page = read("public/learn.html");
   const route = server.slice(server.indexOf('case "aiTutorChat"'), server.indexOf('case "adminGenerateMedia"'));
-  assert.match(frontend, /tool, language, depth, history: mappedHistory/);
-  assert.match(route, /const tutorTool = \["tutor","notes","quiz","solver","visual","planner","ideas"\]/);
-  assert.match(route, /const language = \["Hindi","English","Bilingual"\]/);
-  assert.match(route, /const depth = \["quick","normal","exam"\]/);
+  assert.match(frontend, /tool, language: normalizedLanguage, depth: normalizedDepth, history: mappedHistory/);
+  assert.match(frontend, /normalizedLanguage = language === "en" \|\| language === "English" \? "English"/);
+  assert.match(frontend, /normalizedDepth = depth === "exam" \? "exam" : depth === "quick" \? "quick" : "normal"/);
+  assert.match(frontend, /data.document = attachment/);
+  assert.match(frontend, /track, subject: "General study"/);
+  assert.match(route, /const requestedTrack = \["board_prep","skill_cert"\]/);
+  assert.match(route, /TRACK A — BOARD PREP/);
+  assert.match(route, /TRACK B — SKILL CERTIFICATION/);
+  assert.match(route, /concept_gap, formula_sign, reading_trap, unit_miss, keyword_miss, time_pressure/);
+  assert.match(route, /यह Verified PYQ नहीं, बल्कि बोर्ड-पैटर्न अभ्यास प्रश्न है।/);
+  assert.match(route, /38\/50/);
+  assert.match(route, /Admin approval/);
+  assert.match(route, /application\/pdf/);
+  assert.match(route, /document\.mimeType/);
+  assert.match(route, /userParts.push\(\{inlineData:\{mimeType:document.mimeType,data:document.data\}\}\)/);
+  assert.match(route, /JSON\.stringify\(trackState\)/);
+  assert.match(page, /id="track"/);
+  assert.match(page, /id="attachment"/);
+  assert.doesNotMatch(page, /Your learning data stays in this browser/);
+  assert.match(page, /attachments are sent to the AI service for processing/);
   assert.match(route, /Create exactly 5 topic-specific multiple-choice questions/);
   assert.match(route, /Create structured revision notes/);
   assert.match(route, /No demo answer was substituted|AI Tutor से खाली जवाब मिला/);

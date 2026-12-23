@@ -1342,8 +1342,16 @@ async function run(name, req) {
       const student = currentRole === "student";
       const anonymousStudent=student&&req.user?.firebase?.sign_in_provider==="anonymous";
       const learningPaths = Array.isArray(profile.learningPaths) ? profile.learningPaths : [];
-      const schoolLearner = student && learningPaths.includes("school");
-      const className = student ? (schoolLearner ? String(profile.className || "").trim() : "Skill learning") : String(d.className || "General learning").trim();
+      const requestedTrack = ["board_prep","skill_cert"].includes(d.track) ? d.track : "";
+      const guestClassName = String(d.className || "").trim().slice(0,40);
+      const guestSelectedSchoolClass = /^(?:class\s*[-:]?\s*)?(?:[6-9]|1[0-2])$/i.test(guestClassName);
+      const schoolLearner = student && (requestedTrack ? requestedTrack === "board_prep" : (learningPaths.includes("school") || (anonymousStudent && guestSelectedSchoolClass)));
+      const className = student
+        ? (schoolLearner ? String(profile.className || (anonymousStudent ? guestClassName : "")).trim() : "Skill learning")
+        : String(d.className || "General learning").trim();
+      const board = String(profile.board || profile.boardName || d.board || "").trim().slice(0,60);
+      const track = schoolLearner ? "board_prep" : "skill_cert";
+      const skillId = String(d.courseId || "").trim().slice(0,80);
       const subject = String(d.subject || "सामान्य पढ़ाई").trim().slice(0,80);
       const topic = String(d.topic || ("कक्षा " + className + " का पाठ्यक्रम")).trim().slice(0,160);
       const question = String(d.question || "").trim().slice(0,3000);
@@ -1352,12 +1360,26 @@ async function run(name, req) {
       const depth = ["quick","normal","exam"].includes(d.depth) ? d.depth : "normal";
       const image=d.image&&typeof d.image==="object"?d.image:null;
       if(image&&(!["image/jpeg","image/png","image/webp"].includes(String(image.mimeType))||!/^([A-Za-z0-9+/]+={0,2})$/.test(String(image.data||""))||Buffer.byteLength(String(image.data||""),"base64")>3*1024*1024))fail("invalid-argument","Image JPG, PNG या WebP हो और 3 MB से छोटी हो।");
+      const document=d.document&&typeof d.document==="object"?d.document:null;
+      if(document&&(String(document.mimeType)!=="application/pdf"||!/^([A-Za-z0-9+/]+={0,2})$/.test(String(document.data||""))||Buffer.byteLength(String(document.data||""),"base64")>5*1024*1024))fail("invalid-argument","PDF file valid हो और 5 MB से छोटी हो.");
       const history = Array.isArray(d.history) ? d.history.slice(-8).map(x => ({
         role: x.role === "model" ? "model" : "user",
         parts: [{ text: String(x.text || "").slice(0,1500) }]
       })).filter(x => x.parts[0].text) : [];
       if (schoolLearner && !className) fail("failed-precondition","AI Tutor इस्तेमाल करने से पहले अपनी School Class चुनें।");
       if (!question) fail("invalid-argument","अपना पढ़ाई से जुड़ा सवाल लिखें।");
+      const trackInstructions = schoolLearner ? [
+        "TRACK A — BOARD PREP. This learner is in Class 6–12 school-board preparation. certificate_eligible is always false; never offer, promise or generate a certificate.",
+        "When the learner gives a wrong answer or says they are stuck, first classify the likely error using only these tags where applicable: concept_gap, formula_sign, reading_trap, unit_miss, keyword_miss, time_pressure. Do not immediately reveal the final answer. Ask one short Socratic First-Step Lock question and wait for the learner's attempt. Once they respond, explain step by step and give one retry question.",
+        "Teach concepts in three layers: an everyday analogy, a board-ready definition with keywords, and a real-world application. When relevant include a 30-second easy explanation, a board-answer preview and a board-pattern question.",
+        "For answer checking, show marks out of 5 and explain likely deductions for missing keywords, SI units, diagram labels or working steps. Never claim an official marking scheme unless supplied by a verified source.",
+        "Never invent PYQ years, paper sets, board papers or official marking schemes. If no verified source is available, state exactly: यह Verified PYQ नहीं, बल्कि बोर्ड-पैटर्न अभ्यास प्रश्न है।",
+        "Every teaching response must end with a one-line recap, two practice questions (Basic and Board level), and one next action."
+      ].join("\n") : [
+        "TRACK B — SKILL CERTIFICATION. Teach practical skills through a shared lesson sequence, small exercises, a mini-capstone and a proof log. Personalise explanations when the learner is stuck without changing the shared core lesson.",
+        "The platform's Skill Certification final test is 60 minutes and 50 MCQs. Passing requires at least 75% (38/50). A certificate can only be issued after Admin approval; the AI must never claim to issue or approve one.",
+        "Every teaching response must end with a one-line recap, two practice questions (Basic and Skill level), and one next action."
+      ].join("\n");
       const prompt = [
         "You are StudyMeld Study Tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
@@ -1372,6 +1394,9 @@ async function run(name, req) {
           : depth === "exam"
             ? "Give a detailed exam-preparation answer with definitions, step-by-step reasoning, formulas where relevant, common mistakes and a model answer."
             : "Give a balanced lesson: concept explanation, numbered steps, one worked example and a short recap.",
+        "Learning track: " + track,
+        "Board: " + (board || "not specified"),
+        trackInstructions,
         "Tutor mode: " + tutorTool + ".",
         tutorTool === "notes" ? "Create structured revision notes with title, definitions, key points, examples and a short recap." :
         tutorTool === "quiz" ? "Create exactly 5 topic-specific multiple-choice questions, each with four distinct options, correct answer and a short explanation. Do not use generic placeholder questions." :
@@ -1391,11 +1416,14 @@ async function run(name, req) {
       ].join("\n");
       let response;
       if (customModelUrl && !apiKey) {
-        response = await learningModelRequest(prompt, { maxOutputTokens: 1400, temperature: 0.35, timeoutMs: 90000 });
+        if (image || document) fail("failed-precondition","इस Custom Model endpoint पर image/PDF input enabled नहीं है। Gemini multimodal configuration इस्तेमाल करें।");
+        response = await learningModelRequest(prompt, { maxOutputTokens: 2400, temperature: 0.35, timeoutMs: 90000 });
       } else {
         const model = String(process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
         const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
-        const userParts=[{text:prompt}];if(image)userParts.push({inlineData:{mimeType:image.mimeType,data:image.data}});
+        const userParts=[{text:prompt}];
+        if(image)userParts.push({inlineData:{mimeType:image.mimeType,data:image.data}});
+        if(document)userParts.push({inlineData:{mimeType:document.mimeType,data:document.data}});
         const contents = [...history, { role:"user", parts:userParts }];
         response = await geminiHttpsRequest(endpoint, JSON.stringify({ contents, generationConfig:{maxOutputTokens:1400,temperature:0.35} }), 90000);
       }
@@ -1405,9 +1433,13 @@ async function run(name, req) {
         error.code=response.status===429?"resource-exhausted":[500,502,503,504].includes(response.status)?"unavailable":"failed-precondition";
         throw error;
       }
-      const answer=String(payload.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
-      if(!answer)fail("unavailable","AI Tutor से खाली जवाब मिला। फिर कोशिश करें।");
-      return {answer,className,subject,topic};
+      const modelAnswer=String(payload.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
+      if(!modelAnswer)fail("unavailable","AI Tutor से खाली जवाब मिला। फिर कोशिश करें।");
+      const trackState = schoolLearner
+        ? {track:"board_prep",board,class:className,level_est:"unknown",error_tags:[],weak_topics:[]}
+        : {track:"skill_cert",skill_id:skillId,lesson_done:false,capstone_linked:false,score_pct:null,passed_75:false,needs_admin_approval:false};
+      const answer=modelAnswer+"\n\n"+String.fromCharCode(96,96,96)+"json\n"+JSON.stringify(trackState)+"\n"+String.fromCharCode(96,96,96);
+      return {answer,className,subject,topic,track,board};
     }
     case "adminGenerateMedia": {
       await requireAdmin(req);
