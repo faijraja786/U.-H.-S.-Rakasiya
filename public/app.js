@@ -226,24 +226,21 @@ function closeWorkspaceMenu(){
 }
 function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
-  const premiumAction=$("premiumTopAction");
-  if(premiumAction){premiumAction.hidden=false;premiumAction.style.display="inline-flex";}
-  let tabs=studentTabs.filter(x=>x[0]!=="premium");
+  let tabs=studentTabs;
   if(role==="student"&&!((studentProfile.learningPaths||[]).includes("spoken-english")))tabs=tabs.filter(x=>x[0]!=="jack");
   if(role==="teacher")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"]];
-  if(role==="admin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"]];
-  if(role==="superadmin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["overview","Institution Report"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"],["super","System Control"]];
-  const pages={overview:superOverviewPage,certificates:courseCertificatesPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,courses:()=>{window.location.href="./courses.html";return Promise.resolve();},aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
+  if(role==="admin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["admin","Management"],["activity","Activity Log"]];
+  if(role==="superadmin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["overview","Institution Report"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["admin","Management"],["activity","Activity Log"],["super","System Control"]];
+  const pages={overview:superOverviewPage,certificates:courseCertificatesPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,courses:()=>{window.location.href="./courses.html";return Promise.resolve();},aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
   // Internal workflow pages are intentionally not sidebar items. Keep them routable.
   if(!tabs.some(x=>x[0]===tab)&&!pages[tab])tab=tabs[0][0];
-  tabs=tabs.filter(x=>x[0]!=="premium");
   const navGroups = [
     {title:"OVERVIEW", ids:["home","overview"]},
     {title:"LEARN", ids:["courses","aichat","jack","adaptive","notesmaker","studyvault","learning","textbook","studyplan","ainotes","notes","pyq","notices"]},
     {title:"PRACTICE", ids:["quiz","createquiz","aiquestions","objectivebuilder","subjectivebuilder","results","certificates","progress","leaderboard","doubts","tasks","planner","cards"]},
-    {title:"MANAGE", ids:["teacher","analytics","pyqdiscover","memberships","admin","activity","super"]}
+    {title:"MANAGE", ids:["teacher","analytics","pyqdiscover","admin","activity","super"]}
   ];
-  const navIcon={overview:"◈",home:"⌂",courses:"▣",aichat:"✦",jack:"J",adaptive:"◎",notesmaker:"▤",studyvault:"▣",learning:"⚗",textbook:"⌕",studyplan:"▤",ainotes:"▤",notices:"◉",quiz:"▣",notes:"▧",pyq:"▤",leaderboard:"♛",results:"◷",certificates:"▤",doubts:"?",tasks:"✓",planner:"▦",cards:"▣",teacher:"▤",admin:"⚙",super:"♜",progress:"↗",analytics:"▥",memberships:"◇",activity:"◷",pyqdiscover:"⌕"};
+  const navIcon={overview:"◈",home:"⌂",courses:"▣",aichat:"✦",jack:"J",adaptive:"◎",notesmaker:"▤",studyvault:"▣",learning:"⚗",textbook:"⌕",studyplan:"▤",ainotes:"▤",notices:"◉",quiz:"▣",notes:"▧",pyq:"▤",leaderboard:"♛",results:"◷",certificates:"▤",doubts:"?",tasks:"✓",planner:"▦",cards:"▣",teacher:"▤",admin:"⚙",super:"♜",progress:"↗",analytics:"▥",activity:"◷",pyqdiscover:"⌕"};
   $("nav").innerHTML=navGroups.map(group=>{
     const items=tabs.filter(x=>group.ids.includes(x[0]));
     return items.length?'<div class="nav-group"><div class="nav-section-label">'+group.title+'</div>'+items.map(x=>'<button data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+(navIcon[x[0]]||"•")+'</span><span>'+x[1]+'</span></button>').join("")+'</div>':"";
@@ -256,8 +253,6 @@ function render(){
     bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const target=b.dataset.bottom;if(target==="profile"){$("profileMenu").hidden=false;$("profileToggle").setAttribute("aria-expanded","true");return}tab=target;render();});
   }
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();closeWorkspaceMenu()});
-  if($("premiumTopAction"))$("premiumTopAction").onclick=()=>{if($("premiumDialog")?.showModal)$("premiumDialog").showModal()};
-  if($("premiumDialogClose"))$("premiumDialogClose").onclick=()=> $("premiumDialog").close();
   (pages[tab]||homePage)().catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
 }
 async function superOverviewPage(){
@@ -277,19 +272,6 @@ async function superHomePage(){
   panel("Dashboard",'<div class="admin-welcome"><span class="eyebrow">STUDYMELD • मुख्य व्यवस्थापक</span><h2>आपका संस्थान Dashboard</h2><p>Manage tests, students, teachers, and learning resources in one place.</p><div class="overview-actions"><button data-super-create>＋ Create New Test</button><button data-super-teacher>Teacher Workspace</button><button data-super-manage>Admin Settings</button></div></div><div class="grid"><div class="stat"><strong>'+studentData.students.length+'</strong><span>Total Students</span></div><div class="stat"><strong>'+adminData.admins.length+'</strong><span>Teachers / Administrators</span></div><div class="stat"><strong>'+quizSnap.size+'</strong><span>Total Tests</span></div><div class="stat"><strong>'+published+'</strong><span>Published Tests</span></div><div class="stat"><strong>'+gradeData.submissions.reduce((n,x)=>n+x.questions.length,0)+'</strong><span>Answers to Review</span></div></div><div class="dashboard-shortcuts"><button data-super-notes>Add Notes</button><button data-super-pyq>Add Previous Year Papers</button><button data-super-results>View Test Results</button></div>');
   const go=(selector,target)=>$("view").querySelector(selector).onclick=()=>{tab=target;render()};
   go("[data-super-create]","createquiz");go("[data-super-teacher]","teacher");go("[data-super-manage]","super");go("[data-super-notes]","notesupload");go("[data-super-pyq]","pyqupload");go("[data-super-results]","admin");
-}
-
-async function premiumPage(){
-  const membership=await call("getMyMembership");
-  const active=membership.active===true;
-  const expiry=membership.expiresAt?dateText(membership.expiresAt):"—";
-  panel("StudyMeld Premium Upgrade",'<div class="dashboard-hero"><span class="eyebrow">STUDYMELD • PREMIUM MEMBERSHIP</span><h2>Take Your Learning to the Next Level</h2><p>Get additional learning features with one Premium Plan.</p><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><strong style="font-size:42px">₹100</strong><span>/ 5 महीने</span></div><div class="grid"><div class="stat"><strong>✓</strong><span>Premium Test Series</span></div><div class="stat"><strong>✓</strong><span>Premium Notes & PDF</span></div><div class="stat"><strong>✓</strong><span>PYQ & Important Questions</span></div><div class="stat"><strong>✓</strong><span>Premium AI Study Features</span></div><div class="stat"><strong>✓</strong><span>Detailed Test Results</span></div></div><section class="item"><h3>Your Membership</h3><p><b>Status:</b> '+(active?'<span style="color:#16834a">Active</span>':'Free Plan')+'</p><p><b>समाप्ति तिथि:</b> '+esc(expiry)+'</p><p class="hint">'+(active?'आपकी Premium सदस्यता सक्रिय है।':'Payments are being prepared. Please do not make any payment yet.')+'</p><button type="button" disabled style="opacity:.65;cursor:not-allowed">Payments Coming Soon</button></section></div>');
-}
-async function membershipAdminPage(){
-  if(!["admin","superadmin"].includes(role))return panel("Access Denied","<p>This page is available to Admins only.</p>");
-  const result=await call("listPremiumMemberships");
-  const rows=(result.memberships||[]).map(m=>'<tr><td>'+esc(m.displayName||m.email||m.uid)+'</td><td>'+esc(m.status||"inactive")+'</td><td>'+esc(m.expiresAt?dateText(m.expiresAt):"—")+'</td></tr>').join("");
-  panel("Premium Membership Management",'<p class="hint">यहाँ सदस्यताओं की स्थिति दिखाई जाती है। Payment सत्यापन जुड़ने तक Admin भी किसी भुगतान को सफल घोषित नहीं कर सकता।</p><div class="table-wrap"><table><thead><tr><th>Student</th><th>Status</th><th>Expiry</th></tr></thead><tbody>'+(rows||'<tr><td colspan="3">अभी कोई Premium Membership रिकॉर्ड नहीं है।</td></tr>')+'</tbody></table></div>');
 }
 
 async function studentProgressPage(){

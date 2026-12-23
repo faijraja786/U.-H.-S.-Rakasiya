@@ -200,6 +200,11 @@ async function requireTeacher(req, subject, className) {
   return true;
 }
 
+async function isCustomCourseId(courseId) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(courseId || "")) || String(courseId).length > 80) return false;
+  const snap = await db.doc("courseCatalog/" + courseId).get();
+  return snap.exists && snap.data().isCustom === true;
+}
 function normalizeClassName(value) {
   return String(value || "").toLowerCase().replace(/^(class|कक्षा)\s*/i, "").replace(/[^\p{L}\p{N}]/gu, "");
 }
@@ -1769,7 +1774,7 @@ async function run(name, req) {
       if (await roleOf(uid) !== "student") fail("permission-denied","Course enrollment केवल Student account के लिए है।");
       const courseId=String(d.courseId||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId))fail("not-found","यह course उपलब्ध नहीं है।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","यह course उपलब्ध नहीं है।");
       const fullName=String(d.fullName||"").trim().replace(/\\s+/g," ").slice(0,100);
       const fatherName=String(d.fatherName||"").trim().replace(/\\s+/g," ").slice(0,100);
       const gender=["Male","Female","Prefer not to say","Other"].includes(d.gender)?d.gender:"Prefer not to say";
@@ -1835,7 +1840,7 @@ async function run(name, req) {
     case "getCourseLessons": {
       const courseId=String(d.courseId||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enrol करें।");
       const isSchoolBatch=/^class-(?:[6-9]|1[0-2])$/.test(courseId);
@@ -1869,6 +1874,8 @@ async function run(name, req) {
       for(const doc of snap.docs){
         const item={id:doc.id,...doc.data()};
         if(item.coverStoragePath){try{item.coverUrl=await signedStorageUrl(item.coverStoragePath,900)}catch(error){console.error("Admin cover signing failed:",error.message)}}
+        if(item.brandLogoStoragePath){try{item.brandLogoUrl=await signedStorageUrl(item.brandLogoStoragePath,900)}catch(error){console.error("Admin logo signing failed:",error.message)}}
+        if(item.bannerStoragePath){try{item.bannerUrl=await signedStorageUrl(item.bannerStoragePath,900)}catch(error){console.error("Admin banner signing failed:",error.message)}}
         courses.push(item);
       }
       return {courses};
@@ -1877,7 +1884,8 @@ async function run(name, req) {
       await requireAdmin(req);
       const id=String(d.id||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(id))fail("invalid-argument","Unknown course or batch.");
+      const isCustom = !allowed.has(id) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && id.length <= 80;
+      if(!allowed.has(id) && !isCustom)fail("invalid-argument","Use a valid course ID (lowercase letters, numbers and hyphens).");
       const title=String(d.title||"").trim().slice(0,100);
       const description=String(d.description||"").trim().slice(0,500);
       const category=String(d.category||"").trim().slice(0,60);
@@ -1887,20 +1895,68 @@ async function run(name, req) {
       const includes=Array.isArray(d.includes)?d.includes.slice(0,12).map(x=>String(x).trim().slice(0,120)).filter(Boolean):[];
       const startDate=String(d.startDate||"").trim().slice(0,10),endDate=String(d.endDate||"").trim().slice(0,10);
       const coverStoragePath=String(d.coverStoragePath||"").trim().slice(0,300);
+      const brandLogoStoragePath=String(d.brandLogoStoragePath||"").trim().slice(0,300);
+      const bannerStoragePath=String(d.bannerStoragePath||"").trim().slice(0,300);
+      const certificateTemplate=d.certificateTemplate&&typeof d.certificateTemplate==="object"?{primaryColor:String(d.certificateTemplate.primaryColor||"#173f70").slice(0,20),accentColor:String(d.certificateTemplate.accentColor||"#d2a84a").slice(0,20),issuer:String(d.certificateTemplate.issuer||"StudyMeld Certification Office").slice(0,100),signatureName:String(d.certificateTemplate.signatureName||"").slice(0,80),autoIssue:d.certificateTemplate.autoIssue===true,showScore:d.certificateTemplate.showScore!==false,logoStoragePath:String(d.certificateTemplate.logoStoragePath||brandLogoStoragePath||"").slice(0,300)}:null;
       if(title.length<3||description.length<20||!category)fail("invalid-argument","Title, category and a clear description are required.");
       if(coverStoragePath&&!coverStoragePath.startsWith("course-covers/"))fail("invalid-argument","Invalid course cover storage path.");
-      if((startDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate))||(endDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)))fail("invalid-argument","Batch dates must use YYYY-MM-DD.");
+      if(brandLogoStoragePath&&!brandLogoStoragePath.startsWith("course-logos/"))fail("invalid-argument","Invalid course logo storage path.");
+      if(bannerStoragePath&&!bannerStoragePath.startsWith("course-banners/"))fail("invalid-argument","Invalid course banner storage path.");
+      if(certificateTemplate?.logoStoragePath&&!certificateTemplate.logoStoragePath.startsWith("course-logos/"))fail("invalid-argument","Invalid certificate logo storage path.");
+      if((startDate&&!/^\d{4}-\d{2}-\d{2}$/.test(startDate))||(endDate&&!/^\d{4}-\d{2}-\d{2}$/.test(endDate)))fail("invalid-argument","Batch dates must use YYYY-MM-DD.");
       if(startDate&&endDate&&endDate<startDate)fail("invalid-argument","Batch end date cannot be before its start date.");
       const visible=d.visible!==false;
-      await db.doc("courseCatalog/"+id).set({title,description,category,level,duration,skills,includes,startDate,endDate,coverStoragePath,visible,updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      await db.doc("courseCatalog/"+id).set({title,description,category,level,duration,skills,includes,startDate,endDate,coverStoragePath,brandLogoStoragePath,bannerStoragePath,...(certificateTemplate?{certificateTemplate}:{}),...(isCustom?{isCustom:true}:{}),visible,updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
       await recordAdminActivity(uid,"update","courseCatalog",id,{title,visible});
       return {saved:true,id};
+    }
+    case "generateCourseDraft": {
+      await requireAdmin(req,true);
+      const topic=String(d.topic||"").trim().slice(0,160),audience=String(d.audience||"Beginners").trim().slice(0,100),level=String(d.level||"Beginner").trim().slice(0,40),language=String(d.language||"English").trim().slice(0,30);
+      const lessonCount=Math.max(6,Math.min(18,Number(d.lessonCount)||12));
+      if(topic.length<3)fail("invalid-argument","Course topic कम-से-कम 3 अक्षर का होना चाहिए।");
+      const prompt=["You are StudyMeld curriculum designer. Create a practical, original and age-appropriate course for Indian learners. Do not claim accreditation or guaranteed jobs.","Topic: "+topic,"Audience: "+audience,"Level: "+level,"Teaching language: "+language,"Create "+lessonCount+" lessons in 3-6 modules.","Return ONLY valid JSON: {title,description,objectives:[...],skills:[...],includes:[...],modules:[{title,lessons:[{title,body,minutes}]}],assessment:[{question,options:[four strings],answer:0,explanation}],finalExam:[50 objects with text,options[4],answer 0-3,explanation,difficulty easy|medium|hard],project:{title,brief,deliverables:[...]},teachingPreview:{firstLessonTitle,firstLessonSample,teachingMethod:[...],weeklyPlan:[...]}}.","Each lesson body should be a real teachable explanation of 120-250 words with example, activity and recap. Create 8-12 module MCQs and exactly 50 concise final exam questions, with 4 options, answer index 0-3, short explanation, and a mix of easy, medium and hard."].join("\n");
+      const response=await learningModelRequest(prompt,{maxOutputTokens:7000,temperature:0.3,json:true,timeoutMs:120000});
+      let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{}
+      if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable","AI course generator अभी उपलब्ध नहीं है। Model/API configuration जाँचें।");
+      const raw=String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+      let draft;try{draft=JSON.parse(raw)}catch{fail("unavailable","AI ने valid course preview नहीं बनाया। फिर generate करें।")}
+      const modules=Array.isArray(draft.modules)?draft.modules.slice(0,8):[];
+      const lessons=modules.flatMap((m,mi)=>(Array.isArray(m.lessons)?m.lessons:[]).map((l,li)=>({title:String(l.title||"").trim().slice(0,160),body:String(l.body||"").trim().slice(0,30000),section:String(m.title||("Module "+(mi+1))).slice(0,100),order:mi*20+li+1,estimatedMinutes:Math.max(5,Math.min(180,Number(l.minutes)||15))})));
+      const assessment=Array.isArray(draft.assessment)?draft.assessment.slice(0,20).map(q=>({question:String(q.question||"").trim().slice(0,1200),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").slice(0,1000),section:"Course assessment"})):[];
+      const finalExam=Array.isArray(draft.finalExam)?draft.finalExam.slice(0,50).map(q=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").slice(0,500),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"})):[];
+      if(lessons.length<6||lessons.length>18||lessons.some(l=>l.title.length<3||l.body.length<80)||assessment.length<5||assessment.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)||finalExam.length!==50||finalExam.some(q=>!q.text||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)||!["easy","medium","hard"].every(level=>finalExam.some(q=>q.difficulty===level)))fail("unavailable","AI course preview या 50-question final exam अधूरा है। दोबारा generate करें।");
+      return {title:String(draft.title||topic).slice(0,100),description:String(draft.description||"").slice(0,500),objectives:Array.isArray(draft.objectives)?draft.objectives.slice(0,12):[],skills:Array.isArray(draft.skills)?draft.skills.slice(0,8):[],includes:Array.isArray(draft.includes)?draft.includes.slice(0,12):[],lessons,assessment,finalExam,project:draft.project||null,teachingPreview:draft.teachingPreview||{}};
+    }
+    case "publishGeneratedCourse": {
+      await requireAdmin(req,true);
+      const id=String(d.id||"").trim(),title=String(d.title||"").trim().slice(0,100),description=String(d.description||"").trim().slice(0,500);
+      if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)||id.length>80||title.length<3||description.length<20)fail("invalid-argument","Course ID, title और description जाँचें।");
+      const old=await db.doc("courseCatalog/"+id).get();if(old.exists&&old.data().isCustom!==true)fail("already-exists","यह ID पहले से मौजूद built-in course की है।");
+      const lessons=Array.isArray(d.lessons)?d.lessons.slice(0,18):[],assessment=Array.isArray(d.assessment)?d.assessment.slice(0,20):[],finalExam=Array.isArray(d.finalExam)?d.finalExam.slice(0,50):[];
+      if(lessons.length<6||lessons.some(l=>String(l.title||"").trim().length<3||String(l.body||"").trim().length<80))fail("invalid-argument","कम-से-कम 6 complete lessons जरूरी हैं।");
+      if(assessment.length<5||assessment.some(q=>!String(q.question||"").trim()||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3))fail("invalid-argument","कम-से-कम 5 valid module MCQs जरूरी हैं।");
+      if(finalExam.length!==50||finalExam.some(q=>!String(q.text||"").trim()||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3)||!["easy","medium","hard"].every(level=>finalExam.some(q=>q.difficulty===level)))fail("invalid-argument","Certificate course के लिए 50 valid final exam questions और तीनों difficulty levels जरूरी हैं।");
+      const template=d.certificateTemplate&&typeof d.certificateTemplate==="object"?{primaryColor:String(d.certificateTemplate.primaryColor||"#173f70").slice(0,20),accentColor:String(d.certificateTemplate.accentColor||"#d2a84a").slice(0,20),issuer:String(d.certificateTemplate.issuer||"StudyMeld Certification Office").slice(0,100),signatureName:String(d.certificateTemplate.signatureName||"").slice(0,80),autoIssue:d.certificateTemplate.autoIssue===true,showScore:d.certificateTemplate.showScore!==false,logoStoragePath:String(d.certificateTemplate.logoStoragePath||d.brandLogoStoragePath||"").slice(0,300)}:{primaryColor:"#173f70",accentColor:"#d2a84a",issuer:"StudyMeld Certification Office",signatureName:"",autoIssue:false,showScore:true,logoStoragePath:""};
+      if(template.logoStoragePath&&!template.logoStoragePath.startsWith("course-logos/"))fail("invalid-argument","Certificate logo path invalid है।");
+      const catalog={title,description,category:String(d.category||"Skills & Careers").slice(0,60),level:String(d.level||"Beginner").slice(0,40),duration:String(d.duration||"Self-paced").slice(0,60),priceInr:Math.max(0,Math.min(100000,Number(d.priceInr)||0)),isFree:d.isFree===true||Number(d.priceInr||0)===0,instructor:String(d.instructor||"").slice(0,100),language:String(d.language||"English").slice(0,30),audience:String(d.audience||"").slice(0,100),prerequisites:String(d.prerequisites||"").slice(0,1000),skills:Array.isArray(d.skills)?d.skills.slice(0,8).map(x=>String(x).slice(0,60)):[],includes:Array.isArray(d.includes)?d.includes.slice(0,12).map(x=>String(x).slice(0,120)):[],startDate:String(d.startDate||"").slice(0,10),endDate:String(d.endDate||"").slice(0,10),coverStoragePath:String(d.coverStoragePath||"").slice(0,300),brandLogoStoragePath:String(d.brandLogoStoragePath||"").slice(0,300),bannerStoragePath:String(d.bannerStoragePath||"").slice(0,300),certificateTemplate:template,visible:d.visible!==false,isCustom:true,updatedBy:uid,updatedAt:FieldValue.serverTimestamp()};
+      if(catalog.coverStoragePath&&!catalog.coverStoragePath.startsWith("course-covers/"))fail("invalid-argument","Course cover path invalid है.");
+      if(catalog.brandLogoStoragePath&&!catalog.brandLogoStoragePath.startsWith("course-logos/"))fail("invalid-argument","Course logo path invalid है.");
+      if(catalog.bannerStoragePath&&!catalog.bannerStoragePath.startsWith("course-banners/"))fail("invalid-argument","Course banner path invalid है.");
+      if(catalog.startDate&&!/^\d{4}-\d{2}-\d{2}$/.test(catalog.startDate)||catalog.endDate&&!/^\d{4}-\d{2}-\d{2}$/.test(catalog.endDate)||catalog.startDate&&catalog.endDate&&catalog.endDate<catalog.startDate)fail("invalid-argument","Batch dates invalid हैं।");
+      const batch=db.batch();batch.set(db.doc("courseCatalog/"+id),catalog,{merge:true});
+      lessons.forEach((l,i)=>batch.set(db.doc("courseLessons/generated_"+id+"_"+(i+1)),{courseId:id,title:String(l.title).slice(0,160),body:String(l.body).slice(0,30000),section:String(l.section||"Module 1").slice(0,100),order:Math.max(1,Number(l.order)||i+1),estimatedMinutes:Math.max(5,Math.min(180,Number(l.estimatedMinutes)||15)),materials:[],published:true,generatedByAI:true,updatedBy:uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true}));
+      batch.set(db.doc("courseModuleAssessments/"+id),{courseId:id,questions:assessment.map(q=>({section:String(q.section||"Course assessment"),question:String(q.question).slice(0,1200),options:q.options.slice(0,4).map(x=>String(x).slice(0,300)),answer:Number(q.answer),explanation:String(q.explanation||"").slice(0,1000)})),status:"published",updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      batch.set(db.doc("courseExams/"+id),{courseId:id,title:"Course Final Assessment",questions:finalExam.map(q=>({text:String(q.text).slice(0,1500),options:q.options.slice(0,4).map(x=>String(x).slice(0,300)),answer:Number(q.answer),explanation:String(q.explanation||"").slice(0,500),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"})),status:"published",publishedBy:uid,publishedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      if(d.project&&typeof d.project==="object")batch.set(db.doc("courseProjects/"+id),{courseId:id,title:String(d.project.title||"Course project").slice(0,120),brief:String(d.project.brief||"").slice(0,2000),deliverables:Array.isArray(d.project.deliverables)?d.project.deliverables.slice(0,8).map(x=>String(x).slice(0,180)):[],status:"published",updatedBy:uid,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+      await batch.commit();await recordAdminActivity(uid,"publish","generatedCourse",id,{title,lessonCount:lessons.length});
+      return {published:true,id,lessonCount:lessons.length,assessmentCount:assessment.length};
     }
     case "publishCourseLesson": {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),title=String(d.title||"").trim().slice(0,160),body=String(d.body||"").trim().slice(0,30000);
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId)||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId))||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
       const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
       if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!x.url.startsWith("https://"))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
       const order=Math.max(1,Math.min(10000,Number(d.order)||1));
@@ -1956,7 +2012,7 @@ async function run(name, req) {
     case "getCourseExam": {
       const courseId=String(d.courseId||"").trim();
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enroll करें।");
       const exam=await db.doc("courseExams/"+courseId).get();
@@ -1972,7 +2028,7 @@ async function run(name, req) {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),questions=Array.isArray(d.questions)?d.questions:[];
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId)||questions.length!==50)fail("invalid-argument","हर course final test में ठीक 50 questions जरूरी हैं।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId))||questions.length!==50)fail("invalid-argument","हर course final test में ठीक 50 questions जरूरी हैं।");
       const clean=questions.map((q,i)=>({text:String(q.text||"").trim().slice(0,1500),options:Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[],answer:Number(q.answer),explanation:String(q.explanation||"").trim().slice(0,1200),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"}));
       const difficultyCounts=clean.reduce((counts,q)=>(counts[q.difficulty]=(counts[q.difficulty]||0)+1,counts),{});
       if(clean.some(q=>!q.text||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)||!["easy","medium","hard"].every(level=>difficultyCounts[level]>0))fail("invalid-argument","50 सवालों में चार options, सही answer और Easy, Medium, Hard तीनों स्तर जरूरी हैं।");
@@ -1984,7 +2040,7 @@ async function run(name, req) {
       if(await roleOf(uid)!=="student")fail("permission-denied","केवल Student course test दे सकता है।");
       const courseId=String(d.courseId||"").trim(),answers=Array.isArray(d.answers)?d.answers:[];
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
-      if(!allowed.has(courseId))fail("not-found","Course नहीं मिला।");
+      if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","Course नहीं मिला।");
       const enrollmentRef=db.doc("courseEnrollments/"+uid+"_"+courseId),examRef=db.doc("courseExams/"+courseId);
       const [enrollmentSnap,examSnap]=await Promise.all([enrollmentRef.get(),examRef.get()]);
       if(!enrollmentSnap.exists)fail("failed-precondition","पहले course में enroll करें।");
@@ -2002,7 +2058,11 @@ async function run(name, req) {
       const percentage=Math.round(correct/questions.length*10000)/100;
       const attempt=Number(enrollment.attempts||0)+1,passed=percentage>=75;
       const result={attempt,correct,total:questions.length,percentage,passed,completedAt:FieldValue.serverTimestamp()};
-      let certificatePendingReview=false;
+      const catalogSnap=await db.doc("courseCatalog/"+courseId).get();
+      const certificateTemplate=catalogSnap.exists?catalogSnap.data().certificateTemplate||{}:{};
+      const autoIssue=certificateTemplate.autoIssue===true;
+      const autoCertificateId=autoIssue?"SM-"+new Date().getFullYear()+"-"+crypto.randomBytes(6).toString("hex").toUpperCase():null;
+      let certificatePendingReview=false,certificateIssued=false;
       await db.runTransaction(async tx=>{
         const latest=await tx.get(enrollmentRef);
         if(!latest.exists||latest.data().passed||Number(latest.data().attempts||0)>=2)fail("resource-exhausted","इस course के attempts पूरे हो चुके हैं।");
@@ -2013,11 +2073,14 @@ async function run(name, req) {
         tx.update(enrollmentRef,{attempts:latestAttempt,passed,latestResult:result,updatedAt:FieldValue.serverTimestamp()});
         if(passed&&!certSnap.exists){
           const learnerProfile=latest.data().profile||{};
-          tx.create(certRef,{courseId,studentName:learnerProfile.fullName||learnerProfile.displayName||"StudyMeld Learner",fatherName:learnerProfile.fatherName||"",score:percentage,uid,profile:learnerProfile,status:"pending_review",submittedAt:FieldValue.serverTimestamp(),attempt:latestAttempt,createdAt:FieldValue.serverTimestamp()});
-          certificatePendingReview=true;
+          const studentName=String(learnerProfile.fullName||req.user.name||"StudyMeld Learner").trim().slice(0,100);
+          const certificate={courseId,studentName,fatherName:learnerProfile.fatherName||"",score:percentage,uid,profile:learnerProfile,certificateTemplate,status:autoIssue?"valid":"pending_review",submittedAt:FieldValue.serverTimestamp(),attempt:latestAttempt,createdAt:FieldValue.serverTimestamp()};
+          if(autoIssue){certificate.certificateId=autoCertificateId;certificate.issuedAt=FieldValue.serverTimestamp();certificate.approvedBy="system:auto-issue";certificateIssued=true;}
+          tx.create(certRef,certificate);
+          certificatePendingReview=!autoIssue;
         }else if(passed&&certSnap.exists&&certSnap.data().status==="pending_review")certificatePendingReview=true;
       });
-      return { ...result,certificate:null,certificatePendingReview };
+      return { ...result,certificate:null,certificatePendingReview,certificateIssued };
     }
     case "getMyCourseEnrollments": {
       const enrollmentSnap=await db.collection("courseEnrollments").where("uid","==",uid).get();
@@ -2041,7 +2104,12 @@ async function run(name, req) {
     }
     case "getMyCourseCertificates": {
       const snap=await db.collection("courseCertificates").where("uid","==",uid).get();
-      return {certificates:snap.docs.map(x=>{const v=x.data();return {certificateId:v.certificateId||null,courseId:v.courseId,studentName:v.studentName,score:v.score,issuedAt:v.issuedAt?.toDate?v.issuedAt.toDate().toISOString():null,submittedAt:v.submittedAt?.toDate?v.submittedAt.toDate().toISOString():null,status:v.status};})};
+      const certificates=[];
+      for(const doc of snap.docs){const v=doc.data(),template=v.certificateTemplate||{};let logoUrl="";
+        if(template.logoStoragePath){try{logoUrl=await signedStorageUrl(template.logoStoragePath,900)}catch(error){console.error("Certificate logo signing failed:",error.message)}}
+        certificates.push({certificateId:v.certificateId||null,courseId:v.courseId,studentName:v.studentName,score:v.score,issuedAt:v.issuedAt?.toDate?v.issuedAt.toDate().toISOString():null,submittedAt:v.submittedAt?.toDate?v.submittedAt.toDate().toISOString():null,status:v.status,certificateTemplate:{...template,logoUrl}});
+      }
+      return {certificates};
     }
     case "listPendingCourseCertificates": {
       await requireAdmin(req);
@@ -2067,8 +2135,10 @@ async function run(name, req) {
         const latest=enrollmentSnap.exists?enrollmentSnap.data():null;
         if(!latest||latest.passed!==true||Number(latest.latestResult?.percentage||0)<75||Number(latest.latestResult?.percentage||0)!==Number(pending.score)||Number(latest.latestResult?.attempt||0)!==Number(pending.attempt||0))fail("failed-precondition","Verified passing exam result उपलब्ध नहीं है या application से match नहीं करता।");
         const certificateId="SM-"+new Date().getFullYear()+"-"+crypto.randomBytes(6).toString("hex").toUpperCase();
+        const templateSnap=await tx.get(db.doc("courseCatalog/"+pending.courseId));
+        const certificateTemplate=templateSnap.exists?templateSnap.data().certificateTemplate||{}:{};
         issued={certificateId,courseId:pending.courseId,studentName:pending.studentName,score:pending.score};
-        tx.update(certRef,{...issued,status:"valid",approvedBy:actor,approvedAt:FieldValue.serverTimestamp(),issuedAt:FieldValue.serverTimestamp()});
+        tx.update(certRef,{...issued,certificateTemplate,status:"valid",approvedBy:actor,approvedAt:FieldValue.serverTimestamp(),issuedAt:FieldValue.serverTimestamp()});
       });
       await recordAdminActivity(uid,"approve","courseCertificate",applicationId,{certificateId:issued.certificateId,courseId:issued.courseId});
       return {approved:true,certificate:issued};
@@ -2163,11 +2233,13 @@ app.get("/api/public/course-catalog", async (req,res) => {
   try {
     const snap=await db.collection("courseCatalog").get();
     const overrides=new Map(snap.docs.map(doc=>[doc.id,doc.data()]));
-    const courses=defaults.map(item=>{
+    const builtInIds=new Set(defaults.map(item=>item.id));
+    const customCourses=snap.docs.filter(doc=>!builtInIds.has(doc.id)&&doc.data().isCustom===true).map(doc=>({id:doc.id,...doc.data()}));
+    const courses=[...defaults.map(item=>{
       const saved=overrides.get(item.id)||{};
       return {...item,...saved,id:item.id,coverUrl:saved.coverStoragePath?null:(typeof saved.coverUrl==="string"&&saved.coverUrl.startsWith("https://")?saved.coverUrl:null)};
-    }).filter(item=>item.visible!==false);
-    for(const item of courses){const saved=overrides.get(item.id);if(saved?.coverStoragePath){try{item.coverUrl=await signedStorageUrl(saved.coverStoragePath,900)}catch(error){console.error("Course cover signing failed:",error.message)}}}
+    }).filter(item=>item.visible!==false),...customCourses.filter(item=>item.visible!==false)];
+    for(const item of courses){const saved=overrides.get(item.id);if(saved?.coverStoragePath){try{item.coverUrl=await signedStorageUrl(saved.coverStoragePath,900)}catch(error){console.error("Course cover signing failed:",error.message)}}if(saved?.brandLogoStoragePath){try{item.brandLogoUrl=await signedStorageUrl(saved.brandLogoStoragePath,900)}catch(error){console.error("Course logo signing failed:",error.message)}}if(saved?.bannerStoragePath){try{item.bannerUrl=await signedStorageUrl(saved.bannerStoragePath,900)}catch(error){console.error("Course banner signing failed:",error.message)}}}
     const [lessonSnap,assessmentSnap,projectSnap,examSnap]=await Promise.all([
       db.collection("courseLessons").where("published","==",true).get(),
       db.collection("courseModuleAssessments").get(),
@@ -2201,7 +2273,11 @@ app.get("/api/public/certificates/:certificateId", async (req,res) => {
     if(snap.empty) return res.status(404).json({valid:false,message:"Certificate not found."});
     const data=snap.docs[0].data();
     const issuedAt=data.issuedAt?.toDate?data.issuedAt.toDate().toISOString():null;
-    return res.json({valid:data.status==="valid",certificate:{certificateId:data.certificateId,studentName:data.studentName,courseId:data.courseId,score:data.score,issuedAt,status:data.status}});
+    const [catalogSnap]=await Promise.all([db.doc("courseCatalog/"+data.courseId).get()]);
+    const courseTitle=catalogSnap.exists?String(catalogSnap.data().title||data.courseId):data.courseId;
+    const certificateTemplate=data.certificateTemplate||{};let logoUrl="";
+    if(certificateTemplate.logoStoragePath){try{logoUrl=await signedStorageUrl(certificateTemplate.logoStoragePath,900)}catch(error){console.error("Certificate verification logo signing failed:",error.message)}}
+    return res.json({valid:data.status==="valid",certificate:{certificateId:data.certificateId,studentName:data.studentName,courseId:data.courseId,courseTitle,score:data.score,issuedAt,status:data.status,certificateTemplate:{...certificateTemplate,logoUrl}}});
   } catch(error) {
     console.error("Certificate verification error:",error);
     return res.status(500).json({valid:false,message:"Verification is temporarily unavailable."});
@@ -2232,6 +2308,12 @@ app.post("/api/content-upload/:id",
       const requestedMime = String(req.get("X-File-Type") || "").toLowerCase();
       const mime = !requestedMime || requestedMime === "application/octet-stream" ? mimeByExt[ext] : requestedMime;
       if (!allowed.has(mime)) fail("invalid-argument", "यह file type supported नहीं है।");
+      if (["course-covers","course-logos","course-banners"].includes(contentId)) {
+        const imageTypes=new Set(["image/jpeg","image/png","image/webp"]);
+        if(!imageTypes.has(mime))fail("invalid-argument","Course branding के लिए JPG, PNG या WEBP image जरूरी है।");
+        const validSignature=(mime==="image/jpeg"&&req.body.length>=3&&req.body[0]===0xff&&req.body[1]===0xd8&&req.body[2]===0xff)||(mime==="image/png"&&req.body.length>=8&&req.body.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||(mime==="image/webp"&&req.body.length>=12&&req.body.toString("ascii",0,4)==="RIFF"&&req.body.toString("ascii",8,12)==="WEBP");
+        if(!validSignature)fail("invalid-argument","Image file content does not match its declared format.");
+      }
       if (contentId === "course-covers") {
         const imageTypes = new Set(["image/jpeg","image/png","image/webp"]);
         if (!imageTypes.has(mime)) fail("invalid-argument", "Course cover के लिए JPG, PNG या WEBP image जरूरी है।");

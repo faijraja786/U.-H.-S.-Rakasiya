@@ -141,3 +141,10 @@ button{max-width:100%;white-space:normal}
 .ef-3d-stage>.ef-3d-caption{z-index:3}
 .ef-3d-stage .ef-laptop-screen,.ef-3d-stage .ef-laptop-base,.ef-3d-stage .ef-book-page{backface-visibility:hidden}
 @media(max-width:560px){.ef-3d-stage{min-height:365px;border-radius:20px}}
+
+/* StudyMeld visual refresh: calm light canvas with deeper navy learning surfaces. */
+:root{--sm-ink:#101d38;--sm-muted:#5f718b;--sm-blue:#285fd5;--sm-cyan:#12a9c4;--sm-bg:#f1f6ff;--sm-line:#d8e3f1;--sm-shadow:0 20px 52px rgba(13,35,73,.13)}
+.sm-hero,.admin-welcome,.super-welcome-note,.ef-public-cta,.dashboard-hero{background:linear-gradient(125deg,#101d38 0%,#173f70 62%,#087f98 100%)!important;color:#fff!important;border:1px solid #ffffff22!important;border-radius:22px!important;box-shadow:0 20px 48px rgba(15,42,84,.18)!important}
+.sm-hero h1,.sm-hero h2,.admin-welcome h1,.admin-welcome h2,.ef-public-cta h2,.dashboard-hero h2{color:#fff!important}.sm-hero p,.admin-welcome p,.super-welcome-note p,.ef-public-cta p,.dashboard-hero p{color:#dceaff!important}
+.sm-admin-grid article,.sm-page .panel,.sm-page .card{border-color:#d9e4f2!important;box-shadow:0 12px 34px rgba(15,45,88,.08)!important}
+.sm-primary,.primary,.btn-primary{background:linear-gradient(110deg,#285fd5,#078da8)!important;box-shadow:0 8px 20px rgba(40,95,213,.2)!important}

@@ -42,3 +42,6 @@
 .detail-close{background:#eef2f8;color:#40516d}
 body.modal-open{overflow:hidden}
 @media(max-width:760px){.detail-facts{grid-template-columns:repeat(3,minmax(0,1fr))}}\n@media(max-width:620px){.detail-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-cover{height:165px}.detail-includes{grid-template-columns:1fr}.batch-detail-modal{padding:9px}.batch-detail-dialog{border-radius:18px}}
+
+/* Course branding uploaded from the Super Admin studio. */
+.batch-cover{position:relative}.batch-brand-logo{position:absolute;left:16px;bottom:16px;width:54px;height:54px;object-fit:contain;padding:6px;background:#fff;border:1px solid #dce6f3;border-radius:14px;box-shadow:0 8px 22px #10284a30}.detail-brand-logo{position:absolute;left:18px;bottom:18px;width:64px;height:64px;object-fit:contain;padding:7px;background:#fff;border:1px solid #dce6f3;border-radius:16px;box-shadow:0 8px 22px #10284a30}
