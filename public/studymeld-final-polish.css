@@ -128,3 +128,18 @@ input:focus,textarea:focus,select:focus{border-color:#78bce8!important;box-shado
  .content{padding:16px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Course lesson modes: read, watch, listen and ask the tutor. */
+.sm-workspace-back{display:inline-flex!important;align-items:center;gap:8px;margin:0 0 14px!important;padding:8px 15px!important;background:#eaf5ff!important;color:#216f9f!important;border:0!important;border-radius:999px!important;font-weight:750}
+.sm-lesson-modebar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.sm-lesson-modebar span{padding:7px 13px;border-radius:999px;background:#eef6fc;color:#54748d;font-size:12px;font-weight:750}
+.sm-lesson-video{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:18px;background:#edf5fb;margin:16px 0}
+.sm-lesson-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.sm-lesson-video-file{display:block;width:100%;max-height:460px;background:#edf5fb;border-radius:18px;margin:16px 0}
+.sm-lesson-image{margin:16px 0;padding:10px;background:#f6faff;border:1px solid var(--sm-line);border-radius:16px}
+.sm-lesson-image img{display:block;max-width:100%;max-height:520px;object-fit:contain;margin:auto;border-radius:10px}
+.sm-lesson-image figcaption{font-size:12px;color:var(--sm-muted);margin-top:8px;text-align:center}
+.sm-lesson-reading{padding:18px;background:#fbfdff;border:1px solid #e5eff7;border-radius:16px;color:#294963}
+.sm-lesson-mode-note{padding:12px 15px;background:#f4f8fc;border-radius:13px;color:#70869a;font-size:13px}
+.sm-lesson-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.sm-lesson-actions button{background:#eaf5ff!important;color:#216f9f!important;border:0!important;padding:10px 16px!important}
