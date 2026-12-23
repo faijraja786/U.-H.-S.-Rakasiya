@@ -36,7 +36,7 @@ window.__efAskTutor = async ({ topic, tool = "tutor", language = "Hindi", depth 
   const token = await user.getIdToken();
   const question = (toolInstructions[tool] || "") + topic;
   const mappedHistory = history.slice(-8).map(item => ({ role: item.role === "assistant" ? "model" : "user", text: String(item.text || "").slice(0, 1500) })).filter(item => item.text);
-  const normalizedLanguage = language === "en" || language === "English" ? "English" : language === "Bilingual" ? "Bilingual" : "Hindi";
+  const normalizedLanguage = language === "en" || language === "English" ? "English" : language === "bi" || language === "Bilingual" ? "Bilingual" : language === "hinglish" || language === "Hinglish" ? "Hinglish" : "Hindi";
   const normalizedDepth = depth === "exam" ? "exam" : depth === "quick" ? "quick" : "normal";
   const data = { question, className: String(className || sessionStorage.getItem("ef_guest_class") || localStorage.getItem("ef_selected_class") || "Class 10"), track, subject: "General study", topic: String(topic).slice(0, 160), tool, language: normalizedLanguage, depth: normalizedDepth, history: mappedHistory };
   if (attachment && attachment.mimeType === "application/pdf") data.document = attachment;

@@ -1373,7 +1373,7 @@ async function run(name, req) {
       const topic = String(d.topic || ("कक्षा " + className + " का पाठ्यक्रम")).trim().slice(0,160);
       const question = String(d.question || "").trim().slice(0,9000);
       const tutorTool = ["tutor","notes","quiz","solver","visual","planner","ideas"].includes(d.tool) ? d.tool : "tutor";
-      const language = ["Hindi","English","Bilingual"].includes(d.language) ? d.language : "Hindi";
+      const language = ["Hindi","English","Bilingual","Hinglish"].includes(d.language) ? d.language : "Hindi";
       const depth = ["quick","normal","exam"].includes(d.depth) ? d.depth : "normal";
       const image=d.image&&typeof d.image==="object"?d.image:null;
       if(image&&(!["image/jpeg","image/png","image/webp"].includes(String(image.mimeType))||!/^([A-Za-z0-9+/]+={0,2})$/.test(String(image.data||""))||Buffer.byteLength(String(image.data||""),"base64")>3*1024*1024))fail("invalid-argument","Image JPG, PNG या WebP हो और 3 MB से छोटी हो।");
@@ -1402,10 +1402,12 @@ async function run(name, req) {
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
         "If the request is unrelated to studies, politely say you can only help with school learning and invite a study question.",
         language === "English"
-          ? "Answer in clear, simple English suitable for the declared class."
+          ? "Answer in clear, simple English suitable for the declared level."
           : language === "Bilingual"
             ? "Explain in simple Hindi and English together. Define difficult terms in both languages."
-            : "Use very simple everyday Hindi suitable for the declared class. Prefer familiar school textbook terms used in Bihar/NCERT books. Avoid difficult, artificial or machine-translated Hindi. Explain every new term in one short sentence.",
+            : language === "Hinglish"
+              ? "Use natural Hinglish: explain in simple conversational Hindi while retaining common English technical terms. Avoid overly formal or machine-translated Hindi."
+              : "Use very simple everyday Hindi suitable for the declared class. Prefer familiar school textbook terms used in Bihar/NCERT books. Avoid difficult, artificial or machine-translated Hindi. Explain every new term in one short sentence.",
         depth === "quick"
           ? "Give a concise quick-revision answer with the essential definition, key points and one example."
           : depth === "exam"

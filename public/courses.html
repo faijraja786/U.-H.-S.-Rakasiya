@@ -100,7 +100,7 @@ function showLesson(l){
   speech.rate=.92;window.speechSynthesis.speak(speech);
  };
  $("explainLessonAI").onclick=()=>{
-  sessionStorage.setItem("sm_ai_lesson_context",JSON.stringify({title:l.title,section:l.section||"",body:String(l.body||"").slice(0,9000),language,courseTitle:course.title}));
+  sessionStorage.setItem("sm_ai_lesson_context",JSON.stringify({courseId:course.id,title:l.title,section:l.section||"",body:String(l.body||"").slice(0,9000),language,courseTitle:course.title}));
   location.href="./learn.html?fromCourse=1";
  };
  $("markDone").onclick=async()=>{
