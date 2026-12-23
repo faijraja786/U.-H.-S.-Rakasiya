@@ -148,7 +148,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileName").textContent=displayName;
     $("profileEmail").textContent=u.email||"";
     if($("profileClass"))$("profileClass").textContent=[profile.className,profile.board,profile.medium].filter(Boolean).join(" • ");
-    $("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"?"Teacher":role==="teacher"?"Teacher":"Student";
+    $("profileRole").textContent=role==="superadmin"?"Super Admin":role==="admin"?"Admin":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
     openApp();
@@ -229,8 +229,8 @@ function render(){
   let tabs=studentTabs;
   if(role==="student"&&!((studentProfile.learningPaths||[]).includes("spoken-english")))tabs=tabs.filter(x=>x[0]!=="jack");
   if(role==="teacher")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"]];
-  if(role==="admin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["admin","Management"],["activity","Activity Log"]];
-  if(role==="superadmin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["overview","Institution Report"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["admin","Management"],["activity","Activity Log"],["super","System Control"]];
+  if(role==="admin")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"],["pyqdiscover","Content Discovery"],["admin","Course & Content Management"],["activity","Activity Log"]];
+  if(role==="superadmin")tabs=[["home","Dashboard"],["overview","Institution Report"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"],["pyqdiscover","Content Discovery"],["admin","Course & Content Management"],["activity","Activity Log"],["super","System Control"]];
   const pages={overview:superOverviewPage,certificates:courseCertificatesPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,courses:()=>{window.location.href="./courses.html";return Promise.resolve();},aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
   // Internal workflow pages are intentionally not sidebar items. Keep them routable.
   if(!tabs.some(x=>x[0]===tab)&&!pages[tab])tab=tabs[0][0];
