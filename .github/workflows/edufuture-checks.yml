@@ -15,9 +15,11 @@ jobs:
       - name: Install API dependencies
         working-directory: functions
         run: npm install
-      - name: Report dependency security advisories
+      - name: Refresh vulnerable transitive dependencies and report audit
         working-directory: functions
         run: |
+          npm update fast-xml-parser websocket-driver
+          node -e "const l=require('./package-lock.json'); for (const p of ['node_modules/fast-xml-parser','node_modules/websocket-driver']) console.log(p, JSON.stringify(l.packages[p]))"
           npm audit --json > /tmp/npm-audit.json || true
           node -e "const a=require('/tmp/npm-audit.json'); const out={metadata:a.metadata?.vulnerabilities,advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range}),fixAvailable:v.fixAvailable}))}; console.log(JSON.stringify(out,null,2))"
       - name: Run API and curriculum tests
