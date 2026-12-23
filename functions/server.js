@@ -1874,6 +1874,8 @@ async function run(name, req) {
       for(const doc of snap.docs){
         const item={id:doc.id,...doc.data()};
         if(item.coverStoragePath){try{item.coverUrl=await signedStorageUrl(item.coverStoragePath,900)}catch(error){console.error("Admin cover signing failed:",error.message)}}
+        if(item.brandLogoStoragePath){try{item.brandLogoUrl=await signedStorageUrl(item.brandLogoStoragePath,900)}catch(error){console.error("Admin logo signing failed:",error.message)}}
+        if(item.bannerStoragePath){try{item.bannerUrl=await signedStorageUrl(item.bannerStoragePath,900)}catch(error){console.error("Admin banner signing failed:",error.message)}}
         courses.push(item);
       }
       return {courses};
@@ -2050,7 +2052,11 @@ async function run(name, req) {
       const percentage=Math.round(correct/questions.length*10000)/100;
       const attempt=Number(enrollment.attempts||0)+1,passed=percentage>=75;
       const result={attempt,correct,total:questions.length,percentage,passed,completedAt:FieldValue.serverTimestamp()};
-      let certificatePendingReview=false;
+      const catalogSnap=await db.doc("courseCatalog/"+courseId).get();
+      const certificateTemplate=catalogSnap.exists?catalogSnap.data().certificateTemplate||{}:{};
+      const autoIssue=certificateTemplate.autoIssue===true;
+      const autoCertificateId=autoIssue?"SM-"+new Date().getFullYear()+"-"+crypto.randomBytes(6).toString("hex").toUpperCase():null;
+      let certificatePendingReview=false,certificateIssued=false;
       await db.runTransaction(async tx=>{
         const latest=await tx.get(enrollmentRef);
         if(!latest.exists||latest.data().passed||Number(latest.data().attempts||0)>=2)fail("resource-exhausted","इस course के attempts पूरे हो चुके हैं।");
@@ -2061,11 +2067,14 @@ async function run(name, req) {
         tx.update(enrollmentRef,{attempts:latestAttempt,passed,latestResult:result,updatedAt:FieldValue.serverTimestamp()});
         if(passed&&!certSnap.exists){
           const learnerProfile=latest.data().profile||{};
-          tx.create(certRef,{courseId,studentName:learnerProfile.fullName||learnerProfile.displayName||"StudyMeld Learner",fatherName:learnerProfile.fatherName||"",score:percentage,uid,profile:learnerProfile,status:"pending_review",submittedAt:FieldValue.serverTimestamp(),attempt:latestAttempt,createdAt:FieldValue.serverTimestamp()});
-          certificatePendingReview=true;
+          const studentName=String(learnerProfile.fullName||req.user.name||"StudyMeld Learner").trim().slice(0,100);
+          const certificate={courseId,studentName,fatherName:learnerProfile.fatherName||"",score:percentage,uid,profile:learnerProfile,certificateTemplate,status:autoIssue?"valid":"pending_review",submittedAt:FieldValue.serverTimestamp(),attempt:latestAttempt,createdAt:FieldValue.serverTimestamp()};
+          if(autoIssue){certificate.certificateId=autoCertificateId;certificate.issuedAt=FieldValue.serverTimestamp();certificate.approvedBy="system:auto-issue";certificateIssued=true;}
+          tx.create(certRef,certificate);
+          certificatePendingReview=!autoIssue;
         }else if(passed&&certSnap.exists&&certSnap.data().status==="pending_review")certificatePendingReview=true;
       });
-      return { ...result,certificate:null,certificatePendingReview };
+      return { ...result,certificate:null,certificatePendingReview,certificateIssued };
     }
     case "getMyCourseEnrollments": {
       const enrollmentSnap=await db.collection("courseEnrollments").where("uid","==",uid).get();
@@ -2089,7 +2098,12 @@ async function run(name, req) {
     }
     case "getMyCourseCertificates": {
       const snap=await db.collection("courseCertificates").where("uid","==",uid).get();
-      return {certificates:snap.docs.map(x=>{const v=x.data();return {certificateId:v.certificateId||null,courseId:v.courseId,studentName:v.studentName,score:v.score,issuedAt:v.issuedAt?.toDate?v.issuedAt.toDate().toISOString():null,submittedAt:v.submittedAt?.toDate?v.submittedAt.toDate().toISOString():null,status:v.status};})};
+      const certificates=[];
+      for(const doc of snap.docs){const v=doc.data(),template=v.certificateTemplate||{};let logoUrl="";
+        if(template.logoStoragePath){try{logoUrl=await signedStorageUrl(template.logoStoragePath,900)}catch(error){console.error("Certificate logo signing failed:",error.message)}}
+        certificates.push({certificateId:v.certificateId||null,courseId:v.courseId,studentName:v.studentName,score:v.score,issuedAt:v.issuedAt?.toDate?v.issuedAt.toDate().toISOString():null,submittedAt:v.submittedAt?.toDate?v.submittedAt.toDate().toISOString():null,status:v.status,certificateTemplate:{...template,logoUrl}});
+      }
+      return {certificates};
     }
     case "listPendingCourseCertificates": {
       await requireAdmin(req);
@@ -2115,8 +2129,10 @@ async function run(name, req) {
         const latest=enrollmentSnap.exists?enrollmentSnap.data():null;
         if(!latest||latest.passed!==true||Number(latest.latestResult?.percentage||0)<75||Number(latest.latestResult?.percentage||0)!==Number(pending.score)||Number(latest.latestResult?.attempt||0)!==Number(pending.attempt||0))fail("failed-precondition","Verified passing exam result उपलब्ध नहीं है या application से match नहीं करता।");
         const certificateId="SM-"+new Date().getFullYear()+"-"+crypto.randomBytes(6).toString("hex").toUpperCase();
+        const templateSnap=await tx.get(db.doc("courseCatalog/"+pending.courseId));
+        const certificateTemplate=templateSnap.exists?templateSnap.data().certificateTemplate||{}:{};
         issued={certificateId,courseId:pending.courseId,studentName:pending.studentName,score:pending.score};
-        tx.update(certRef,{...issued,status:"valid",approvedBy:actor,approvedAt:FieldValue.serverTimestamp(),issuedAt:FieldValue.serverTimestamp()});
+        tx.update(certRef,{...issued,certificateTemplate,status:"valid",approvedBy:actor,approvedAt:FieldValue.serverTimestamp(),issuedAt:FieldValue.serverTimestamp()});
       });
       await recordAdminActivity(uid,"approve","courseCertificate",applicationId,{certificateId:issued.certificateId,courseId:issued.courseId});
       return {approved:true,certificate:issued};
@@ -2257,7 +2273,9 @@ app.get("/api/public/certificates/:certificateId", async (req,res) => {
     if(snap.empty) return res.status(404).json({valid:false,message:"Certificate not found."});
     const data=snap.docs[0].data();
     const issuedAt=data.issuedAt?.toDate?data.issuedAt.toDate().toISOString():null;
-    return res.json({valid:data.status==="valid",certificate:{certificateId:data.certificateId,studentName:data.studentName,courseId:data.courseId,score:data.score,issuedAt,status:data.status}});
+    const certificateTemplate=data.certificateTemplate||{};let logoUrl="";
+    if(certificateTemplate.logoStoragePath){try{logoUrl=await signedStorageUrl(certificateTemplate.logoStoragePath,900)}catch(error){console.error("Certificate verification logo signing failed:",error.message)}}
+    return res.json({valid:data.status==="valid",certificate:{certificateId:data.certificateId,studentName:data.studentName,courseId:data.courseId,score:data.score,issuedAt,status:data.status,certificateTemplate:{...certificateTemplate,logoUrl}}});
   } catch(error) {
     console.error("Certificate verification error:",error);
     return res.status(500).json({valid:false,message:"Verification is temporarily unavailable."});
