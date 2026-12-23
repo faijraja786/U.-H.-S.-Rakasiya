@@ -23,7 +23,8 @@ button:hover,.btn:hover,.topic:hover,.nav button:hover,.starter button:hover{bac
 .logo{background:#D8EFFF;color:#36536E}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.side{background:#EAF6FF}}
 </style>
-<link rel="stylesheet" href="./edufuture-complete.css?v=20261217-1"><link rel="stylesheet" href="./edufuture-premium.css?v=20261217-3">  <link rel="stylesheet" href="./edufuture-studio.css?v=20261217-3">
+<link rel="stylesheet" href="./edufuture-complete.css?v=20261217-1">
+<link rel="stylesheet" href="./studymeld-final-polish.css?v=20261223-1"><link rel="stylesheet" href="./edufuture-premium.css?v=20261217-3">  <link rel="stylesheet" href="./edufuture-studio.css?v=20261217-3">
 <link rel="stylesheet" href="./edufuture-brand.css?v=20261218-4">
   <link rel="stylesheet" href="./edufuture-next.css?v=20261222-2">
 <link rel="stylesheet" href="./studymeld.css?v=1"> <link rel="stylesheet" href="/studymeld-polish.css?v=20261222-1"><link rel="stylesheet" href="./studymeld-sky-blue-theme.css?v=20261223-2"></head><body>
@@ -96,6 +97,20 @@ $("#menu").onclick=()=>$("#side").classList.toggle("open");
 $("#clear").onclick=()=>{if(confirm("Clear all StudyMeld StudyMeld Learning chat history, notes and quiz scores from this browser?")){["messages","notes","scores","bookmarks"].forEach(k=>localStorage.removeItem("ef_agh_"+k));messages=[];notes=[];scores=[];bookmarks=[];$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Local data cleared</h2><p>Start a fresh learning session.</p></div>';persist();toast("Local data cleared")}};
 $("#export").onclick=()=>{if(!notes.length){toast("No notes to export yet.");return}const blob=new Blob([notes.map(n=>"# "+n.title+"\n\n"+n.text).join("\n\n---\n\n")],{type:"text/markdown;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="StudyMeld-Study-Notes.md";a.click();URL.revokeObjectURL(url)};
 $("#apiStatus").textContent="AI Tutor is ready. Your question will be sent securely to StudyMeld.";
+const lessonParams=new URLSearchParams(location.search);
+if(lessonParams.get("fromCourse")==="1"){
+ try{
+  const lesson=JSON.parse(sessionStorage.getItem("sm_ai_lesson_context")||"null");
+  if(lesson&&lesson.title){
+   const language=String(lesson.language||"Hindi + English");
+   $("#language").value=/English/i.test(language)&&!/Hindi/i.test(language)?"en":"hi";
+   switchTool("tutor");
+   $("#prompt").value="Please teach this course lesson in "+language+". Explain every important idea in simple steps, define difficult words, give a relatable example, and finish with three short practice questions. Do not skip key information.\n\nCourse: "+String(lesson.courseTitle||"StudyMeld course")+"\nLesson: "+String(lesson.title)+"\nSection: "+String(lesson.section||"")+"\n\nLesson content:\n"+String(lesson.body||"").slice(0,9000);
+   $("#apiStatus").textContent="Lesson context loaded. Press Generate to get an AI explanation.";
+   sessionStorage.removeItem("sm_ai_lesson_context");
+  }
+ }catch(error){console.warn("Could not load lesson context:",error)}
+}
 messages.slice(-30).forEach(m=>bubble(m.role==="assistant"?"ai":"user",m.text,m.role==="assistant"));
 stats();
 })();
