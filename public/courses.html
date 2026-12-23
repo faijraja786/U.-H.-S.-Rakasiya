@@ -31,7 +31,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {firebaseConfig,API_BASE} from "./firebase-config.js";
 const auth=getAuth(initializeApp(firebaseConfig)),$=id=>document.getElementById(id);
-let currentUser=null,courses=[],selectedCourse=null,examData=null;
+let currentUser=null,currentRole="guest",courses=[],selectedCourse=null,examData=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(name,data={}){if(!currentUser)throw Error("Please sign in to your StudyMeld account first.");const token=await currentUser.getIdToken();const r=await fetch(API_BASE.replace(/\/+$/,"")+"/api/"+encodeURIComponent(name),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({data})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error?.message||"Request failed.");return j.data}
 function render(filter="All"){$("courseGrid").innerHTML=courses.filter(c=>filter==="All"||c.category===filter).map(c=>'<article class="course"><div class="course-top"><span class="pill">'+esc(c.category)+'</span><span class="pill">'+esc(c.level)+'</span></div><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="skills">'+c.skills.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div><div class="course-foot"><small>'+esc(c.duration)+'</small><button class="primary" data-course="'+esc(c.id)+'">View course →</button></div></article>').join("")||"<p>No courses in this category yet.</p>";document.querySelectorAll("[data-course]").forEach(b=>b.onclick=()=>openCourse(b.dataset.course))}
@@ -60,10 +60,29 @@ function showCertificate(c){
 $("closeEnrol").onclick=()=>modal("enrolModal",false);$("closeCourse").onclick=()=>modal("courseModal",false);$("closeExam").onclick=()=>{if(examTimer){clearInterval(examTimer);examTimer=null}modal("examModal",false)};
 document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));render(b.dataset.filter)});
 onAuthStateChanged(auth,async user=>{
- currentUser=user;await load();
+ currentUser=user;
+ if(!user&&sessionStorage.getItem("sm_pending_course_id")){
+  location.replace("./index.html?signIn=course");return;
+ }
+ if(user){
+  try{
+   const roleInfo=await api("ensureStudentRole");
+   currentRole=roleInfo?.role||"student";
+  }catch(error){
+   $("courseGrid").innerHTML='<p role="alert">Your sign-in is active, but StudyMeld could not verify your account role. Please return to your dashboard and retry. '+esc(error.message)+'</p><a class="secondary" href="./index.html">Open dashboard</a>';return;
+  }
+  if(currentRole!=="student"){
+   location.replace("./index.html");return;
+  }
+ }
+ await load();
  const requestedCourse=new URLSearchParams(location.search).get("enrol");
  if(user&&requestedCourse){
-  const existingData=await api("getMyCourseEnrollments").catch(()=>({enrollments:[]}));
+  let existingData;
+  try{existingData=await api("getMyCourseEnrollments");}
+  catch(error){
+   $("courseGrid").innerHTML='<p role="alert">We could not verify your enrolment yet, so we have not started a duplicate enrolment. '+esc(error.message)+'</p><a class="secondary" href="./index.html">Return to dashboard</a>';return;
+  }
   const existing=(existingData.enrollments||[]).find(item=>item.courseId===requestedCourse);
   const course=courses.find(item=>item.id===requestedCourse);
   if(existing&&course){selectedCourse=course;await openLearning(course,{profile:existing.profile||{}});}
