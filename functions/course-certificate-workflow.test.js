@@ -11,7 +11,10 @@ const examPage=fs.readFileSync(path.join(__dirname,"../public/courses.html"),"ut
 test("passing final exams either create a pending application or auto-issue using the saved course template",()=>{
   assert.match(server,/case "submitCourseExam"/);
   assert.match(server,/passed&& !?certSnap\.exists|passed&&!certSnap\.exists/);
-  assert.match(server,/status:"pending_review"/);
+  assert.match(server,/status:autoIssue\?"valid":"pending_review"/);
+  assert.match(server,/if\(autoIssue\)\{certificate\.certificateId=autoCertificateId;certificate\.issuedAt=FieldValue\.serverTimestamp\(\);/);
+  assert.match(server,/certificatePendingReview=!autoIssue/);
+  assert.match(server,/certificateIssued/);
   assert.match(server,/certificatePendingReview/);
   assert.doesNotMatch(server,/tx\.create\(certRef,\{\.\.\.certificate,uid,profile:latest\.data\(\)\.profile,issuedAt:FieldValue\.serverTimestamp\(\),status:"valid"\}\)/);
 });
