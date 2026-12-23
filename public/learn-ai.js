@@ -31,7 +31,7 @@ const toolInstructions = {
   ideas: "Help turn this learning idea into a clear school project or study prompt: "
 };
 
-window.__efAskTutor = async ({ topic, tool = "tutor", history = [] }) => {
+window.__efAskTutor = async ({ topic, tool = "tutor", language = "Hindi", depth = "normal", history = [] }) => {
   const user = await getStudentUser();
   const token = await user.getIdToken();
   const className = sessionStorage.getItem("ef_guest_class") || localStorage.getItem("ef_selected_class") || "Class 10";
@@ -40,7 +40,7 @@ window.__efAskTutor = async ({ topic, tool = "tutor", history = [] }) => {
   const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/aiTutorChat", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-    body: JSON.stringify({ data: { question, className, subject: "General study", topic: String(topic).slice(0, 160), history: mappedHistory } })
+    body: JSON.stringify({ data: { question, className, subject: "General study", topic: String(topic).slice(0, 160), tool, language, depth, history: mappedHistory } })
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error?.message || result.message || "AI service returned HTTP " + response.status);
