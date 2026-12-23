@@ -90,7 +90,7 @@ test("AI Tutor enforces Board Prep and Skill Certification tracks and multimodal
   const frontend = read("public/learn-ai.js");
   const page = read("public/learn.html");
   const route = server.slice(server.indexOf('case "aiTutorChat"'), server.indexOf('case "adminGenerateMedia"'));
-  assert.match(frontend, /tool, language, depth, history: mappedHistory/);
+  assert.match(frontend, /tool, language: normalizedLanguage, depth: normalizedDepth, history: mappedHistory/);
   assert.match(frontend, /normalizedLanguage = language === "en" \|\| language === "English" \? "English"/);
   assert.match(frontend, /normalizedDepth = depth === "exam" \? "exam" : depth === "quick" \? "quick" : "normal"/);
   assert.match(frontend, /data.document = attachment/);
