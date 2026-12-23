@@ -73,6 +73,6 @@ test("published AI notes filter normalizes class labels", () => {
   const start = app.indexOf('if(kind==="note"){try{');
   const noteFilter = app.slice(start, app.indexOf("const uploaded=docs.map", start));
   const slash = String.fromCharCode(92);
-  assert.ok(noteFilter.includes("replace(/^(class|कक्षा)" + slash + "s*/i,\"\" )") || noteFilter.includes("replace(/^(class|कक्षा)" + slash + "s*/i,\"\" )".replace('\"\" ','\"\"')));
-  assert.ok(noteFilter.includes("replace(/[^" + slash + "p{L}" + slash + "p{N}]/gu,\"\" )") || noteFilter.includes("replace(/[^" + slash + "p{L}" + slash + "p{N}]/gu,\"\" )".replace('\"\" ','\"\"')));
+  assert.ok(noteFilter.includes("replace(/^(class|कक्षा)" + slash + "s*/i," + '""' + ")"));
+  assert.ok(noteFilter.includes("replace(/[^" + slash + "p{L}" + slash + "p{N}]/gu," + '""' + ")"));
 });
