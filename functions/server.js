@@ -208,6 +208,9 @@ async function isCustomCourseId(courseId) {
 function normalizeClassName(value) {
   return String(value || "").toLowerCase().replace(/^(class|कक्षा)\s*/i, "").replace(/[^\p{L}\p{N}]/gu, "");
 }
+function isBoardPrepCourse(courseId) {
+  return /^class-(?:[6-9]|1[0-2])$/.test(String(courseId || ""));
+}
 
 async function setRole(uid, role, extra = {}) {
   const user = await auth.getUser(uid);
@@ -2081,8 +2084,7 @@ async function run(name, req) {
       const result={attempt,correct,total:questions.length,percentage,passed,completedAt:FieldValue.serverTimestamp()};
       const catalogSnap=await db.doc("courseCatalog/"+courseId).get();
       const certificateTemplate=catalogSnap.exists?catalogSnap.data().certificateTemplate||{}:{};
-      const autoIssue=certificateTemplate.autoIssue===true;
-      const autoCertificateId=autoIssue?"SM-"+new Date().getFullYear()+"-"+crypto.randomBytes(6).toString("hex").toUpperCase():null;
+      const certificateEligible=!isBoardPrepCourse(courseId);
       let certificatePendingReview=false,certificateIssued=false;
       await db.runTransaction(async tx=>{
         const latest=await tx.get(enrollmentRef);
@@ -2092,16 +2094,15 @@ async function run(name, req) {
         const latestAttempt=Number(latest.data().attempts||0)+1;
         result.attempt=latestAttempt;
         tx.update(enrollmentRef,{attempts:latestAttempt,passed,latestResult:result,updatedAt:FieldValue.serverTimestamp()});
-        if(passed&&!certSnap.exists){
+        if(passed&&certificateEligible&&!certSnap.exists){
           const learnerProfile=latest.data().profile||{};
           const studentName=String(learnerProfile.fullName||req.user.name||"StudyMeld Learner").trim().slice(0,100);
-          const certificate={courseId,studentName,fatherName:learnerProfile.fatherName||"",score:percentage,uid,profile:learnerProfile,certificateTemplate,status:autoIssue?"valid":"pending_review",submittedAt:FieldValue.serverTimestamp(),attempt:latestAttempt,createdAt:FieldValue.serverTimestamp()};
-          if(autoIssue){certificate.certificateId=autoCertificateId;certificate.issuedAt=FieldValue.serverTimestamp();certificate.approvedBy="system:auto-issue";certificateIssued=true;}
+          const certificate={courseId,studentName,fatherName:learnerProfile.fatherName||"",score:percentage,uid,profile:learnerProfile,certificateTemplate,status:"pending_review",submittedAt:FieldValue.serverTimestamp(),attempt:latestAttempt,createdAt:FieldValue.serverTimestamp()};
           tx.create(certRef,certificate);
-          certificatePendingReview=!autoIssue;
-        }else if(passed&&certSnap.exists&&certSnap.data().status==="pending_review")certificatePendingReview=true;
+          certificatePendingReview=true;
+        }else if(passed&&certificateEligible&&certSnap.exists&&certSnap.data().status==="pending_review")certificatePendingReview=true;
       });
-      return { ...result,certificate:null,certificatePendingReview,certificateIssued };
+      return { ...result,certificate:null,certificateEligible,certificatePendingReview,certificateIssued };
     }
     case "getMyCourseEnrollments": {
       const enrollmentSnap=await db.collection("courseEnrollments").where("uid","==",uid).get();
@@ -2126,7 +2127,7 @@ async function run(name, req) {
     case "getMyCourseCertificates": {
       const snap=await db.collection("courseCertificates").where("uid","==",uid).get();
       const certificates=[];
-      for(const doc of snap.docs){const v=doc.data(),template=v.certificateTemplate||{};let logoUrl="";
+      for(const doc of snap.docs){const v=doc.data();if(isBoardPrepCourse(v.courseId))continue;const template=v.certificateTemplate||{};let logoUrl="";
         if(template.logoStoragePath){try{logoUrl=await signedStorageUrl(template.logoStoragePath,900)}catch(error){console.error("Certificate logo signing failed:",error.message)}}
         certificates.push({certificateId:v.certificateId||null,courseId:v.courseId,studentName:v.studentName,score:v.score,issuedAt:v.issuedAt?.toDate?v.issuedAt.toDate().toISOString():null,submittedAt:v.submittedAt?.toDate?v.submittedAt.toDate().toISOString():null,status:v.status,certificateTemplate:{...template,logoUrl}});
       }
@@ -2135,7 +2136,7 @@ async function run(name, req) {
     case "listPendingCourseCertificates": {
       await requireAdmin(req);
       const snap=await db.collection("courseCertificates").where("status","==","pending_review").limit(100).get();
-      const applications=(await Promise.all(snap.docs.map(async docSnap=>{
+      const applications=(await Promise.all(snap.docs.filter(docSnap=>!isBoardPrepCourse(docSnap.data().courseId)).map(async docSnap=>{
         const v=docSnap.data();let email="";
         try{email=(await auth.getUser(v.uid)).email||"";}catch{}
         return {id:docSnap.id,uid:v.uid,courseId:v.courseId,studentName:v.studentName,studentEmail:email,score:v.score,submittedAt:v.submittedAt?.toDate?v.submittedAt.toDate().toISOString():null,attempt:v.attempt};
@@ -2151,6 +2152,7 @@ async function run(name, req) {
         const certRef=db.doc("courseCertificates/"+applicationId),certSnap=await tx.get(certRef);
         if(!certSnap.exists)fail("not-found","Certificate application नहीं मिला।");
         const pending=certSnap.data();
+        if(isBoardPrepCourse(pending.courseId))fail("permission-denied","Board Prep track में certificate जारी नहीं किया जाता।");
         if(pending.status!=="pending_review")fail("failed-precondition","यह application pending review में नहीं है।");
         const enrollmentRef=db.doc("courseEnrollments/"+pending.uid+"_"+pending.courseId),enrollmentSnap=await tx.get(enrollmentRef);
         const latest=enrollmentSnap.exists?enrollmentSnap.data():null;
@@ -2293,6 +2295,7 @@ app.get("/api/public/certificates/:certificateId", async (req,res) => {
     const snap=await db.collection("courseCertificates").where("certificateId","==",certificateId).limit(1).get();
     if(snap.empty) return res.status(404).json({valid:false,message:"Certificate not found."});
     const data=snap.docs[0].data();
+    if(isBoardPrepCourse(data.courseId)) return res.status(404).json({valid:false,message:"Board Prep track certificates are not issued."});
     const issuedAt=data.issuedAt?.toDate?data.issuedAt.toDate().toISOString():null;
     const [catalogSnap]=await Promise.all([db.doc("courseCatalog/"+data.courseId).get()]);
     const courseTitle=catalogSnap.exists?String(catalogSnap.data().title||data.courseId):data.courseId;
