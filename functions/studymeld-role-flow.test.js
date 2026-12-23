@@ -46,8 +46,9 @@ test("login branding uses the committed StudyMeld logo asset directly", () => {
 
 test("course duration labels parse numeric day, week and month values", () => {
   const batches = read("public/batches.js");
-  assert.match(batches, /match\(/\(\\d\+\)\\s\*\(day\|days\|week\|weeks\|month\|months\)\//i\)/);
-  const durationPattern = /(\d+)\s*(day|days|week|weeks|month|months)/i;
+  const slash = String.fromCharCode(92);
+  assert.ok(batches.includes("match(/(" + slash + "d+)" + slash + "s*(day|days|week|weeks|month|months)/i)"));
+  const durationPattern = new RegExp("(" + slash + "d+)" + slash + "s*(day|days|week|weeks|month|months)", "i");
   assert.equal("8 weeks".match(durationPattern)?.[1], "8");
   assert.equal("6 months".match(durationPattern)?.[1], "6");
 });
@@ -55,20 +56,23 @@ test("course duration labels parse numeric day, week and month values", () => {
 test("enrolment creation is safe when two requests race", () => {
   const server = read("functions/server.js");
   const route = server.slice(server.indexOf('case "enrollCourse"'), server.indexOf('case "seedStarterCurriculum"'));
-  assert.match(route, /const created=await createIfMissing\(ref,/);
-  assert.match(route, /if\(!created\)\{const existing=await ref\.get\(\)/);
-  assert.match(server, /error\.code === 6/);
+  assert.ok(route.includes("const created=await createIfMissing(ref,"));
+  assert.ok(route.includes("if(!created){const existing=await ref.get()"));
+  assert.ok(server.includes("error.code === 6"));
 });
 
 test("student names are normalized with whitespace regexes", () => {
   const server = read("functions/server.js");
-  assert.match(server, /d\.fullName\|\|""\)\.trim\(\)\.replace\(\/\\s\+\//);
-  assert.match(server, /d\.fatherName\|\|""\)\.trim\(\)\.replace\(\/\\s\+\//);
+  const slash = String.fromCharCode(92);
+  assert.ok(server.includes('String(d.fullName||"").trim().replace(/' + slash + 's+/g," ")'));
+  assert.ok(server.includes('String(d.fatherName||"").trim().replace(/' + slash + 's+/g," ")'));
 });
 
 test("published AI notes filter normalizes class labels", () => {
   const app = read("public/app.js");
-  const noteFilter = app.slice(app.indexOf('if(kind==="note"){try{'), app.indexOf('const uploaded=docs.map', app.indexOf('if(kind==="note"){try{')));
-  assert.match(noteFilter, /replace\(\/\^\(class\|कक्षा\)\\s\*\/i/);
-  assert.match(noteFilter, /replace\(\/\[\^\\p\{L\}\\p\{N\}\]\/gu/);
+  const start = app.indexOf('if(kind==="note"){try{');
+  const noteFilter = app.slice(start, app.indexOf("const uploaded=docs.map", start));
+  const slash = String.fromCharCode(92);
+  assert.ok(noteFilter.includes("replace(/^(class|कक्षा)" + slash + "s*/i,\"\" )") || noteFilter.includes("replace(/^(class|कक्षा)" + slash + "s*/i,\"\" )".replace('\"\" ','\"\"')));
+  assert.ok(noteFilter.includes("replace(/[^" + slash + "p{L}" + slash + "p{N}]/gu,\"\" )") || noteFilter.includes("replace(/[^" + slash + "p{L}" + slash + "p{N}]/gu,\"\" )".replace('\"\" ','\"\"')));
 });
