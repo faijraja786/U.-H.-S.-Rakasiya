@@ -211,6 +211,20 @@ function normalizeClassName(value) {
 function isBoardPrepCourse(courseId) {
   return /^class-(?:[6-9]|1[0-2])$/.test(String(courseId || ""));
 }
+async function requireSkillLessonsComplete(uid, courseId) {
+  if (isBoardPrepCourse(courseId)) return;
+  const [lessonsSnap, progressSnap] = await Promise.all([
+    db.collection("courseLessons").where("courseId", "==", courseId).get(),
+    db.collection("courseLessonProgress").where("uid", "==", uid).get()
+  ]);
+  const published = lessonsSnap.docs.filter(doc => doc.data().published === true);
+  const completed = new Set(progressSnap.docs.filter(doc =>
+    doc.data().courseId === courseId && doc.data().completed === true
+  ).map(doc => doc.data().lessonId));
+  if (!published.length || published.some(doc => !completed.has(doc.id))) {
+    fail("failed-precondition", "Skill Certification का 60-minute final test unlock करने से पहले सभी lessons complete करें।");
+  }
+}
 
 async function setRole(uid, role, extra = {}) {
   const user = await auth.getUser(uid);
@@ -2039,6 +2053,7 @@ async function run(name, req) {
       if(!(allowed.has(courseId)||await isCustomCourseId(courseId)))fail("not-found","Course नहीं मिला।");
       const enrollment=await db.doc("courseEnrollments/"+uid+"_"+courseId).get();
       if(!enrollment.exists)fail("failed-precondition","पहले course में enroll करें।");
+      await requireSkillLessonsComplete(uid,courseId);
       const exam=await db.doc("courseExams/"+courseId).get();
       if(!exam.exists||exam.data().status!=="published")fail("failed-precondition","इस course का final test अभी publish नहीं हुआ है।");
       const data=exam.data(),attempts=Number(enrollment.data().attempts||0);
@@ -2068,6 +2083,7 @@ async function run(name, req) {
       const enrollmentRef=db.doc("courseEnrollments/"+uid+"_"+courseId),examRef=db.doc("courseExams/"+courseId);
       const [enrollmentSnap,examSnap]=await Promise.all([enrollmentRef.get(),examRef.get()]);
       if(!enrollmentSnap.exists)fail("failed-precondition","पहले course में enroll करें।");
+      await requireSkillLessonsComplete(uid,courseId);
       if(!examSnap.exists||examSnap.data().status!=="published")fail("failed-precondition","Final test अभी उपलब्ध नहीं है।");
       const enrollment=enrollmentSnap.data(),exam=examSnap.data(),questions=exam.questions||[];
       if(questions.length!==50)fail("failed-precondition","Final test में ठीक 50 questions उपलब्ध नहीं हैं।");
