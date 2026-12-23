@@ -8,7 +8,7 @@ const studentPage=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8"
 const adminPage=fs.readFileSync(path.join(__dirname,"../public/certificate-approval-admin.html"),"utf8");
 const examPage=fs.readFileSync(path.join(__dirname,"../public/courses.html"),"utf8");
 
-test("passing final exams create a pending application instead of issuing a certificate",()=>{
+test("passing final exams either create a pending application or auto-issue using the saved course template",()=>{
   assert.match(server,/case "submitCourseExam"/);
   assert.match(server,/passed&& !?certSnap\.exists|passed&&!certSnap\.exists/);
   assert.match(server,/status:"pending_review"/);
