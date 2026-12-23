@@ -75,6 +75,15 @@ test("legacy school name is not rendered in the AI learning workspace",()=>{
   assert.doesNotMatch(aiUi,/U\.H\.S\.?\s*RAKASIYA/i);
 });
 
+test("lesson revision PDF includes all notes and renders Hindi through a Unicode-safe print path",()=>{
+  const page=read("public/courses.html");
+  assert.match(page,/const notes=Array\.isArray\(l\.revisionNotes\)/);
+  assert.doesNotMatch(page,/slice\(0,8\)/);
+  assert.match(page,/Nirmala UI/);
+  assert.match(page,/window\.print\(\)/);
+  assert.match(page,/Save lesson revision PDF/);
+});
+
 test("Class 6–12 are real independent catalogue, lesson and exam batches",()=>{
   const ids=["class-6","class-7","class-8","class-9","class-10","class-11","class-12"];
   for(const id of ids)assert.match(server,new RegExp('id:"'+id+'"'));
