@@ -1297,27 +1297,44 @@ async function run(name, req) {
       return {diagnosticId,correct,count,score:Math.round(score*100),level,lesson};
     }
     case "jack-spoken": {
-      const role=await roleOf(uid);if(!["student","admin","superadmin"].includes(role))fail("permission-denied","Jack केवल Student और Admin के लिए उपलब्ध है।");
-      const mode=["grammar","interview","conversation","challenge"].includes(d.mode)?d.mode:"conversation",answer=String(d.answer||"").trim().slice(0,1800),scenario=String(d.scenario||"School introduction").slice(0,100);
-      if(!answer)fail("invalid-argument","अपना जवाब लिखें या बोलें।");
+      if(await roleOf(uid)!=="student")fail("permission-denied","Spoken English Coach केवल Student workspace में उपलब्ध है। Admin lesson/video content को Course Content Studio से manage करें।");
+      const mode=["video_anchor","coach","grammar","interview","conversation","challenge","pronunciation"].includes(d.mode)?d.mode:"coach";
+      const answer=String(d.answer||"").trim().slice(0,1800),scenario=String(d.scenario||"Daily spoken English").slice(0,100);
+      const lessonTitle=String(d.lessonTitle||"").trim().slice(0,160),lessonBody=String(d.lessonBody||"").trim().slice(0,8000),timestamp=String(d.timestamp||"").trim().slice(0,40);
+      if(mode==="video_anchor"&&(!lessonTitle||!lessonBody||!answer||!timestamp))fail("invalid-argument","Video का topic/timestamp और lesson context जरूरी है।");
+      if(mode!=="video_anchor"&&!answer)fail("invalid-argument","अपना जवाब लिखें या बोलें।");
       if(!process.env.CUSTOM_MODEL_URL&&!process.env.GEMINI_API_KEY)fail("failed-precondition","Gemini या Custom Model configure नहीं है।");
-      const prompt=["You are Jack, a kind and encouraging spoken-English coach for Indian school students. Keep feedback age-appropriate, respectful and practical.","Mode: "+mode,"Scenario: "+scenario,"Student text: "+answer,"For grammar mode, give a natural corrected English sentence and explain the main correction simply in Hindi.","For interview and daily challenge modes, respond like a supportive speaking coach, give 2-3 actionable tips in simple language, identify filler words such as umm, uh, like, actually and matlab, and estimate scores from 1 to 10 for fluency, grammar, vocabulary and confidence based only on the written transcript. Do not claim to measure voice tone or actual confidence.","Return ONLY JSON: {\"reply\":\"...\",\"scores\":{\"fluency\":0,\"grammar\":0,\"vocabulary\":0,\"confidence\":0}}"].join("\n");
-      const response=await learningModelRequest(prompt,{maxOutputTokens:1200,temperature:0.35,json:true});
-      let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"Jack अभी जवाब नहीं दे पाया।");
-      let out;try{out=JSON.parse(String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,"").trim())}catch{fail("unavailable","Jack का feedback format गलत है।");}
+      const base=["You are StudyMeld Spoken English Coach for a Hindi-speaking learner at absolute beginner A1 / Level 0.","Track is permanently Track B: Skill Certification. Never switch to Board Prep.","Use simple Hindi/Hinglish. Avoid heavy grammar terminology unless essential. Never shame the learner.","If the learner makes an error, first appreciate the meaning/intent, then name the simple error area, give one corrected sentence, and one Repeat after me sentence.","For pronunciation questions, use easy Devanagari pronunciation hints and identify the stressed syllable; do not use IPA.","Do not claim to have watched or heard the teacher video. You only receive the student's stated topic/timestamp and teacher-provided lesson notes."];
+      const task=mode==="video_anchor"?["Mode: VIDEO ANCHOR.","Teacher video lesson: "+lessonTitle,"Teacher lesson notes (use only these facts): "+lessonBody,"Student says they watched this part: "+answer,"Timestamp/topic anchor: "+timestamp,"First output exactly two short Hindi summary lines grounded in the supplied notes. If the notes do not support the exact timestamp topic, say so and ask what the teacher explained there; do not invent a summary.","Then give one simple Hinglish bridge and one short phrase chunk for the learner to say."]:["Mode: "+mode,"Scenario: "+scenario,"Student's spoken/written answer: "+answer,"Follow this sequence: appreciate intent; explain one simple error if present; one corrected sentence; Repeat after me; one Word/Phrase chunk; one daily-life Hindi-to-English example; one short roleplay prompt; three micro-drills (fill blank, Hindi-to-English, one-line speaking); one-line recap and next action.","Keep examples A1-level from home, school, shop and phone calls. For correct answers, praise clarity and build one small next step.","For pronunciation questions, show an easy Hindi sound hint and stress syllable, not IPA."];
+      const prompt=base.concat(task,['Return ONLY JSON: {"reply":"...","scores":{"fluency":0,"grammar":0,"vocabulary":0,"confidence":0}}',"Scores are transcript-based learning hints only, not an official certification score."]).join("\n");
+      const response=await learningModelRequest(prompt,{maxOutputTokens:mode==="video_anchor"?700:1600,temperature:0.25,json:true});
+      let payload={};try{payload=JSON.parse(response.raw||"{}")}catch{};if(!response.ok)fail(response.status===429?"resource-exhausted":"unavailable",payload.error?.message||"StudyMeld Coach अभी जवाब नहीं दे पाया।");
+      let out;try{out=JSON.parse(String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim().replace(/^\\x60{3}(?:json)?/i,"").replace(/\\x60{3}$/,"").trim())}catch{fail("unavailable","Coach का feedback format गलत है।");}
       const scores={};for(const k of ["fluency","grammar","vocabulary","confidence"])scores[k]=Math.max(0,Math.min(10,Number(out.scores?.[k])||0));
-      await db.collection("studentLearning").doc(uid).collection("jackSessions").add({mode,scenario,transcript:answer,feedback:String(out.reply||"").slice(0,2500),scores,createdAt:FieldValue.serverTimestamp()});
-      if(mode==="challenge"){const fillers=(answer.toLowerCase().match(/\b(umm+|uh+|um+|like|actually|basically|matlab)\b/g)||[]);await db.collection("studentLearning").doc(uid).collection("speakingChallenges").add({scenario,transcript:answer,fillerWords:fillers,feedback:String(out.reply||"").slice(0,2500),scores,createdAt:FieldValue.serverTimestamp()});}
-      return {reply:String(out.reply||"Keep practising. Small steps make progress."),scores};
+      await db.collection("studentLearning").doc(uid).collection("jackSessions").add({track:"skill_cert",skillId:"basic_spoken_english",mode,scenario,transcript:answer,lessonTitle,timestamp,feedback:String(out.reply||"").slice(0,3500),scores,createdAt:FieldValue.serverTimestamp()});
+      return {track:"skill_cert",skillId:"basic_spoken_english",reply:String(out.reply||"Keep practising. Small steps make progress."),scores};
     }
-    case "evaluate-speech": {
-      const expected=String(d.expected||"").slice(0,300),transcript=String(d.transcript||"").slice(0,500);
-      if(!expected||!transcript)fail("invalid-argument","Expected sentence और transcript जरूरी हैं।");
-      const clean=s=>s.toLowerCase().replace(/[^a-z0-9' ]/g,"").split(/\s+/).filter(Boolean);
-      const a=clean(expected),b=clean(transcript);let pos=0;const words=a.map(word=>{const at=b.indexOf(word,pos);if(at<0)return {word,matched:false};pos=at+1;return {word,matched:true};});
-      const matched=words.filter(x=>x.matched).length,score=Math.round(matched/Math.max(1,words.length)*100);
-      await db.collection("studentLearning").doc(uid).collection("jackSessions").add({mode:"repeat",expected,transcript,matchScore:score,createdAt:FieldValue.serverTimestamp()});
-      return {words,score,notice:"This is transcript word matching, not acoustic pronunciation assessment."};
+    case "save-spoken-progress": {
+      if(await roleOf(uid)!=="student")fail("permission-denied","यह progress केवल Student save कर सकता है।");
+      const lessonId=String(d.lessonId||"").trim(),action=String(d.action||"").trim(),timestamp=String(d.timestamp||"").trim().slice(0,40);
+      const enrollment=await db.doc("courseEnrollments/"+uid+"_spoken-english").get();
+      if(!enrollment.exists)fail("failed-precondition","पहले Spoken English course में enrol करें।");
+      const lesson=await db.doc("courseLessons/"+lessonId).get();
+      if(!lesson.exists||lesson.data().courseId!=="spoken-english"||lesson.data().published!==true)fail("not-found","Spoken English lesson नहीं मिला।");
+      if(!["video_watched","speaking_drill"].includes(action))fail("invalid-argument","Progress action valid नहीं है।");
+      const ref=db.doc("studentLearning/"+uid+"/spokenEnglish/basic_spoken_english");
+      const prior=await ref.get(),old=prior.exists?prior.data():{};
+      const patch={track:"skill_cert",skillId:"basic_spoken_english",lastLessonId:lessonId,updatedAt:FieldValue.serverTimestamp()};
+      if(action==="video_watched")Object.assign(patch,{videoWatched:true,lastTimestamp:timestamp,videoWatchedAt:FieldValue.serverTimestamp()});
+      if(action==="speaking_drill")patch.speakingDrillsDone=Math.max(0,Number(old.speakingDrillsDone)||0)+1;
+      await ref.set(patch,{merge:true});
+      const saved=await ref.get(),v=saved.data();
+      return {track:"skill_cert",skillId:"basic_spoken_english",videoWatched:v.videoWatched===true,speakingDrillsDone:Number(v.speakingDrillsDone)||0};
+    }
+    case "get-spoken-progress": {
+      if(await roleOf(uid)!=="student")fail("permission-denied","यह progress केवल Student देख सकता है।");
+      const ref=db.doc("studentLearning/"+uid+"/spokenEnglish/basic_spoken_english"),snap=await ref.get();
+      return snap.exists?{track:"skill_cert",skillId:"basic_spoken_english",videoWatched:snap.data().videoWatched===true,lastLessonId:snap.data().lastLessonId||"",lastTimestamp:snap.data().lastTimestamp||"",speakingDrillsDone:Number(snap.data().speakingDrillsDone)||0}:{track:"skill_cert",skillId:"basic_spoken_english",videoWatched:false,lastLessonId:"",lastTimestamp:"",speakingDrillsDone:0};
     }
     case "generate-notes": {
       const role=await roleOf(uid);if(!["student","admin","superadmin"].includes(role))fail("permission-denied","Notes generation is for students and admins.");
@@ -1928,7 +1945,7 @@ async function run(name, req) {
           else if(String(file.url||"").startsWith("https://"))url=String(file.url);
           materials.push({title:String(file.title||"Study material"),type:file.type==="image"?"image":"pdf",url});
         }
-        lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",revisionNotes:Array.isArray(item.revisionNotes)?item.revisionNotes:[],estimatedMinutes:item.estimatedMinutes||10,materials});
+        lessons.push({id:doc.id,title:item.title,section:item.section||"Course lessons",order:item.order||0,body:item.body||"",videoUrl:String(item.videoUrl||""),revisionNotes:Array.isArray(item.revisionNotes)?item.revisionNotes:[],estimatedMinutes:item.estimatedMinutes||10,materials});
       }
       const progress=await db.collection("courseLessonProgress").where("uid","==",uid).get();
       const [projectSnap,assessmentSnap,examSnap]=await Promise.all([db.doc("courseProjects/"+courseId).get(),db.doc("courseModuleAssessments/"+courseId).get(),db.doc("courseExams/"+courseId).get()]);
@@ -2022,18 +2039,28 @@ async function run(name, req) {
       await batch.commit();await recordAdminActivity(uid,"publish","generatedCourse",id,{title,lessonCount:lessons.length});
       return {published:true,id,lessonCount:lessons.length,assessmentCount:assessment.length};
     }
+    case "getCourseLessonsAdmin": {
+      await requireAdmin(req);
+      const courseId=String(d.courseId||"").trim();
+      if(!courseId)fail("invalid-argument","Course select करें।");
+      const snap=await db.collection("courseLessons").where("courseId","==",courseId).get();
+      const lessons=snap.docs.map(doc=>{const v=doc.data();return {id:doc.id,title:v.title||"",body:v.body||"",section:v.section||"",order:Number(v.order)||0,estimatedMinutes:Number(v.estimatedMinutes)||10,videoUrl:String(v.videoUrl||""),materials:Array.isArray(v.materials)?v.materials:[],published:v.published===true};}).sort((x,y)=>x.order-y.order);
+      return {lessons};
+    }
     case "publishCourseLesson": {
       await requireAdmin(req);
       const courseId=String(d.courseId||"").trim(),title=String(d.title||"").trim().slice(0,160),body=String(d.body||"").trim().slice(0,30000);
       const allowed=new Set(["artificial-intelligence","python-programming","html-css","javascript","law-awareness","spoken-english","digital-literacy","computer-basics","communication-skills","prompt-engineering","ai-workflow-automation","ai-content-media","api-integration-agents","rag-systems","python-ai-data","fine-tuning-models","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops-deployment","class-6","class-7","class-8","class-9","class-10","class-11","class-12"]);
       if(!(allowed.has(courseId)||await isCustomCourseId(courseId))||title.length<3||body.length<30)fail("invalid-argument","Course, lesson title और कम-से-कम 30 characters का lesson text जरूरी है।");
+      const videoUrl=String(d.videoUrl||"").trim().slice(0,1000);
+      if(videoUrl){let parsed;try{parsed=new URL(videoUrl)}catch{fail("invalid-argument","Video link valid HTTPS URL होना चाहिए।")}if(parsed.protocol!=="https:"||(!["youtube.com","www.youtube.com","youtu.be","www.youtu.be","vimeo.com","www.vimeo.com","player.vimeo.com"].includes(parsed.hostname)&&! /\.(mp4|webm|ogg)$/i.test(parsed.pathname)))fail("invalid-argument","Video के लिए YouTube, Vimeo या HTTPS MP4/WebM/Ogg link इस्तेमाल करें।")}
       const materials=Array.isArray(d.materials)?d.materials.slice(0,8).map(x=>({title:String(x.title||"Study material").slice(0,120),type:x.type==="image"?"image":"pdf",storagePath:String(x.storagePath||"").slice(0,300),url:String(x.url||"").slice(0,1000)})):[];
       if(materials.some(x=>(x.storagePath&&!x.storagePath.startsWith("course-materials/"))||(!x.storagePath&&!x.url.startsWith("https://"))))fail("invalid-argument","हर PDF/image के लिए valid uploaded file या HTTPS URL जरूरी है।");
       const order=Math.max(1,Math.min(10000,Number(d.order)||1));
       const requestedId=String(d.id||"").trim();
       if(requestedId&&!/^[A-Za-z0-9_-]{10,100}$/.test(requestedId))fail("invalid-argument","Lesson ID format is not valid.");
       const ref=requestedId?db.collection("courseLessons").doc(requestedId):db.collection("courseLessons").doc();
-      await ref.set({courseId,title,body,section:String(d.section||"Course lessons").slice(0,100),order,estimatedMinutes:Math.max(1,Math.min(240,Number(d.estimatedMinutes)||10)),materials,published:true,updatedBy:uid,updatedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()},{merge:true});
+      await ref.set({courseId,title,body,section:String(d.section||"Course lessons").slice(0,100),order,estimatedMinutes:Math.max(1,Math.min(240,Number(d.estimatedMinutes)||10)),videoUrl,materials,published:true,updatedBy:uid,updatedAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()},{merge:true});
       await recordAdminActivity(uid,"publish","courseLesson",ref.id,{courseId,title});
       return {id:ref.id,published:true};
     }

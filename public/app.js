@@ -227,13 +227,18 @@ function closeWorkspaceMenu(){
 function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   let tabs=studentTabs;
-  if(role==="student"&&!((studentProfile.learningPaths||[]).includes("spoken-english")))tabs=tabs.filter(x=>x[0]!=="jack");
+
   if(role==="teacher")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"]];
   if(role==="admin")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"],["pyqdiscover","Content Discovery"],["admin","Course & Content Management"],["activity","Activity Log"]];
   if(role==="superadmin")tabs=[["home","Dashboard"],["overview","Institution Report"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"],["pyqdiscover","Content Discovery"],["admin","Course & Content Management"],["activity","Activity Log"],["super","System Control"]];
   const pages={overview:superOverviewPage,certificates:courseCertificatesPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:role==="admin"?adminHomePage:homePage,courses:()=>{window.location.href="./courses.html";return Promise.resolve();},aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
-  // Internal workflow pages are intentionally not sidebar items. Keep them routable.
-  if(!tabs.some(x=>x[0]===tab)&&!pages[tab])tab=tabs[0][0];
+  // Enforce role boundaries for sidebar and internal routes alike; hiding a tab alone is not authorization.
+  const studentPageIds=new Set(studentTabs.map(x=>x[0]));
+  const teacherPageIds=new Set(["home","notices","teacher","analytics"]);
+  const adminPageIds=new Set(["home","notices","teacher","analytics","pyqdiscover","admin","activity","createquiz","aiquestions","objectivebuilder","subjectivebuilder","notesupload","pyqupload"]);
+  const superPageIds=new Set([...adminPageIds,"overview","super"]);
+  const allowedPageIds=role==="student"?studentPageIds:role==="teacher"?teacherPageIds:role==="admin"?adminPageIds:superPageIds;
+  if(!allowedPageIds.has(tab))tab="home";
   const navGroups = [
     {title:"OVERVIEW", ids:["home","overview"]},
     {title:"LEARN", ids:["courses","aichat","jack","adaptive","notesmaker","studyvault","learning","textbook","studyplan","ainotes","notes","pyq","notices"]},
