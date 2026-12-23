@@ -102,3 +102,29 @@ footer,.sm-footer{color:#60758b!important}
 .accent-amber{background:var(--sm-amber-soft)!important;color:#94630c!important}
 .accent-indigo{background:var(--sm-indigo-soft)!important;color:#3549ad!important}
 .accent-teal{background:var(--sm-teal-soft)!important;color:#087d88!important}
+
+/* Learning workspace palette: distinct accents without sacrificing readability. */
+.layout .side{background:linear-gradient(165deg,#142b45 0%,#244b77 52%,#315c91 100%)!important;color:#fff!important;border-color:#345d85!important}
+.layout .side .brand,.layout .side .brand b,.layout .side .label,.layout .side .brand small{color:#fff!important}
+.layout .side .nav button{color:#eaf4ff!important}
+.layout .side .nav button.active,.layout .side .nav button:hover{background:linear-gradient(100deg,#7657d6,#4056c8)!important;color:#fff!important}
+.layout .side .sidefoot button{background:#fff!important;color:#174b7b!important;border:1px solid #d4e5f5!important}
+.layout .top{background:linear-gradient(105deg,#eaf6ff,#dff2ff 55%,#f0ebff)!important;color:#173f67!important}
+.layout .top strong{color:#173f67!important}
+.layout .tag,.layout .topic.active{background:#f0ebff!important;border-color:#d8ccff!important;color:#6244c2!important}
+.layout .primary{background:linear-gradient(120deg,#176fbd,#20b9d6)!important;color:#fff!important}
+.layout .panel{border-color:#d7e8f6!important;box-shadow:0 12px 32px rgba(20,76,125,.10)!important}
+.layout .bubble.user{background:#eaf6ff!important;border-color:#bfe0f6!important}
+.layout .bubble.ai{background:#fff8ed!important;border-color:#f1dfb8!important}
+.layout .starter button:nth-child(4n+1){border-color:#b8dff5!important;background:#f1f9ff!important}
+.layout .starter button:nth-child(4n+2){border-color:#d8ccff!important;background:#f5f1ff!important}
+.layout .starter button:nth-child(4n+3){border-color:#f4c9c3!important;background:#fff3f0!important}
+.layout .starter button:nth-child(4n){border-color:#f0d99e!important;background:#fff9e9!important}
+.layout .actions button:nth-child(4n+1){color:#1267a8!important}
+.layout .actions button:nth-child(4n+2){color:#6244c2!important}
+.layout .actions button:nth-child(4n+3){color:#c64e48!important}
+.layout .actions button:nth-child(4n){color:#94630c!important}
+.layout .mini:nth-child(4n+1){border-top:4px solid #1685df!important}
+.layout .mini:nth-child(4n+2){border-top:4px solid #7657d6!important}
+.layout .mini:nth-child(4n+3){border-top:4px solid #ef6b63!important}
+.layout .mini:nth-child(4n){border-top:4px solid #e5a52e!important}
