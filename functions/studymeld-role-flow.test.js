@@ -84,3 +84,16 @@ test("course catalogue loads the shared StudyMeld theme after all page-specific 
   const pageSpecific=Math.max(page.lastIndexOf("studymeld-polish.css"),page.lastIndexOf("studymeld-global-accents.css"));
   assert.ok(shared>pageSpecific,"shared theme must load after catalogue-specific and accent styles");
 });
+
+test("AI Tutor passes and applies selected mode, language and depth", () => {
+  const server = read("functions/server.js");
+  const frontend = read("public/learn-ai.js");
+  const route = server.slice(server.indexOf('case "aiTutorChat"'), server.indexOf('case "adminGenerateMedia"'));
+  assert.match(frontend, /tool, language, depth, history: mappedHistory/);
+  assert.match(route, /const tutorTool = \["tutor","notes","quiz","solver","visual","planner","ideas"\]/);
+  assert.match(route, /const language = \["Hindi","English","Bilingual"\]/);
+  assert.match(route, /const depth = \["quick","normal","exam"\]/);
+  assert.match(route, /Create exactly 5 topic-specific multiple-choice questions/);
+  assert.match(route, /Create structured revision notes/);
+  assert.match(route, /No demo answer was substituted|AI Tutor से खाली जवाब मिला/);
+});
