@@ -81,6 +81,8 @@ function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(
 function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").hidden=false }
 function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
 function openLogin(){
+  const currentPath=location.pathname.replace(/\/+$/,"")||"/";
+  if(currentPath!=="/login"&&currentPath!=="/signup")history.pushState({smAuth:true},"","/login");
   $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true;
   const signupRoute=(location.pathname.replace(/\/+$/,"")||"/")==="/signup";
   $("login").hidden=signupRoute;
@@ -90,7 +92,8 @@ function openLogin(){
   if(signupRoute)setTimeout(()=>$("name").focus(),0);
 }
 
-["landingLogin","landingLoginBottom","landingLoginPlan","loginBack"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",openLogin)});
+["landingLogin","landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",openLogin)});
+$("loginBack").addEventListener("click",()=>{history.pushState({},"","/");openPublicHome()});
 async function startGuest(target){
  const status=$("guestStatus");if(status)status.textContent="Opening guest learning…";
  try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",sessionStorage.getItem("ef_selected_class")||$("guestClass")?.value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
