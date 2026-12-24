@@ -127,9 +127,9 @@ service cloud.firestore {
         allow create: if ownsProfile()
           && request.resource.data.uid == uid
           && request.resource.data.keys().hasOnly([
-            'uid', 'quizId', 'answers', 'score', 'total',
-            'status', 'startedAt', 'submittedAt'
-          ]);
+            'uid', 'quizId', 'answers', 'status', 'startedAt', 'submittedAt'
+          ])
+          && request.resource.data.status == 'started';
         allow update, delete: if false;
       }
       match /ai_doubts/{doubtId} {
