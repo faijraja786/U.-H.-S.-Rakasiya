@@ -86,10 +86,76 @@ service cloud.firestore {
       }
     }
 
-    // STUDENT DATA
-    match /users/{uid}/{document=**} {
-      allow read, write: if signedIn()
-        && request.auth.uid == uid;
+    // USER PROFILE: role is server-managed and cannot be self-promoted.
+    match /users/{uid} {
+      function ownsProfile() { return signedIn() && request.auth.uid == uid; }
+      function validProfile() {
+        return request.resource.data.keys().hasOnly([
+          'role', 'displayName', 'grade', 'board', 'medium',
+          'streak', 'weeklyGoal', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.get('role', 'student') in ['student', 'teacher', 'admin', 'superadmin']
+        && request.resource.data.get('grade', '') is string
+        && request.resource.data.get('board', '') is string
+        && request.resource.data.get('medium', 'Hindi') in ['Hindi', 'English', 'Hinglish']
+        && request.resource.data.get('streak', 0) is int
+        && request.resource.data.get('streak', 0) >= 0
+        && request.resource.data.get('streak', 0) <= 3650
+        && request.resource.data.get('weeklyGoal', 5) is int
+        && request.resource.data.get('weeklyGoal', 5) >= 1
+        && request.resource.data.get('weeklyGoal', 5) <= 168;
+      }
+      allow read: if ownsProfile() || isAdmin();
+      allow create: if ownsProfile() && validProfile()
+        && request.resource.data.get('role', 'student') == 'student';
+      allow update: if ownsProfile() && validProfile()
+        && request.resource.data.get('role', 'student') == resource.data.get('role', 'student');
+      allow delete: if false;
+
+      // Existing personal workspace data is private to its owner.
+      match /tasks/{taskId} {
+        allow read, write: if ownsProfile();
+      }
+      match /flashcards/{cardId} {
+        allow read, write: if ownsProfile();
+      }
+      match /private/{documentId} {
+        allow read, write: if ownsProfile();
+      }
+      match /quiz_attempts/{attemptId} {
+        allow read: if ownsProfile();
+        allow create: if ownsProfile()
+          && request.resource.data.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'uid', 'quizId', 'answers', 'score', 'total',
+            'status', 'startedAt', 'submittedAt'
+          ]);
+        allow update, delete: if false;
+      }
+      match /ai_doubts/{doubtId} {
+        allow read: if ownsProfile();
+        allow create: if ownsProfile()
+          && request.resource.data.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'uid', 'question', 'subject', 'topic', 'language',
+            'createdAt', 'status'
+          ])
+          && request.resource.data.question is string
+          && request.resource.data.question.size() > 0
+          && request.resource.data.question.size() <= 5000;
+        allow update, delete: if false;
+      }
+    }
+
+    // Published academic material is readable to signed-in learners.
+    // Writes are performed through trusted server endpoints only.
+    match /chapters/{chapterId} {
+      allow read: if signedIn() && resource.data.published == true;
+      allow write: if false;
+    }
+    match /notes_pyqs/{materialId} {
+      allow read: if signedIn() && resource.data.published == true;
+      allow write: if false;
     }
 
     // LEARNING CONTENT
