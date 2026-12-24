@@ -369,3 +369,32 @@ body{color:var(--sm-ink)}
 .sm-page-study-article .article-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:18px;padding:20px;border-top:1px solid #dce7f3}
 .sm-page-study-article .article-foot a{color:#526d89;text-decoration:none}
 @media(max-width:700px){.sm-page-study-article .article{margin:14px 12px 34px;padding:22px 18px;border-radius:18px}.sm-page-study-article .site-head{padding:12px 16px;flex-wrap:wrap}}
+
+/* Student dashboard: compact greeting, one page title, distinct stat accents. */
+#app:has(.sm-dashboard-welcome) .topbar-title .topbar-kicker{display:none}
+#app .sm-dashboard-welcome{
+  min-height:0!important;padding:clamp(18px,3vw,30px)!important;
+  display:flex;align-items:center;gap:16px;
+}
+#app .sm-dashboard-welcome:after{display:none}
+#app .sm-dashboard-welcome .sm-welcome-copy{min-width:0}
+#app .sm-dashboard-welcome h2{font-size:clamp(23px,3vw,34px)!important;line-height:1.2;margin:6px 0!important}
+#app .sm-dashboard-welcome p{color:#405574!important;margin:6px 0 12px!important}
+#app .sm-dashboard-welcome .sm-dashboard-orbit{display:none!important}
+#app .sm-dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px!important}
+#app .sm-dashboard-stat{background:#fff!important;min-width:0;border-top:3px solid var(--stat-accent,#397ec5)!important}
+#app .sm-dashboard-stat:after{background:var(--stat-soft,#edf5ff)}
+#app .sm-dashboard-stat.stat-sky{--stat-accent:#3989cf;--stat-soft:#e2f2ff}
+#app .sm-dashboard-stat.stat-violet{--stat-accent:#8062c8;--stat-soft:#f0e9ff}
+#app .sm-dashboard-stat.stat-green{--stat-accent:#26977e;--stat-soft:#e1f6ed}
+#app .sm-dashboard-stat.stat-amber{--stat-accent:#c18a25;--stat-soft:#fff1d8}
+#app .sm-dashboard-stat .sm-stat-icon{background:var(--stat-soft,#e2f2ff)!important;color:var(--stat-accent,#397ec5)!important}
+#app .sm-dashboard-section-head{gap:12px;flex-wrap:wrap}
+#app .sm-dashboard-launch-grid>button{min-width:0}
+@media(max-width:1100px){#app .sm-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ #app .sm-dashboard-welcome{padding:18px!important}
+ #app .sm-dashboard-stats{gap:10px!important}
+ #app .sm-dashboard-stat{padding:12px!important}
+ #app .sm-dashboard-section-head>a{white-space:normal}
+}
