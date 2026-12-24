@@ -398,3 +398,17 @@ body{color:var(--sm-ink)}
  #app .sm-dashboard-stat{padding:12px!important}
  #app .sm-dashboard-section-head>a{white-space:normal}
 }
+
+/* Class selector: keep the image, label and selection state within each card. */
+.sm-page-classes .sm-class-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.sm-page-classes .sm-class-grid .sm-class{position:relative;isolation:isolate;overflow:hidden;min-height:180px;padding:0;border:2px solid transparent;background:#dbeeff;color:#fff;cursor:pointer;text-align:left}
+.sm-page-classes .sm-class .sm-class-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;border-radius:0}
+.sm-page-classes .sm-class .sm-class-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(14,35,62,.12),rgba(14,35,62,.84));pointer-events:none}
+.sm-page-classes .sm-class .sm-class-copy{position:absolute;bottom:0;left:0;right:0;padding:16px;color:#fff}
+.sm-page-classes .sm-class .sm-class-kicker,.sm-page-classes .sm-class small,.sm-page-classes .sm-class strong{color:#fff}
+.sm-page-classes .sm-class strong{font-size:34px;line-height:1;margin:5px 0}
+.sm-page-classes .sm-class .sm-class-arrow{position:absolute;top:12px;right:12px;color:#fff;font-size:17px}
+.sm-page-classes .sm-class.active{border-color:#2585d0;box-shadow:0 0 0 3px #c9e6ff}
+.sm-page-classes .sm-class:focus-visible,.sm-page-classes .sm-subject:focus-visible{outline:3px solid #246bb5;outline-offset:3px}
+@media(max-width:850px){.sm-page-classes .sm-class-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.sm-page-classes .sm-class-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sm-page-classes .sm-class-grid .sm-class{min-height:145px}}
