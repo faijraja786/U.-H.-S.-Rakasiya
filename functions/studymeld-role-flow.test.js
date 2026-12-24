@@ -63,7 +63,7 @@ test("StudyMeld deep links use path routes and protected dashboard access", () =
   assert.match(app, /function routeUrlForTab/);
   assert.match(app, /return "\/dashboard"/);
   assert.match(app, /return "\/lab"/);
-  assert.match(app, /path==="\/dashboard"\)openLogin/);
+  assert.match(app, /path==="\/dashboard"\|\|path\.startsWith\("\/dashboard\/"\)/);
   assert.ok(config.hosting.rewrites.some(x => x.source === "/login"));
   assert.ok(config.hosting.rewrites.some(x => x.source === "/class/**"));
   assert.ok(config.hosting.rewrites.some(x => x.source === "/spoken-english"));
