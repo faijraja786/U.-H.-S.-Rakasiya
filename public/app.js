@@ -126,8 +126,9 @@ $("google").onclick=async()=>{const button=$("google");button.disabled=true;butt
 $("reset").onclick=async()=>{try{const email=$("email").value.trim();if(!email)throw Error("Enter your email first.");await sendPasswordResetEmail(auth,email);msg("Password reset link ईमेल पर भेज दिया गया है।",true)}catch(e){msg(e.message)}};
 $("profileToggle").onclick=()=>{const menu=$("profileMenu"),open=menu.hidden;menu.hidden=!open;$("profileToggle").setAttribute("aria-expanded",String(open))};
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")){$("profileMenu").hidden=true;$("profileToggle").setAttribute("aria-expanded","false")}});
+$("askTutorQuick").onclick=()=>{tab="aichat";render();};
 $("menuToggle").onclick=()=>{
-  const mobile=window.matchMedia("(max-width: 850px)").matches;
+  const mobile=window.matchMedia("(max-width: 1023px)").matches;
   if(mobile){const open=!$("app").classList.contains("menu-open");$("app").classList.toggle("menu-open",open);$("menuToggle").setAttribute("aria-expanded",String(open))}
   else $("app").classList.toggle("sidebar-collapsed");
 };
@@ -251,7 +252,7 @@ async function showStudentProfileSetup(current,profile={}){
     }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false;button.textContent="Save & Continue to Dashboard";}
   };
 }
-const studentTabs=[["home","Dashboard"],["courses","Courses"],["certificates","My Certificates"],["progress","My Progress"],["aichat","Chat"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["learning","Interactive Lab"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
+const studentTabs=[["home","Dashboard"],["courses","My Courses / Batches"],["certificates","My Certificates"],["progress","My Progress"],["aichat","AI Study Tutor"],["jack","Spoken English (Jack)"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["learning","Interactive Lab"],["textbook","Textbook QR Scanner"],["studyplan","Study Plan & Goals"],["notices","Notices"],["quiz","Online Tests"],["notes","Notes & PYQs"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards & Revision"]];
 function closeWorkspaceMenu(){
   $("app").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
