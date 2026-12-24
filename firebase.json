@@ -79,6 +79,36 @@
           }
         ]
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/login",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/signup",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/dashboard",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/dashboard/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/class/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/lab",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/spoken-english",
+        "destination": "/spoken-english.html"
+      }
     ]
   },
   "firestore": {
