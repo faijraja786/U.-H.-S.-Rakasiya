@@ -37,7 +37,7 @@ else pass("Student learning choices are collected and persisted by the backend."
 if (!courses.includes("Sign in to enrol") || !courses.includes('get("enrol")') || !app.includes("sm_pending_course_id")) fail("Course enrolment does not preserve its sign-in-first return flow.");
 else pass("Course enrolment signs in first and resumes the selected course.");
 
-if (!app.includes('tab="home";') || !app.includes('const studentPageIds=new Set(studentTabs.map(x=>x[0]));') || !app.includes('if(!allowedPageIds.has(tab))tab="home";') || !app.includes('["jack","Jack • Spoken English"]')) fail("Student sign-in default or role-based Spoken English route access is missing.");
+if (!app.includes('tab="home";') || !app.includes('const studentPageIds=new Set(studentTabs.map(x=>x[0]));') || !app.includes('if(!allowedPageIds.has(tab))tab="home";') || !app.includes('["jack","Spoken English (Jack)"]')) fail("Student sign-in default or role-based Spoken English route access is missing.");
 else pass("Students land on their dashboard; Spoken English is in the Student workspace and role-based route access is enforced.");
 
 if (!server.includes("EXTRA_ALLOWED_ORIGINS")) fail("Backend CORS does not support configured additional hosting origins.");
