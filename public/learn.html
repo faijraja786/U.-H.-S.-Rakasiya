@@ -31,7 +31,7 @@ button:hover,.btn:hover,.topic:hover,.nav button:hover,.starter button:hover{bac
 </head><body class="sm-page-learn">
 <div class="layout"><aside class="side" id="side"><div class="brand"><div class="logo" role="img" aria-label="StudyMeld logo"></div><div><b>StudyMeld</b><small>StudyMeld Learning · StudyMeld</small></div></div><div><div class="label">LEARNING TOOLS</div><nav class="nav" id="nav">
 <button class="active" data-tool="tutor">✦ &nbsp; AI Tutor</button><button data-tool="notes">▤ &nbsp; Notes Maker</button><button data-tool="quiz">☷ &nbsp; Quiz Lab</button><button data-tool="solver">∑ &nbsp; Step Solver</button><button data-tool="visual">◇ &nbsp; Visual Explainer</button><button data-tool="planner">▦ &nbsp; Study Planner</button><button data-tool="ideas">⌘ &nbsp; Prompt / Idea Lab</button>
-</nav></div><div class="sidefoot"><button id="export">↓ &nbsp; Export Notes</button><button id="clear">Clear Local Data</button><button onclick="location.href='./'">← StudyMeld Home</button><div class="muted">Guest learning · no account required. Questions and attachments are sent to the AI service for processing.</div></div></aside>
+</nav></div><div class="sidefoot"><button id="export">↓ &nbsp; Download Notes (.md)</button><button id="printNotes">Print / Save Notes as PDF</button><button id="clear">Clear Local Data</button><button onclick="location.href='./'">← StudyMeld Home</button><div class="muted">Guest learning · no account required. Questions and attachments are sent to the AI service for processing.</div></div></aside>
 <main class="main"><header class="top"><div style="display:flex;align-items:center;gap:11px"><button class="btn mobile" id="menu">☰</button><strong id="title">AI Tutor</strong></div><div class="controls"><select class="select" id="track" aria-label="Learning track"><option value="board_prep">Board Prep · Classes 6–12</option><option value="skill_cert">Skill Certification</option></select><select class="select" id="language" aria-label="Teaching language"><option value="hi">Hindi</option><option value="hinglish">Hinglish</option><option value="bi">Hindi + English</option><option value="en">English</option></select><select class="select" id="depth"><option value="beginner">Beginner / Simple</option><option value="exam">Exam / Detailed</option><option value="quick">Quick Revision</option></select></div></header>
 <section class="content"><div class="intro"><div><h1>आज क्या सीखना चाहोगे?</h1><p>Ask, understand, practise and save your learning — no sign-in needed.</p></div><span class="tag">Guest learning · Always open</span></div>
 <div class="topics"><button class="topic active" data-topic="Class 10 electricity">Class 10 Physics</button><button class="topic" data-topic="Photosynthesis">Biology</button><button class="topic" data-topic="Quadratic equations">Maths</button><button class="topic" data-topic="Python programming basics">Coding</button><button class="topic" data-topic="Artificial intelligence">Technology</button></div>
@@ -91,13 +91,26 @@ const topic=e.target.closest("[data-topic]");if(topic){$$("[data-topic]").forEac
 const act=e.target.closest("[data-action]");if(act){const text=act.dataset.text;switch(act.dataset.action){case"copy":navigator.clipboard?.writeText(text).then(()=>toast("Copied")).catch(()=>toast("Copy not available"));break;case"save":notes.push({title:text.slice(0,65).replace(/\n/g," "),text,at:Date.now()});persist();toast("Saved to Notes");break;case"bookmark":bookmarks.push({title:text.slice(0,65).replace(/\n/g," "),text,at:Date.now()});persist();toast("Lesson bookmarked");break;case"quiz":switchTool("quiz");$("#prompt").value="Create a quiz from this lesson:\n"+text;toast("Lesson added to Quiz Lab");break;case"simple":switchTool("tutor");$("#prompt").value="Explain this more simply with an easy example:\n"+text;toast("Simple explanation ready");break;case"translate":$("#language").value=$("#language").value==="hi"?"en":"hi";$("#prompt").value="Translate and explain this in "+($("#language").value==="hi"?"Hindi/Hinglish":"English")+":\n"+text;toast("Language switched");break}return}
 const saved=e.target.closest("[data-saved]");if(saved){const n=notes[Number(saved.dataset.saved)];if(n){bubble("ai",n.text);last=n.text}return}
 });
-$$("[data-tool]").forEach(b=>b.addEventListener("click",()=>switchTool(b.dataset.tool)));
+
 $$("[data-prompt]").forEach(()=>{});
 $("#new").onclick=()=>{$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Start a new topic</h2><p>Your saved notes and history remain on this device.</p></div>';last=""};
 $("#menu").onclick=()=>$("#side").classList.toggle("open");
 $("#clear").onclick=()=>{if(confirm("Clear all StudyMeld StudyMeld Learning chat history, notes and quiz scores from this browser?")){["messages","notes","scores","bookmarks"].forEach(k=>localStorage.removeItem("ef_agh_"+k));messages=[];notes=[];scores=[];bookmarks=[];$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Local data cleared</h2><p>Start a fresh learning session.</p></div>';persist();toast("Local data cleared")}};
 $("#export").onclick=()=>{if(!notes.length){toast("No notes to export yet.");return}const blob=new Blob([notes.map(n=>"# "+n.title+"\n\n"+n.text).join("\n\n---\n\n")],{type:"text/markdown;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="StudyMeld-Study-Notes.md";a.click();URL.revokeObjectURL(url)};
-$("#apiStatus").textContent="AI Tutor is ready. Your question will be sent securely to StudyMeld.";
+$("#printNotes").onclick=()=>{
+ if(!notes.length){toast("No notes to print yet.");return}
+ const win=window.open("","_blank");
+ if(!win){toast("Allow pop-ups to print notes.");return}
+ const doc=win.document;
+ doc.title="StudyMeld — Study Notes";
+ const style=doc.createElement("style");
+ style.textContent="body{font-family:system-ui,sans-serif;color:#172b45;max-width:760px;margin:32px auto;padding:0 20px}h1{color:#176fbd}h2{font-size:18px}section{margin:24px 0}p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}@media print{body{margin:0;max-width:none;padding:0}}";
+ doc.head.appendChild(style);
+ const heading=doc.createElement("h1");heading.textContent="StudyMeld — Study Notes";doc.body.appendChild(heading);
+ notes.forEach(n=>{const section=doc.createElement("section"),title=doc.createElement("h2"),body=doc.createElement("p");title.textContent=n.title||"Study note";body.textContent=n.text||"";section.append(title,body);doc.body.appendChild(section)});
+ win.focus();win.print();
+};
+$("#apiStatus").textContent="AI Tutor is ready.";
 const lessonParams=new URLSearchParams(location.search);
 if(lessonParams.get("fromCourse")==="1"){
  try{
