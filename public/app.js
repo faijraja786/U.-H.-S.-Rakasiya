@@ -409,7 +409,7 @@ async function homePage(){
   if(role==="student"){
     const [enrollmentData,catalogueData,progressData,resultData]=await Promise.all([
       call("getMyCourseEnrollments").catch(()=>({enrollments:[]})),
-      fetch(API_BASE.replace(/\\/+$/,"")+"/api/public/course-catalog").then(response=>response.ok?response.json():({courses:[]})).catch(()=>({courses:[]})),
+      fetch(API_BASE.replace(/\/+$/,"")+"/api/public/course-catalog").then(response=>response.ok?response.json():({courses:[]})).catch(()=>({courses:[]})),
       call("getStudentProgress").catch(()=>null),
       call("getMyResults").catch(()=>({results:[]}))
     ]);
@@ -424,7 +424,7 @@ async function homePage(){
     const labels={"school":"School Classes","spoken-english":"Spoken English","artificial-intelligence":"AI Academy","python-programming":"Python Programming","html-css":"HTML & CSS","javascript":"JavaScript","law-awareness":"Law Awareness","digital-literacy":"Digital Literacy","computer-basics":"Computer Basics","communication-skills":"Communication Skills"};
     const chosen=Array.isArray(studentProfile.learningPaths)?studentProfile.learningPaths:[];
     const skillCards=chosen.filter(id=>id!=="school").map(id=>'<a class="sm-dashboard-track" href="./batches.html"><span class="sm-track-mark">'+esc((labels[id]||id).slice(0,2).toUpperCase())+'</span><span><b>'+esc(labels[id]||id)+'</b><small>Open available batches and enrol</small></span><span aria-hidden="true">↗</span></a>').join("");
-    const classNumber=String(studentProfile.className||"").match(/\\d+/)?.[0]||"";
+    const classNumber=String(studentProfile.className||"").match(/\d+/)?.[0]||"";
     const released=(resultData.results||[]).filter(item=>item.released);
     const marks=released.reduce((sum,item)=>sum+Number(item.score||0),0);
     const totalMarks=released.reduce((sum,item)=>sum+Number(item.total||0),0);
