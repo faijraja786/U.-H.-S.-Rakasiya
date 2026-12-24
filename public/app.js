@@ -253,7 +253,7 @@ async function showStudentProfileSetup(current,profile={}){
     }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false;button.textContent="Save & Continue to Dashboard";}
   };
 }
-const studentTabs=[["home","Dashboard"],["courses","My Courses / Batches"],["certificates","My Certificates"],["progress","My Progress"],["aichat","AI Study Tutor"],["jack","Spoken English (Jack)"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["learning","Interactive Lab"],["textbook","Textbook QR Scanner"],["studyplan","Study Plan & Goals"],["notices","Notices"],["quiz","Online Tests"],["notes","Notes & PYQs"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards & Revision"]];
+const studentTabs=[["home","Dashboard"],["courses","My Courses / Batches"],["certificates","My Certificates"],["progress","My Progress"],["aichat","Chat"],["jack","Spoken English (Jack)"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["learning","Interactive Lab"],["textbook","Textbook QR Scanner"],["studyplan","Study Plan & Goals"],["notices","Notices"],["quiz","Online Tests"],["notes","Notes & PYQs"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards & Revision"]];
 function closeWorkspaceMenu(){
   $("app").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
