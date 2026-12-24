@@ -125,7 +125,7 @@ $("logout").onclick=()=>{if(window.confirm("क्या आप StudyMeld से
 onAuthStateChanged(auth,async u=>{
   const stateVersion=++authStateVersion;
   user=u;if(!u){
-    const path=location.pathname.replace(/\\/+$/,"")||"/";
+    const path=location.pathname.replace(/\/+$/,"")||"/";
     if(path==="/class"||path.startsWith("/class/")){
       const grade=path.split("/")[2]||"10";
       location.replace("./classes.html?class="+encodeURIComponent(grade));return;
@@ -166,7 +166,7 @@ onAuthStateChanged(auth,async u=>{
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
     openApp();
-    const currentPath=location.pathname.replace(/\\/+$/,"")||"/";
+    const currentPath=location.pathname.replace(/\/+$/,"")||"/";
     tab=(currentPath==="/login"||currentPath==="/signup")?"home":tabFromCurrentRoute();
     if(currentPath==="/class"||currentPath.startsWith("/class/")){
       const grade=currentPath.split("/")[2]||"10";
@@ -250,7 +250,7 @@ function routeUrlForTab(nextTab){
   return "/dashboard?tab="+encodeURIComponent(nextTab);
 }
 function tabFromCurrentRoute(){
-  const path=location.pathname.replace(/\\/+$/,"")||"/";
+  const path=location.pathname.replace(/\/+$/,"")||"/";
   if(path==="/lab")return "learning";
   if(path==="/dashboard"){
     const requested=new URLSearchParams(location.search).get("tab")||"home";
