@@ -75,7 +75,7 @@ function panel(title,body){
   const warning=window.__efApiWarning?'<p class="ef-api-status" role="status"><span aria-hidden="true">●</span> आपका account सुरक्षित रूप से sign in है। कुछ online सुविधाएँ server connection बहाल होने पर फिर उपलब्ध होंगी।</p>':"";
   const back=tab!=="home"?'<button id="workspaceBack" class="sm-workspace-back" type="button">← Back</button>':"";
   const heading=tab==="home"?"":'<header class="ef-page-heading"><span class="eyebrow">STUDYMELD • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header>';
-  $("view").innerHTML=back+'<section class="panel ef-page-panel '+(tab==="home"?"dashboard-panel":"")+' >'+heading+'<div class="ef-page-body">'+warning+body+'</div></section>';
+  $("view").innerHTML=back+'<section class="panel ef-page-panel '+(tab==="home"?"dashboard-panel":"")+'">'+heading+'<div class="ef-page-body">'+warning+body+'</div></section>';
   const backButton=$("workspaceBack");if(backButton)backButton.onclick=()=>{if(Number(history.state?.smIndex)>0)history.back();else{tab="home";render();}};
 }
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
