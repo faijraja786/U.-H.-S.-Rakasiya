@@ -42,7 +42,7 @@ test("staff dashboard navigation does not expose student course enrolment tools"
 
 test("login branding uses the committed StudyMeld logo asset directly", () => {
   const html = read("public/index.html");
-  assert.match(html, /class="brand-mark" src="\.\/assets\/studymeld-logo\.webp"/);
+  assert.match(html, /class="brand-mark" src="\.\/studymeld-logo\.svg"/);
   assert.match(read("public/studymeld.css"), /#auth img\.brand-mark/);
 });
 
