@@ -1,0 +1,86 @@
+/* StudyMeld unified design system — shared foundations for every public and workspace page. */
+:root{
+  --sm-brand:#2563eb;--sm-brand-deep:#1747a6;--sm-brand-soft:#eaf3ff;
+  --sm-cyan:#0891b2;--sm-violet:#7356d8;--sm-teal:#0f9b8e;
+  --sm-coral:#e46d70;--sm-gold:#d69a24;
+  --sm-ink:#172b4d;--sm-text:#405574;--sm-muted:#687d98;
+  --sm-canvas:#f4f8fd;--sm-paper:#fff;--sm-border:#dce6f2;
+  --sm-radius:18px;--sm-radius-lg:24px;
+  --sm-shadow:0 8px 26px rgba(31,66,112,.07);
+  --sm-shadow-hover:0 16px 36px rgba(31,66,112,.12);
+}
+html{scroll-behavior:smooth}
+body{color:var(--sm-ink)}
+:where(h1,h2,h3,h4){color:var(--sm-ink);letter-spacing:-.025em}
+:where(p,li){line-height:1.65}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid #83c5f4!important;outline-offset:3px!important
+}
+:where(input,select,textarea){
+  max-width:100%;min-height:42px;border:1px solid #cbd9e9;border-radius:12px;
+  padding:10px 13px;color:var(--sm-ink);background:#fff
+}
+:where(input,select,textarea):focus{
+  border-color:#5aa7e8;box-shadow:0 0 0 4px rgba(73,157,226,.13)
+}
+:where(.panel,.auth-card,.dashboard-card,.stat,.item,.question,.course,.batch-card,
+.sm-subject-area,.sm-admin-grid>article,.ef-public-feature,.sm-feature-card,
+.sm-feature-large,.sm-trust-grid>article){
+  border:1px solid var(--sm-border);border-radius:var(--sm-radius);
+  box-shadow:var(--sm-shadow)
+}
+:where(.panel,.auth-card,.dashboard-card,.stat,.item,.question,.course,.batch-card){
+  background:var(--sm-paper)
+}
+:where(.panel,.dashboard-card,.course,.batch-card,.sm-feature-card,.sm-feature-large){
+  transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease
+}
+:where(.panel,.dashboard-card,.course,.batch-card,.sm-feature-card,.sm-feature-large):hover{
+  border-color:#c5d9ef;box-shadow:var(--sm-shadow-hover)
+}
+:where(.sm-eyebrow,.sm-section-kicker,.section-kicker){
+  color:var(--sm-brand);font-weight:800;letter-spacing:.12em
+}
+:where(.sm-brand,.sm-site-header,.sm-main-nav){color:var(--sm-ink)}
+:where(.sm-site-header){
+  background:rgba(255,255,255,.94);border-bottom:1px solid var(--sm-border);
+  box-shadow:0 4px 18px rgba(31,66,112,.035)
+}
+:where(.sm-main-nav a){color:#526781}
+:where(.sm-main-nav a:hover){color:var(--sm-brand)}
+:where(.sm-feature-card,.sm-feature-large,.sm-trust-grid>article){
+  background:linear-gradient(145deg,#fff 0%,#f7fbff 100%)
+}
+:where(.sm-journey-cta){
+  border-radius:var(--sm-radius-lg);
+  background:linear-gradient(115deg,#e8f3ff 0%,#eef0ff 52%,#e7f8f5 100%)
+}
+:where(.sm-footer){border-top:1px solid var(--sm-border)}
+:where(.sm-footer a){color:#526781}
+:where(.sm-footer a:hover){color:var(--sm-brand)}
+/* Workspace primitives: preserve existing feature-specific layouts and event hooks. */
+:where(.topbar,.app-header,.workspace-header){
+  border-bottom:1px solid var(--sm-border)
+}
+:where(.sidebar,.app-sidebar,.workspace-sidebar){
+  scrollbar-width:thin;scrollbar-color:#9bb6d4 transparent
+}
+:where(.sidebar a,.app-sidebar a,.workspace-sidebar a){
+  transition:background .18s ease,color .18s ease
+}
+:where(.sidebar a:hover,.app-sidebar a:hover,.workspace-sidebar a:hover){
+  background:rgba(73,157,226,.12)
+}
+:where(table){border-collapse:separate;border-spacing:0}
+:where(th){color:#526781;font-weight:750}
+:where(td,th){border-color:var(--sm-border)}
+:where(.badge,.pill,.status-pill){font-weight:750}
+@media(max-width:760px){
+  :where(.panel,.dashboard-card,.course,.batch-card,.sm-feature-card,.sm-feature-large){
+    border-radius:16px
+  }
+  :where(.sm-site-header){padding-inline:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
