@@ -80,7 +80,15 @@ function panel(title,body){
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
 function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").hidden=false }
 function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
-function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true }
+function openLogin(){
+  $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true;
+  const signupRoute=(location.pathname.replace(/\\/+$/,"")||"/")==="/signup";
+  $("login").hidden=signupRoute;
+  $("name").required=signupRoute;
+  $("signup").textContent=signupRoute?"Create Account":"Create Student Account";
+  $("reset").hidden=signupRoute;
+  if(signupRoute)setTimeout(()=>$("name").focus(),0);
+}
 
 ["landingLogin","landingLoginBottom","landingLoginPlan","loginBack"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",openLogin)});
 async function startGuest(target){
