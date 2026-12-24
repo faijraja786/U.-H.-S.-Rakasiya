@@ -46,6 +46,37 @@ test("login branding uses the committed StudyMeld logo asset directly", () => {
   assert.match(read("public/studymeld.css"), /#auth img\.brand-mark/);
 });
 
+
+test("public StudyMeld landing page uses a demo instead of fabricated learner progress", () => {
+  const html = read("public/index.html");
+  assert.match(html, /id="demoAnswer"/);
+  assert.doesNotMatch(html, /GOOD MORNING, LEARNER|Weekly learning goal/);
+  assert.match(html, /CBSE, ICSE and State Board/);
+  assert.match(html, /English or Hindi Medium/);
+  assert.match(html, /id="spokenEnglish"/);
+  assert.match(html, /LEARNING YOU CAN TRUST/);
+  assert.doesNotMatch(html, /Refund Policy|\.\/refund\.html/);
+});
+test("StudyMeld deep links use path routes and protected dashboard access", () => {
+  const app = read("public/app.js");
+  const config = JSON.parse(read("firebase.json"));
+  assert.match(app, /function routeUrlForTab/);
+  assert.match(app, /return "\/dashboard"/);
+  assert.match(app, /return "\/lab"/);
+  assert.match(app, /path==="\/dashboard"\)openLogin/);
+  assert.ok(config.hosting.rewrites.some(x => x.source === "/login"));
+  assert.ok(config.hosting.rewrites.some(x => x.source === "/class/**"));
+  assert.ok(config.hosting.rewrites.some(x => x.source === "/spoken-english"));
+});
+test("new Firestore profile and doubt collections are owner-scoped", () => {
+  const rules = read("firestore.rules");
+  assert.match(rules, /match \/users\/\{uid\}/);
+  assert.match(rules, /match \/quiz_attempts\/\{attemptId\}/);
+  assert.match(rules, /match \/ai_doubts\/\{doubtId\}/);
+  assert.match(rules, /request\.resource\.data\.status == 'started'/);
+  assert.doesNotMatch(rules, /'uid', 'quizId', 'answers', 'score', 'total'/);
+});
+
 test("course duration labels parse numeric day, week and month values", () => {
   const batches = read("public/batches.js");
   const slash = String.fromCharCode(92);
