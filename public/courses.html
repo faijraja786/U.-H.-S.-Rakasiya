@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./studymeld-global-accents.css?v=20261222-1"><link rel="stylesheet" href="./studymeld-sky-blue-theme.css?v=20261223-1">
 </head>
 <body>
-<header class="sm-header"><a class="sm-brand" href="./"><img src="./assets/studymeld-logo.webp" alt="StudyMeld"><span>StudyMeld</span></a><nav><a href="./">Home</a><a href="./batches.html">Explore Batches</a><a href="./classes.html">Classes 6–12</a><a href="./verify-certificate.html">Verify certificate</a><a href="./index.html">Dashboard</a></nav></header>
+<header class="sm-header"><a class="sm-brand" href="./"><img src="./studymeld-logo.svg" alt="StudyMeld"><span>StudyMeld</span></a><nav><a href="./">Home</a><a href="./batches.html">Explore Batches</a><a href="./classes.html">Classes 6–12</a><a href="./verify-certificate.html">Verify certificate</a><a href="./index.html">Dashboard</a></nav></header>
 <main class="wrap">
 <section class="hero"><div class="eyebrow">STUDYMELD LEARNING & CERTIFICATION</div><h1>Learn practical skills. Prove what you know.</h1><p>Self-paced courses with structured text lessons, downloadable PDFs, learning images and a final assessment. No classroom teacher required.</p><div class="stats"><div><b id="courseCount">—</b><small>Available courses</small></div><div><b>2</b><small>Assessment attempts</small></div><div><b>75%</b><small>Passing score</small></div></div></section>
 <div class="section-head"><div><h2>Explore courses</h2><p>Choose a learning path and enrol to track your progress.</p></div><div class="filters" id="filters"><button class="filter active" data-filter="All">All courses</button></div></div>
@@ -115,7 +115,7 @@ async function submitExam(e,automatic=false){if(e)e.preventDefault();if(examTime
 function showCertificate(c){
  const course=courses.find(x=>x.id===c.courseId),t=c.certificateTemplate||{};
  const primary=/^#[0-9a-f]{6}$/i.test(t.primaryColor||"")?t.primaryColor:"#173f70",accent=/^#[0-9a-f]{6}$/i.test(t.accentColor||"")?t.accentColor:"#d2a84a";
- const logo=t.logoUrl?'<img src="'+esc(t.logoUrl)+'" alt="Course logo">':'<img src="./assets/studymeld-logo.webp" alt="StudyMeld logo">';
+ const logo=t.logoUrl?'<img src="'+esc(t.logoUrl)+'" alt="Course logo">':'<img src="./studymeld-logo.svg" alt="StudyMeld logo">';
  const score=t.showScore===false?"":'<p>Final assessment score: <b>'+esc(c.score)+'%</b></p>';
  const issuer=esc(t.issuer||"StudyMeld Certification Office"),signature=esc(t.signatureName||"Authorised Signatory");
  $("examResult").innerHTML='<div class="certificate" style="border:8px double '+accent+';background:#fffdf6;color:'+primary+'"><div class="cert-brand">'+logo+'StudyMeld</div><h2 style="color:'+primary+'">CERTIFICATE OF COMPLETION</h2><p>THIS IS PROUDLY PRESENTED TO</p><div class="recipient" style="color:'+primary+'">'+esc(c.studentName)+'</div>'+(c.fatherName?'<p>Son/Daughter of '+esc(c.fatherName)+'</p>':'')+'<p>for successfully completing the course</p><div class="course-name" style="color:'+primary+'">'+esc(course?.title||c.courseId)+'</div>'+score+'<small>Certificate ID: '+esc(c.certificateId)+'</small><small>Issued: '+esc(c.issuedAt?new Date(c.issuedAt).toLocaleDateString():"—")+'</small><small>'+issuer+'</small><small>'+signature+'</small></div><div class="dialog-actions"><button class="secondary" onclick="window.print()">Print / Save PDF</button><a class="secondary" href="./verify-certificate.html?id='+encodeURIComponent(c.certificateId||"")+'">Verify certificate</a></div>';
