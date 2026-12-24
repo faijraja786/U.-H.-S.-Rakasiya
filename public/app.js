@@ -131,7 +131,7 @@ onAuthStateChanged(auth,async u=>{
       location.replace("./classes.html?class="+encodeURIComponent(grade));return;
     }
     if(path==="/lab"){startGuest("learning");return;}
-    if(path==="/login"||path==="/signup"||new URLSearchParams(location.search).get("signIn")==="course")openLogin();
+    if(path==="/login"||path==="/signup"||path==="/dashboard"||path.startsWith("/dashboard/")||new URLSearchParams(location.search).get("signIn")==="course")openLogin();
     else openPublicHome();
     return;
   }
