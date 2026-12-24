@@ -74,7 +74,8 @@ function alertMsg(t){window.alert(t)}
 function panel(title,body){
   const warning=window.__efApiWarning?'<p class="ef-api-status" role="status"><span aria-hidden="true">●</span> आपका account सुरक्षित रूप से sign in है। कुछ online सुविधाएँ server connection बहाल होने पर फिर उपलब्ध होंगी।</p>':"";
   const back=tab!=="home"?'<button id="workspaceBack" class="sm-workspace-back" type="button">← Back</button>':"";
-  $("view").innerHTML=back+'<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">STUDYMELD • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+warning+body+'</div></section>';
+  const heading=tab==="home"?"":'<header class="ef-page-heading"><span class="eyebrow">STUDYMELD • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header>';
+  $("view").innerHTML=back+'<section class="panel ef-page-panel '+(tab==="home"?"dashboard-panel":"")+' >'+heading+'<div class="ef-page-body">'+warning+body+'</div></section>';
   const backButton=$("workspaceBack");if(backButton)backButton.onclick=()=>{if(Number(history.state?.smIndex)>0)history.back();else{tab="home";render();}};
 }
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
@@ -291,7 +292,11 @@ function render(){
   const superPageIds=new Set([...adminPageIds,"overview","super"]);
   const allowedPageIds=role==="student"?studentPageIds:role==="teacher"?teacherPageIds:role==="admin"?adminPageIds:superPageIds;
   if(!allowedPageIds.has(tab))tab="home";
-  const navGroups = [
+  const navGroups = role==="student" ? [
+    {title:"OVERVIEW", ids:["home"]},
+    {title:"LEARN & PRACTICE", ids:["courses","aichat","jack","learning","notes","cards","textbook"]},
+    {title:"PROGRESS", ids:["studyplan"]}
+  ] : [
     {title:"OVERVIEW", ids:["home","overview"]},
     {title:"LEARN", ids:["courses","aichat","jack","adaptive","notesmaker","studyvault","learning","textbook","studyplan","ainotes","notes","pyq","notices"]},
     {title:"PRACTICE", ids:["quiz","createquiz","aiquestions","objectivebuilder","subjectivebuilder","results","certificates","progress","leaderboard","doubts","tasks","planner","cards"]},
@@ -401,9 +406,11 @@ async function adminHomePage(){
 }
 async function homePage(){
   if(role==="student"){
-    const [enrollmentData,catalogueData]=await Promise.all([
+    const [enrollmentData,catalogueData,progressData,resultData]=await Promise.all([
       call("getMyCourseEnrollments").catch(()=>({enrollments:[]})),
-      fetch(API_BASE.replace(/\/+$/,"")+"/api/public/course-catalog").then(response=>response.ok?response.json():({courses:[]})).catch(()=>({courses:[]}))
+      fetch(API_BASE.replace(/\\/+$/,"")+"/api/public/course-catalog").then(response=>response.ok?response.json():({courses:[]})).catch(()=>({courses:[]})),
+      call("getStudentProgress").catch(()=>null),
+      call("getMyResults").catch(()=>({results:[]}))
     ]);
     const catalogue=new Map((catalogueData.courses||[]).map(course=>[course.id,course]));
     const enrolledRows=Array.isArray(enrollmentData.enrollments)?enrollmentData.enrollments:[];
@@ -413,20 +420,45 @@ async function homePage(){
       const percent=total?Math.round(done/total*100):0;
       return '<article class="sm-enrolled-card"><div class="sm-enrolled-card-top"><span class="sm-enrolled-type">'+esc(course.category||"ENROLLED BATCH")+'</span><span class="sm-enrolled-status">'+(enrollment.passed?"Completed":"Enrolled")+'</span></div><h4>'+esc(course.title||enrollment.courseId)+'</h4><p>'+esc(course.duration||"Self-paced")+' · '+(total?done+" / "+total+" lessons completed":"Lessons are being prepared")+'</p><div class="sm-enrolled-progress"><span style="width:'+percent+'%"></span></div><a href="./courses.html?enrol='+encodeURIComponent(enrollment.courseId)+'">Continue this batch ↗</a></article>';
     }).join("");
-    const enrolledSection=enrolledRows.length?'<section class="sm-dashboard-section sm-enrolled-batches"><div class="sm-dashboard-section-head"><div><span class="eyebrow">YOUR ENROLLED BATCHES</span><h3>Pick up where you left off</h3><p>Each batch keeps its own lessons, progress, tests and certificate status.</p></div><a href="./batches.html">Find another batch ↗</a></div><div class="sm-enrolled-grid">'+enrolledCards+'</div></section>':"";
     const labels={"school":"School Classes","spoken-english":"Spoken English","artificial-intelligence":"AI Academy","python-programming":"Python Programming","html-css":"HTML & CSS","javascript":"JavaScript","law-awareness":"Law Awareness","digital-literacy":"Digital Literacy","computer-basics":"Computer Basics","communication-skills":"Communication Skills"};
     const chosen=Array.isArray(studentProfile.learningPaths)?studentProfile.learningPaths:[];
-    const cards=chosen.filter(id=>id!=="school").map(id=>'<a class="sm-dashboard-track" href="./batches.html"><span class="sm-track-mark">'+esc((labels[id]||id).slice(0,2).toUpperCase())+'</span><span><b>'+esc(labels[id]||id)+'</b><small>Open available batches and enrol</small></span><span aria-hidden="true">↗</span></a>').join("");
-    const classNumber=String(studentProfile.className||"").match(/\d+/)?.[0]||"";
-    const school='<section class="sm-dashboard-section"><div class="sm-dashboard-section-head"><div><span class="eyebrow">SCHOOL BATCHES</span><h3>'+(classNumber?'Your class: '+esc(classNumber):'Explore Classes 6–12')+'</h3><p>Each class is a separate batch. Choose board and subjects before enrolment.</p></div><a href="./classes.html'+(classNumber?'?class='+encodeURIComponent(classNumber):'')+'">Explore all classes ↗</a></div><div class="sm-class-shortcuts">'+Array.from({length:7},(_,i)=>{const n=i+6;return '<a class="'+(String(n)===classNumber?'active':'')+'" href="./classes.html?class='+n+'">Class '+n+'</a>'}).join("")+'</div></section>';
-    const skillSection=cards?'<section class="sm-dashboard-section"><div class="sm-dashboard-section-head"><div><span class="eyebrow">YOUR SKILL BATCHES</span><h3>Continue your skills</h3><p>Each programme has its own lessons and enrolment.</p></div><a href="./batches.html">Explore all ↗</a></div><div class="sm-dashboard-tracks">'+cards+'</div></section>':'';
-    const empty=(!school&&!skillSection)?'<section class="sm-dashboard-section"><h3>Choose your first learning batch</h3><p>Select a school class or a skill programme. You can enrol in more than one.</p><div class="sm-dashboard-cta-row"><a class="sm-dashboard-primary" href="./classes.html">Choose Class 6–12</a><a class="sm-dashboard-secondary" href="./batches.html">Explore Skill Batches</a></div></section>':"";
-    panel("Dashboard",'<div class="sm-dashboard-welcome"><div><span class="eyebrow">STUDYMELD • LEARN, BUILD, GROW</span><h2>Welcome back, '+esc(user.displayName||"Learner")+'</h2><p>Your learning space, kept simple. Pick a batch and continue at your own pace.</p><div class="sm-dashboard-cta-row"><a class="sm-dashboard-primary" href="./batches.html">＋ Enrol in a Skill Batch</a><button class="sm-dashboard-secondary" type="button" data-goai>Ask AI Tutor</button></div></div><div class="sm-dashboard-orbit" aria-hidden="true"><span>SM</span></div></div>'+enrolledSection+school+skillSection+empty+'<section class="sm-dashboard-section sm-dashboard-tools"><div class="sm-dashboard-section-head"><div><span class="eyebrow">QUICK ACCESS</span><h3>Study tools</h3></div></div><div class="sm-dashboard-tool-grid"><button type="button" data-goquiz><span>▣</span><b>Tests</b><small>Practice and check progress</small></button><button type="button" data-gonotes><span>▤</span><b>Notes & PDFs</b><small>Revise your learning material</small></button><button type="button" data-golab><span>⚗</span><b>Interactive Lab</b><small>Explore concepts visually</small></button><button type="button" data-edit-learning><span>⚙</span><b>Learning preferences</b><small>Update your selected paths</small></button></div></section>');
+    const skillCards=chosen.filter(id=>id!=="school").map(id=>'<a class="sm-dashboard-track" href="./batches.html"><span class="sm-track-mark">'+esc((labels[id]||id).slice(0,2).toUpperCase())+'</span><span><b>'+esc(labels[id]||id)+'</b><small>Open available batches and enrol</small></span><span aria-hidden="true">↗</span></a>').join("");
+    const classNumber=String(studentProfile.className||"").match(/\\d+/)?.[0]||"";
+    const released=(resultData.results||[]).filter(item=>item.released);
+    const marks=released.reduce((sum,item)=>sum+Number(item.score||0),0);
+    const totalMarks=released.reduce((sum,item)=>sum+Number(item.total||0),0);
+    const accuracy=totalMarks?Math.round(marks/totalMarks*100):null;
+    const weeklyGoal=Math.max(1,Number(studentProfile.weeklyGoal)||6);
+    const weeklySessions=Number.isFinite(Number(progressData?.weeklySessions))?Number(progressData.weeklySessions):null;
+    const doubtsSolved=Number.isFinite(Number(progressData?.doubtsSolved))?Number(progressData.doubtsSolved):(Number.isFinite(Number(progressData?.aiDoubtsSolved))?Number(progressData.aiDoubtsSolved):null);
+    const streak=Number.isFinite(Number(progressData?.streak))?Number(progressData.streak):(Number.isFinite(Number(studentProfile.streak))?Number(studentProfile.streak):null);
+    const statCard=(icon,title,value,detail,kind="")=>'<article class="sm-dashboard-stat '+kind+'"><span class="sm-stat-icon" aria-hidden="true">'+icon+'</span><div class="sm-stat-copy"><span>'+title+'</span><strong>'+value+'</strong><small>'+detail+'</small></div></article>';
+    const weeklyValue=weeklySessions===null?"—":Math.min(weeklySessions,weeklyGoal)+"/"+weeklyGoal;
+    const weeklyDetail=weeklySessions===null?"Session tracking not available":Math.min(100,Math.round(weeklySessions/weeklyGoal*100))+"% of weekly goal";
+    const stats='<section class="sm-dashboard-stats" aria-label="Your learning statistics">'+
+      statCard("◷","Weekly Study Goal",weeklyValue,weeklyDetail,"stat-sky")+
+      statCard("✦","Doubts Solved",doubtsSolved===null?"—":String(doubtsSolved),doubtsSolved===null?"AI doubt total not available":"AI Tutor questions answered","stat-violet")+
+      statCard("◎","Practice Accuracy",accuracy===null?"—":accuracy+"%",accuracy===null?"No released quiz results yet":"Based on released quiz results","stat-green")+
+      statCard("↗","Study Streak",streak===null?"—":String(streak)+" days",streak===null?"Activity streak not available":"Consecutive active days","stat-amber")+
+      '</section>';
+    const enrolledSection='<section class="sm-dashboard-section sm-enrolled-batches"><div class="sm-dashboard-section-head"><div><span class="eyebrow">YOUR ENROLLED BATCHES</span><h3>Pick up where you left off</h3><p>Your lessons, practice and progress stay together.</p></div><a href="./batches.html">Browse all batches ↗</a></div>'+
+      (enrolledRows.length?'<div class="sm-enrolled-grid">'+enrolledCards+'</div>':'<div class="sm-dashboard-empty"><div class="sm-empty-art" aria-hidden="true">✦</div><div><h4>No batches enrolled yet</h4><p>Choose a school class or skill programme to begin your learning journey.</p><a class="sm-dashboard-primary" href="./classes.html">Browse Class 6–12 Batches <span aria-hidden="true">→</span></a></div></div>')+
+      '</section>';
+    const school='<section class="sm-dashboard-section"><div class="sm-dashboard-section-head"><div><span class="eyebrow">SCHOOL CLASSES</span><h3>'+(classNumber?'Your class: '+esc(classNumber):'Explore Classes 6–12')+'</h3><p>Choose your board, medium and subjects before enrolment.</p></div><a href="./classes.html'+(classNumber?'?class='+encodeURIComponent(classNumber):'')+'">View classes ↗</a></div><div class="sm-class-shortcuts">'+Array.from({length:7},(_,i)=>{const n=i+6;return '<a class="'+(String(n)===classNumber?'active':'')+'" href="./classes.html?class='+n+'">Class '+n+'</a>'}).join("")+'</div></section>';
+    const skillSection=skillCards?'<section class="sm-dashboard-section"><div class="sm-dashboard-section-head"><div><span class="eyebrow">YOUR SKILL PATHS</span><h3>Continue your skills</h3><p>Explore programmes selected in your learning preferences.</p></div><a href="./batches.html">Explore all ↗</a></div><div class="sm-dashboard-tracks">'+skillCards+'</div></section>':'';
+    const quickLaunch='<section class="sm-dashboard-section sm-dashboard-quick"><div class="sm-dashboard-section-head"><div><span class="eyebrow">QUICK LAUNCH</span><h3>Start learning in one click</h3></div></div><div class="sm-dashboard-launch-grid">'+
+      '<button type="button" data-goai><span class="launch-icon launch-violet">✦</span><b>AI Study Tutor</b><small>Ask a question</small><span class="launch-arrow">↗</span></button>'+
+      '<button type="button" data-golab><span class="launch-icon launch-green">⚗</span><b>Interactive Lab</b><small>Explore concepts</small><span class="launch-arrow">↗</span></button>'+
+      '<button type="button" data-gonotes><span class="launch-icon launch-amber">▤</span><b>Notes & PYQs</b><small>Read and revise</small><span class="launch-arrow">↗</span></button>'+
+      '<button type="button" data-gojack><span class="launch-icon launch-sky">J</span><b>Spoken English</b><small>Practise speaking</small><span class="launch-arrow">↗</span></button>'+
+      '</div></section>';
+    panel("Dashboard",'<div class="sm-dashboard-welcome"><div class="sm-welcome-copy"><span class="eyebrow">STUDYMELD • LEARN, BUILD, GROW</span><h2>Welcome back, '+esc(user.displayName||"Learner")+'</h2><p>Your learning space, kept simple. Pick a batch and continue at your own pace.</p><div class="sm-dashboard-cta-row"><a class="sm-dashboard-primary" href="./batches.html">＋ Explore Skill Batches</a></div></div><div class="sm-dashboard-orbit" aria-hidden="true"><span>SM</span></div></div>'+stats+quickLaunch+enrolledSection+school+skillSection);
     const root=$("view");
     root.querySelector("[data-goai]")?.addEventListener("click",()=>{tab="aichat";render()});
     root.querySelector("[data-goquiz]")?.addEventListener("click",()=>{tab="quiz";render()});
     root.querySelector("[data-gonotes]")?.addEventListener("click",()=>{tab="notes";render()});
     root.querySelector("[data-golab]")?.addEventListener("click",()=>{tab="learning";render()});
+    root.querySelector("[data-gojack]")?.addEventListener("click",()=>{tab="jack";render()});
     root.querySelector("[data-edit-learning]")?.addEventListener("click",()=>showStudentProfileSetup(user,studentProfile));
     return;
   }
