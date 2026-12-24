@@ -298,3 +298,55 @@ body{color:var(--sm-ink)}
  .sm-page-verify .form{flex-direction:column}
  :where(.sm-page-batch-admin,.sm-page-cert-admin,.sm-page-assessment-admin,.sm-page-course-builder,.sm-page-course-content) :where(.top,.head){flex-wrap:wrap}
 }
+
+/* Selector alignment pass: target the actual class names present in each page's HTML. */
+.sm-page-home .sm-preview-wrap{border:1px solid #d6e6f5;border-radius:24px;background:linear-gradient(145deg,#fff,#f0f7ff);box-shadow:0 14px 34px rgba(40,83,135,.09)}
+.sm-page-home .sm-demo-card{border:1px solid #dce8f5;border-radius:18px;background:#fff;box-shadow:var(--sm-shadow)}
+.sm-page-home .sm-feature-card,.sm-page-home .sm-feature-large{border:1px solid #dce8f5;border-radius:20px;background:linear-gradient(145deg,#fff,#f5faff);box-shadow:var(--sm-shadow)}
+.sm-page-home .sm-class-card{border:1px solid #dce8f5;border-radius:17px;background:#fff;box-shadow:var(--sm-shadow)}
+.sm-page-classes .sm-class-grid .sm-class-card{overflow:hidden}
+.sm-page-classes .sm-class-image{border-radius:15px 15px 0 0}
+.sm-page-classes .sm-class-copy{padding:17px}
+.sm-page-batches .goal-grid{gap:14px}
+.sm-page-batches .goal-card{padding:18px;transition:transform .2s,box-shadow .2s}
+.sm-page-batches .goal-card.selected{border-color:#8bb9e4;background:linear-gradient(145deg,#f1f8ff,#fff);box-shadow:0 0 0 2px #cfe4f8}
+.sm-page-batches .catalog-section{max-width:1240px;margin:30px auto;padding-inline:24px}
+.sm-page-batches .catalog-head{margin-bottom:16px}
+.sm-page-batches .batch-card{overflow:hidden}
+.sm-page-courses .course{overflow:hidden;transition:transform .2s,box-shadow .2s}
+.sm-page-courses .course:hover{transform:translateY(-3px);box-shadow:var(--sm-shadow-hover)}
+.sm-page-courses .course-top{background:linear-gradient(120deg,#eaf5ff,#f2f5ff)}
+.sm-page-courses .filters{border:1px solid #dce7f3;border-radius:16px;background:#fff;box-shadow:var(--sm-shadow)}
+.sm-page-courses .filter.active{background:#eaf4ff;color:#205b96;border-color:#bcd8f1}
+.sm-page-learn .side .nav button{min-height:42px;padding:10px 12px}
+.sm-page-learn .work,.sm-page-learn .conversation,.sm-page-learn .composer{
+  border:1px solid #dce7f3;border-radius:17px;background:#fff;box-shadow:var(--sm-shadow)
+}
+.sm-page-learn .workhead{border-bottom:1px solid #e3edf7}
+.sm-page-learn .starter{background:#f3f8ff;border:1px solid #dce9f6;border-radius:13px}
+.sm-page-learn .composer textarea{min-height:90px;border:1px solid #d3e1ef;border-radius:13px}
+.sm-page-learn .topics .topic{border:1px solid #dce7f3;border-radius:13px;background:#fff}
+.sm-page-learn .stat{border:1px solid #dce7f3;border-radius:15px;background:#fff;box-shadow:var(--sm-shadow)}
+.sm-page-spoken .sm-prompt{padding:16px;border:1px solid #dce8f5;border-radius:15px;background:#f5f9ff;color:#365574}
+.sm-page-spoken .sm-actions{display:flex;flex-wrap:wrap;gap:10px}
+.sm-page-admin .sm-admin-grid>*{min-width:0;padding:22px;border:1px solid #dce7f3;border-radius:20px;background:linear-gradient(145deg,#fff,#f6faff);box-shadow:var(--sm-shadow)}
+.sm-page-admin .sm-admin-grid>*:hover{border-color:#c2d9ef;box-shadow:var(--sm-shadow-hover)}
+.sm-page-admin .sm-link-button{display:inline-flex;align-items:center;min-height:40px;padding:9px 14px;border-radius:11px;background:#edf5ff;color:#245d97;text-decoration:none}
+.sm-page-batch-admin .grid,.sm-page-course-content .grid{gap:16px}
+.sm-page-batch-admin .panel,.sm-page-course-content .panel{min-width:0}
+.sm-page-cert-admin .card{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.sm-page-cert-admin .row{border-bottom:1px solid #e5edf6;padding:14px 0}
+.sm-page-assessment-admin .options{display:grid;gap:8px}
+.sm-page-course-builder .draft-preview{border:1px solid #d7e6f4;border-radius:17px;background:linear-gradient(145deg,#f5faff,#fff)}
+.sm-page-course-builder .module,.sm-page-course-builder .lesson{border:1px solid #dce7f3;border-radius:14px;background:#fff}
+.sm-page-course-builder .certificate{border:1px solid #d5e1ee;border-radius:12px;background:#fff}
+.sm-page-privacy .wrap{max-width:900px;margin:34px auto;padding:clamp(22px,4vw,42px);border:1px solid #dce7f3;border-radius:22px;background:#fff;box-shadow:var(--sm-shadow);line-height:1.75}
+.sm-page-library .study-card{transition:transform .2s,box-shadow .2s}
+.sm-page-library .study-card:hover{transform:translateY(-3px);box-shadow:var(--sm-shadow-hover)}
+@media(max-width:760px){
+ .sm-page-batches .catalog-section{padding-inline:14px}
+ .sm-page-learn .layout{min-width:0}
+ .sm-page-learn .content{padding:16px}
+ .sm-page-admin .sm-admin-grid{grid-template-columns:1fr}
+ .sm-page-cert-admin .card{align-items:flex-start}
+}
