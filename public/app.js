@@ -82,7 +82,7 @@ function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").h
 function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
 function openLogin(){
   $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true;
-  const signupRoute=(location.pathname.replace(/\\/+$/,"")||"/")==="/signup";
+  const signupRoute=(location.pathname.replace(/\/+$/,"")||"/")==="/signup";
   $("login").hidden=signupRoute;
   $("name").required=signupRoute;
   $("signup").textContent=signupRoute?"Create Account":"Create Student Account";
