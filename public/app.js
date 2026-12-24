@@ -309,7 +309,7 @@ function render(){
     const items=tabs.filter(x=>group.ids.includes(x[0]));
     return items.length?'<div class="nav-group"><div class="nav-section-label">'+group.title+'</div>'+items.map(x=>'<button data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+(navIcon[x[0]]||"•")+'</span><span>'+x[1]+'</span></button>').join("")+'</div>':"";
   }).join("")+(role==="student"?'<div class="nav-group"><div class="nav-section-label">EXPLORE</div><a class="nav-link" href="./batches.html"><span class="nav-icon">◈</span><span>Batches & Goals</span></a></div>':"");
-  const bottomItems=role==="student"?[["home","Home","⌂"],["learning","Learn","⚗"],["quiz","Tests","▣"],["profile","Profile","●"]]:[["home","Home","⌂"],["teacher","Workspace","▤"],["admin","Manage","⚙"],["profile","Profile","●"]];
+  const bottomItems=role==="student"?[["home","Home","⌂"],["courses","Courses","▣"],["aichat","AI Tutor","✦"],["jack","Jack","J"],["profile","Profile","●"]]:[["home","Home","⌂"],["teacher","Workspace","▤"],["admin","Manage","⚙"],["profile","Profile","●"]];
   const bottom=$("mobileBottomNav");
   if(bottom){
     bottom.hidden = ["aichat","quiz","jack","adaptive","notesmaker","studyvault"].includes(tab);
