@@ -80,9 +80,20 @@ function panel(title,body){
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
 function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").hidden=false }
 function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
-function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true }
+function openLogin(){
+  const currentPath=location.pathname.replace(/\/+$/,"")||"/";
+  if(currentPath!=="/login"&&currentPath!=="/signup")history.pushState({smAuth:true},"","/login");
+  $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true;
+  const signupRoute=(location.pathname.replace(/\/+$/,"")||"/")==="/signup";
+  $("login").hidden=signupRoute;
+  $("name").required=signupRoute;
+  $("signup").textContent=signupRoute?"Create Account":"Create Student Account";
+  $("reset").hidden=signupRoute;
+  if(signupRoute)setTimeout(()=>$("name").focus(),0);
+}
 
-["landingLogin","landingLoginBottom","landingLoginPlan","loginBack"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",openLogin)});
+["landingLogin","landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",openLogin)});
+$("loginBack").addEventListener("click",()=>{history.pushState({},"","/");openPublicHome()});
 async function startGuest(target){
  const status=$("guestStatus");if(status)status.textContent="Opening guest learning…";
  try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",sessionStorage.getItem("ef_selected_class")||$("guestClass")?.value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
@@ -124,7 +135,17 @@ $("logout").onclick=()=>{if(window.confirm("क्या आप StudyMeld से
 
 onAuthStateChanged(auth,async u=>{
   const stateVersion=++authStateVersion;
-  user=u;if(!u){if(new URLSearchParams(location.search).get("signIn")==="course")openLogin();else openPublicHome();return}
+  user=u;if(!u){
+    const path=location.pathname.replace(/\/+$/,"")||"/";
+    if(path==="/class"||path.startsWith("/class/")){
+      const grade=path.split("/")[2]||"10";
+      location.replace("./classes.html?class="+encodeURIComponent(grade));return;
+    }
+    if(path==="/lab"){startGuest("learning");return;}
+    if(path==="/login"||path==="/signup"||path==="/dashboard"||path.startsWith("/dashboard/")||new URLSearchParams(location.search).get("signIn")==="course")openLogin();
+    else openPublicHome();
+    return;
+  }
   try{
     let backendReady=true,roleInfo={role:"student"};
     try{roleInfo=await call("ensureStudentRole")}catch(backendError){backendReady=false;window.__efApiWarning=true;console.warn("StudyMeld API unavailable after Firebase sign-in:",backendError)}
@@ -156,8 +177,13 @@ onAuthStateChanged(auth,async u=>{
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
     openApp();
-    tab="home";
-    // Sign-in opens the student dashboard immediately. Class, board and batch choices are made later from the catalogue.
+    const currentPath=location.pathname.replace(/\/+$/,"")||"/";
+    tab=(currentPath==="/login"||currentPath==="/signup")?"home":tabFromCurrentRoute();
+    if(currentPath==="/class"||currentPath.startsWith("/class/")){
+      const grade=currentPath.split("/")[2]||"10";
+      location.replace("./classes.html?class="+encodeURIComponent(grade));return;
+    }
+    // Sign-in opens the protected dashboard; class, board and batch choices remain in the learning catalogue.
     if(!u.isAnonymous&&continuePendingCourseEnrollment())return;
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
@@ -229,8 +255,27 @@ function closeWorkspaceMenu(){
   $("app").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
 }
+function routeUrlForTab(nextTab){
+  if(nextTab==="learning")return "/lab";
+  if(nextTab==="home")return "/dashboard";
+  return "/dashboard?tab="+encodeURIComponent(nextTab);
+}
+function tabFromCurrentRoute(){
+  const path=location.pathname.replace(/\/+$/,"")||"/";
+  if(path==="/lab")return "learning";
+  if(path==="/dashboard"){
+    const requested=new URLSearchParams(location.search).get("tab")||"home";
+    return /^[a-z][a-z0-9_-]{0,40}$/i.test(requested)?requested:"home";
+  }
+  return "home";
+}
 function render(){
-  if(!window.__smHandlingPop&&history.state?.smTab!==tab){const oldIndex=Number(history.state?.smIndex);history.pushState({smTab:tab,smIndex:Number.isFinite(oldIndex)?oldIndex+1:0},"","#"+encodeURIComponent(tab));}
+  const targetUrl=routeUrlForTab(tab);
+  const currentUrl=location.pathname+location.search;
+  if(!window.__smHandlingPop&&currentUrl!==targetUrl){
+    const oldIndex=Number(history.state?.smIndex);
+    history.pushState({smTab:tab,smIndex:Number.isFinite(oldIndex)?oldIndex+1:0},"",targetUrl);
+  }
   window.__smHandlingPop=false;
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   let tabs=studentTabs;
@@ -267,7 +312,7 @@ function render(){
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();closeWorkspaceMenu()});
   (pages[tab]||homePage)().catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
 }
-window.addEventListener("popstate",event=>{if(!$("app")||$("app").hidden)return;if(event.state?.smTab){tab=String(event.state.smTab);window.__smHandlingPop=true;render();}else{tab="home";window.__smHandlingPop=true;render();}});
+window.addEventListener("popstate",event=>{if(!$("app")||$("app").hidden)return;tab=event.state?.smTab?String(event.state.smTab):tabFromCurrentRoute();window.__smHandlingPop=true;render();});
 async function superOverviewPage(){
   const [quizSnap,admins,students]=await Promise.all([
     getDocs(collection(db,"quizzes")),
