@@ -177,6 +177,7 @@ onAuthStateChanged(auth,async u=>{
     if($("profileClass"))$("profileClass").textContent=[profile.className,profile.board,profile.medium].filter(Boolean).join(" • ");
     $("profileRole").textContent=role==="superadmin"?"Super Admin":role==="admin"?"Admin":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
+    $("askTutorQuick").hidden=role!=="student";
     $("profileMenu").hidden=true;
     openApp();
     const currentPath=location.pathname.replace(/\/+$/,"")||"/";
@@ -430,14 +431,16 @@ async function homePage(){
     const totalMarks=released.reduce((sum,item)=>sum+Number(item.total||0),0);
     const accuracy=totalMarks?Math.round(marks/totalMarks*100):null;
     const weeklyGoal=Math.max(1,Number(studentProfile.weeklyGoal)||6);
-    const weeklySessions=Number.isFinite(Number(progressData?.weeklySessions))?Number(progressData.weeklySessions):null;
-    const doubtsSolved=Number.isFinite(Number(progressData?.doubtsSolved))?Number(progressData.doubtsSolved):(Number.isFinite(Number(progressData?.aiDoubtsSolved))?Number(progressData.aiDoubtsSolved):null);
-    const streak=Number.isFinite(Number(progressData?.streak))?Number(progressData.streak):(Number.isFinite(Number(studentProfile.streak))?Number(studentProfile.streak):null);
-    const statCard=(icon,title,value,detail,kind="")=>'<article class="sm-dashboard-stat '+kind+'"><span class="sm-stat-icon" aria-hidden="true">'+icon+'</span><div class="sm-stat-copy"><span>'+title+'</span><strong>'+value+'</strong><small>'+detail+'</small></div></article>';
+    const weeklySessions=progressData?.weeklySessions!=null&&Number.isFinite(Number(progressData.weeklySessions))?Number(progressData.weeklySessions):null;
+    const doubtsSolved=progressData?.doubtsSolved!=null&&Number.isFinite(Number(progressData.doubtsSolved))?Number(progressData.doubtsSolved):(progressData?.aiDoubtsSolved!=null&&Number.isFinite(Number(progressData.aiDoubtsSolved))?Number(progressData.aiDoubtsSolved):null);
+    const streak=progressData?.streak!=null&&Number.isFinite(Number(progressData.streak))?Number(progressData.streak):(studentProfile.streak!=null&&Number.isFinite(Number(studentProfile.streak))?Number(studentProfile.streak):null);
+    const statCard=(icon,title,value,detail,kind="",extra="")=>'<article class="sm-dashboard-stat '+kind+'"><span class="sm-stat-icon" aria-hidden="true">'+icon+'</span><div class="sm-stat-copy"><span>'+title+'</span><strong>'+value+'</strong><small>'+detail+'</small>'+extra+'</div></article>';
     const weeklyValue=weeklySessions===null?"—":Math.min(weeklySessions,weeklyGoal)+"/"+weeklyGoal;
     const weeklyDetail=weeklySessions===null?"Session tracking not available":Math.min(100,Math.round(weeklySessions/weeklyGoal*100))+"% of weekly goal";
+    const weeklyPercent=weeklySessions===null?0:Math.min(100,Math.max(0,Math.round(weeklySessions/weeklyGoal*100)));
+    const weeklyBar=weeklySessions===null?"":'<span class="sm-stat-progress" role="progressbar" aria-label="Weekly study goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+weeklyPercent+'"><i style="width:'+weeklyPercent+'%"></i></span>';
     const stats='<section class="sm-dashboard-stats" aria-label="Your learning statistics">'+
-      statCard("◷","Weekly Study Goal",weeklyValue,weeklyDetail,"stat-sky")+
+      statCard("◷","Weekly Study Goal",weeklyValue,weeklyDetail,"stat-sky",weeklyBar)+
       statCard("✦","Doubts Solved",doubtsSolved===null?"—":String(doubtsSolved),doubtsSolved===null?"AI doubt total not available":"AI Tutor questions answered","stat-violet")+
       statCard("◎","Practice Accuracy",accuracy===null?"—":accuracy+"%",accuracy===null?"No released quiz results yet":"Based on released quiz results","stat-green")+
       statCard("↗","Study Streak",streak===null?"—":String(streak)+" days",streak===null?"Activity streak not available":"Consecutive active days","stat-amber")+
