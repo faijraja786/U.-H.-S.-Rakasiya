@@ -350,3 +350,22 @@ body{color:var(--sm-ink)}
  .sm-page-admin .sm-admin-grid{grid-template-columns:1fr}
  .sm-page-cert-admin .card{align-items:flex-start}
 }
+
+/* Study-library lesson articles (nested /study/ routes). */
+.sm-page-study-article{min-height:100vh;background:linear-gradient(180deg,#f2f8ff 0%,#fff 40%,#f5f9ff 100%);color:#405574}
+.sm-page-study-article .site-head{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px clamp(18px,5vw,64px);background:#ffffffed;border-bottom:1px solid #dce7f3;backdrop-filter:blur(12px)}
+.sm-page-study-article .site-head a{color:#285b91;text-decoration:none;font-weight:800}
+.sm-page-study-article .article{max-width:900px;margin:30px auto 54px;padding:clamp(22px,4.5vw,44px);border:1px solid #dce7f3;border-radius:24px;background:#fff;box-shadow:0 14px 38px rgba(40,83,135,.08);line-height:1.8}
+.sm-page-study-article .breadcrumbs{color:#6b8099;font-size:13px;margin-bottom:22px}
+.sm-page-study-article .breadcrumbs a,.sm-page-study-article .related a{color:#246bb5;text-decoration:none;font-weight:750}
+.sm-page-study-article .eyebrow{color:#2677b7;font-size:12px;font-weight:850;letter-spacing:.13em}
+.sm-page-study-article h1{font-size:clamp(32px,5vw,48px);line-height:1.15;color:#17365f;letter-spacing:-.04em}
+.sm-page-study-article h2{margin-top:30px;padding-bottom:8px;border-bottom:1px solid #e4edf6;font-size:clamp(20px,3vw,25px);color:#1d4e7b}
+.sm-page-study-article .formula,.sm-page-study-article .example,.sm-page-study-article .takeaway{margin:16px 0;padding:16px 18px;border:1px solid #d9e8f6;border-radius:14px;background:linear-gradient(110deg,#f0f7ff,#f7fbff);color:#294b6c}
+.sm-page-study-article .takeaway{border-color:#cce7df;background:linear-gradient(110deg,#effaf6,#f6fbff)}
+.sm-page-study-article .source-note,.sm-page-study-article .updated{color:#687f98;font-size:13px}
+.sm-page-study-article .related{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.sm-page-study-article .related a{padding:9px 13px;border:1px solid #d7e7f5;border-radius:12px;background:#f5faff}
+.sm-page-study-article .article-foot{display:flex;justify-content:center;flex-wrap:wrap;gap:18px;padding:20px;border-top:1px solid #dce7f3}
+.sm-page-study-article .article-foot a{color:#526d89;text-decoration:none}
+@media(max-width:700px){.sm-page-study-article .article{margin:14px 12px 34px;padding:22px 18px;border-radius:18px}.sm-page-study-article .site-head{padding:12px 16px;flex-wrap:wrap}}
