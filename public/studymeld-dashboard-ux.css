@@ -56,6 +56,7 @@
 #app .topbar-title strong{color:#172554!important;font-size:16px!important;line-height:1.2}
 #app .topbar-ask-tutor{display:inline-flex!important;align-items:center;gap:9px;min-height:38px!important;padding:0 12px!important;border:1px solid #dbe5f3!important;border-radius:10px!important;background:#f8fbff!important;color:#334155!important;font-size:11px!important;font-weight:700!important;box-shadow:none!important;white-space:nowrap}
 #app .topbar-ask-tutor>span:first-child{color:#5b5bd6;font-size:15px}
+#app .topbar-ask-tutor[hidden]{display:none!important}
 #app .topbar-ask-tutor kbd{padding:2px 5px;border:1px solid #d8e0eb;border-radius:5px;background:#fff;color:#64748b;font-size:9px}
 #app .account{display:flex;align-items:center;gap:10px;flex:0 0 auto;flex-wrap:nowrap}
 #app .role-badge{background:#e8f7ee!important;color:#166534!important;border:1px solid #b7e4c7!important;font-size:9px!important;letter-spacing:.06em;padding:6px 9px!important}
@@ -149,7 +150,7 @@
   #app .topbar-ask-tutor{width:36px!important;min-width:36px!important;justify-content:center;padding:0!important}
   #app .topbar-ask-tutor>span:nth-child(2),#app .topbar-ask-tutor kbd{display:none!important}
   #app .account{gap:5px}
-  #app .role-badge{display:none}
+  #app .role-badge{display:inline-flex!important;font-size:8px!important;padding:5px 6px!important}
   #app .profile-identity{display:none}
   #app .profile-trigger{padding:4px!important}
   #app .sm-dashboard-welcome{grid-template-columns:minmax(0,1fr) 72px!important;gap:8px!important;padding:17px!important}
