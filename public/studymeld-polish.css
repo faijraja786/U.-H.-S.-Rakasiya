@@ -148,3 +148,43 @@ button{max-width:100%;white-space:normal}
 .sm-hero h1,.sm-hero h2,.admin-welcome h1,.admin-welcome h2,.ef-public-cta h2,.dashboard-hero h2{color:#fff!important}.sm-hero p,.admin-welcome p,.super-welcome-note p,.ef-public-cta p,.dashboard-hero p{color:#dceaff!important}
 .sm-admin-grid article,.sm-page .panel,.sm-page .card{border-color:#d9e4f2!important;box-shadow:0 12px 34px rgba(15,45,88,.08)!important}
 .sm-primary,.primary,.btn-primary{background:linear-gradient(110deg,#285fd5,#078da8)!important;box-shadow:0 8px 20px rgba(40,95,213,.2)!important}
+
+
+/* StudyMeld 2026 unified visual language for standalone learning, admin and content pages. */
+:root{--sm-v2-bg:#f8fafc;--sm-v2-ink:#0f172a;--sm-v2-muted:#475569;--sm-v2-line:#e2e8f0;--sm-v2-indigo:#4f46e5;--sm-v2-violet:#7c3aed;--sm-v2-green:#10b981;--sm-v2-sky:#0ea5e9;--sm-v2-amber:#f59e0b;--sm-v2-rose:#f43f5e;--sm-v2-teal:#14b8a6}
+html{scroll-behavior:smooth}
+body{background:var(--sm-v2-bg);color:var(--sm-v2-ink);font-family:Inter,system-ui,-apple-system,sans-serif}
+body .site-head,body .sm-header,body .batch-nav{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.88)!important;border-bottom:1px solid var(--sm-v2-line)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+body .site-head a,body .sm-header a,body .batch-nav a{color:#334155}
+body .legal,body .article,body .study-library,body .contact-card{background:#fff!important;border:1px solid var(--sm-v2-line)!important;border-radius:20px!important;box-shadow:0 12px 35px rgba(15,23,42,.055)!important;color:var(--sm-v2-muted)!important}
+body .legal h1,body .article h1,body .study-library h1,body .legal h2,body .article h2,body .study-library h2{color:var(--sm-v2-ink)!important;font-family:'Plus Jakarta Sans',Inter,sans-serif!important;letter-spacing:-.035em}
+body .legal p,body .article p,body .study-library p{color:var(--sm-v2-muted)}
+body .eyebrow,body .sm-eyebrow{color:var(--sm-v2-indigo)!important;font-weight:850!important;letter-spacing:.13em}
+body .sm-page .sm-hero,body .sm-batches .batch-hero,body .hero{border-radius:22px}
+body .sm-page .sm-header .sm-brand,body .sm-header .sm-brand{font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800;color:var(--sm-v2-ink)}
+body .sm-page .sm-footer,body .sm-footer,body .site-foot,body .article-foot{border-top:1px solid var(--sm-v2-line)!important;color:#64748b!important}
+body .sm-page .sm-footer a,body .site-foot a,body .article-foot a{color:#64748b!important;text-decoration:none}
+body .sm-page .sm-footer a:hover,body .site-foot a:hover,body .article-foot a:hover{color:var(--sm-v2-indigo)!important}
+body .panel,body .card,body .course,body .goal-card,body .sm-speech-card,body .sm-admin-grid>*,body .study-card,body .sm-class-image,body .sm-feature-card{background:#fff!important;border:1px solid var(--sm-v2-line)!important;border-radius:17px!important;box-shadow:0 7px 24px rgba(15,23,42,.045)!important}
+body .panel h2,body .panel h3,body .card h2,body .card h3,body .course h2,body .course h3,body .goal-card h3{color:var(--sm-v2-ink)!important;font-family:'Plus Jakarta Sans',Inter,sans-serif}
+body .panel p,body .card p,body .course p,body .goal-card p{color:var(--sm-v2-muted)}
+body .sm-class-image{overflow:hidden;transition:transform .2s,box-shadow .2s}
+body .sm-class-image:hover,body .study-card:hover,body .goal-card:hover,body .course:hover{transform:translateY(-4px);box-shadow:0 15px 32px rgba(15,23,42,.09)!important}
+body .sm-page .sm-primary,body .primary,body .btn.primary,body .hero-primary,body .nav-cta,body button.primary{background:linear-gradient(110deg,var(--sm-v2-indigo),var(--sm-v2-violet))!important;border:0!important;border-radius:12px!important;color:#fff!important;box-shadow:0 8px 20px rgba(79,70,229,.2)}
+body .sm-page .sm-secondary,body .secondary,body .btn.alt,body button.secondary{background:#fff!important;border:1px solid #cbd5e1!important;border-radius:12px!important;color:#334155!important}
+body button,body .btn{transition:transform .18s,box-shadow .18s,background .18s}
+body button:hover,body .btn:hover{transform:translateY(-2px)}
+body input,body select,body textarea{border:1px solid #cbd5e1!important;border-radius:11px!important;background:#fff!important;color:var(--sm-v2-ink)!important}
+body input:focus,body select:focus,body textarea:focus{outline:3px solid rgba(79,70,229,.15)!important;border-color:var(--sm-v2-indigo)!important}
+body .field,body .form,body .fields{color:var(--sm-v2-muted)}
+body .notice,body .note,body .security-note{border-radius:13px!important;background:#eef2ff!important;border:1px solid #c7d2fe!important;color:#3730a3!important}
+body .status,body .pill{border-radius:999px}
+body .layout .side{background:linear-gradient(180deg,#312e81,#4338ca)!important;color:#fff!important}
+body .layout .side a,body .layout .side .nav{color:#e0e7ff!important}
+body .layout .main,body .layout .content{background:#f8fafc!important}
+body .layout .panel{background:#fff!important;border:1px solid var(--sm-v2-line)!important;border-radius:17px!important}
+body .layout .topic{border-radius:11px!important}
+body .layout .topic.active{background:#eef2ff!important;color:#4338ca!important}
+body .layout .composer{border:1px solid var(--sm-v2-line)!important;border-radius:15px!important;background:#fff!important}
+@media(max-width:760px){body .legal,body .article,body .study-library,body .contact-card{margin:16px!important;padding:22px!important;border-radius:16px!important}body .sm-page .sm-wrap,body .wrap{width:min(100% - 28px,100%)!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body *{transition:none!important;animation:none!important}}
