@@ -1,5 +1,3 @@
-const { canHandleAction, handleExtendedAction } = require("./skills-and-director-handlers");
-
 const crypto = require("crypto");
 
 /**
@@ -39,13 +37,6 @@ async function handleExtendedAction(name, req, deps) {
 
   const uid = req.user.uid;
   const d = req.body && req.body.data && typeof req.body.data === "object" ? req.body.data : {};
-  if (canHandleAction(name)) {
-    return handleExtendedAction(name, req, {
-      db, FieldValue, fail, requireAdmin, requireRegisteredStudent,
-      isBoardPrepCourse, requireSkillLessonsComplete, recordAdminActivity,
-      learningModelRequest, starterCurriculum
-    });
-  }
 
   switch (name) {
     // 1. CLASS 6-12 ONE-BY-ONE INTERACTIVE TUTOR (PDF / IMAGE / VIDEO + MID-LESSON CHECK QUESTIONS, NO CERTIFICATE)
