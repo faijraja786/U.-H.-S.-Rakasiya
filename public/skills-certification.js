@@ -344,3 +344,72 @@ export function mountExam(container, course, progress, onSubmit) {
   form.onsubmit=e=>{e.preventDefault();finish();};
   interval=setInterval(tick,1000);tick();
 }
+
+export function mountSkillsWorkspace(container) {
+  container.replaceChildren();
+  const heading=el("h2","Skills Learning & Certificates",container);
+  const message=el("p","",container), list=el("div",null,container);
+  message.setAttribute("aria-live","polite");
+  const verify=el("details",null,container);el("summary","Verify a certificate",verify);
+  const lookup=el("div",null,verify);mountCertificateLookup(lookup,lookupCertificate);
+  if(location.hash==="#verify")verify.open=true;
+  const load=async()=>{
+    list.replaceChildren();
+    let courses, enrollments;
+    try {
+      courses=await readRows("courses");
+      enrollments=uid() ? (await readRows("enrollments")).filter(e=>e.studentId===uid()) : [];
+    } catch(e) {message.textContent="Could not load courses: "+e.message;return;}
+    message.textContent="";
+    const published=courses.filter(c=>c.status==="published");
+    const catalogue=mergeSkillsCatalogue(published);
+    if(!catalogue.some(c=>c.id==="digital-literacy")) catalogue.push({
+      id:"digital-literacy",title:"Digital Literacy",track:"skills",status:"draft",modules:[]
+    });
+    for(const course of catalogue) {
+      const card=el("details",null,list);
+      el("summary",course.title+" • "+catalogueStatus(course),card);
+      const progress=enrollments.find(e=>e.courseId===course.id)||{};
+      el("p","Lesson progress: "+Number(progress.lessonProgress||0)+"%",card);
+      for(const module of course.modules||[]){
+        el("h4",module.title,card);
+        for(const lesson of module.lessons||[]) el("p",lesson.title,card);
+      }
+      el("p","Practical: "+(progress.practicalStatus||"Not submitted")+" • Viva: "+(progress.vivaStatus||"Pending"),card);
+      if(course.status!=="published"||!progress.id)continue;
+      const form=el("form",null,card), field=el("textarea",null,form);
+      field.required=true;field.placeholder="Practical submission / work link";
+      const submit=el("button","Submit practical",form);submit.type="submit";
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        try {
+          await writeRow("practicalSubmissions",progress.id,{studentId:uid(),courseId:course.id,work:field.value,status:"pending"});
+          await writeRow("enrollments",progress.id,{practicalStatus:"pending"});
+          message.textContent="Practical submitted.";await load();
+        }catch(err){message.textContent=err.message;}
+      };
+      const exam=el("div",null,card);
+      action(card,"Open final exam",()=>mountExam(exam,course,progress,async request=>{
+        const key=uid()+"_"+course.id;
+        await writeRow("certificates",key,request);
+      }));
+    }
+    for(const c of published.filter(c=>c.track!=="skills")){
+      const card=el("p",c.title+" — Board Prep: certificates are not issued.",list);
+    }
+    if(uid()){
+      const records=await readRows("certificates");
+      const mine=records.filter(c=>c.studentId===uid());
+      localStorage.setItem("sm:certificates",JSON.stringify(mine.filter(c=>c.status==="approved")));
+      for(const c of mine){
+        el("p","Certificate: "+c.status,container);
+        if(c.status==="approved"){
+          const sheet=el("div",null,container);renderApprovedCertificate(sheet,c);
+          action(container,"Print / Save PDF",()=>printCertificate(sheet.firstElementChild));
+        }
+      }
+    }
+  };
+  action(container,"Refresh courses",load);
+  load().catch(e=>{message.textContent=e.message;});
+}
