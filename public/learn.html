@@ -43,7 +43,8 @@ button:hover,.btn:hover,.topic:hover,.nav button:hover,.starter button:hover{bac
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const tools={tutor:["AI Tutor","Understand any subject from basics to advanced."],notes:["Notes Maker","Turn a topic or pasted text into revision notes."],quiz:["Quiz Lab","Generate practice questions and check your understanding."],solver:["Step Solver","Break difficult questions into clear steps."],visual:["Visual Explainer","See a concept as a flowchart or mental model."],planner:["Study Planner","Create a practical day-by-day learning roadmap."],ideas:["Prompt / Idea Lab","Shape a clear prompt, project or learning idea."]};
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem("ef_agh_"+key))??fallback}catch{return fallback}};
-let messages=read("messages",[]),notes=read("notes",[]),scores=read("scores",[]),bookmarks=read("bookmarks",[]),tool="tutor",last="";
+let messages=read("messages",[]),notes=read("notes",[]),scores=read("scores",[]),bookmarks=read("bookmarks",[]),tool="tutor",last="",chatStart=Number(sessionStorage.getItem("sm_chat_start")||0);
+if(!Number.isInteger(chatStart)||chatStart<0||chatStart>messages.length)chatStart=0;
 const persist=()=>{localStorage.setItem("ef_agh_messages",JSON.stringify(messages.slice(-120)));localStorage.setItem("ef_agh_notes",JSON.stringify(notes));localStorage.setItem("ef_agh_scores",JSON.stringify(scores));localStorage.setItem("ef_agh_bookmarks",JSON.stringify(bookmarks));stats()};
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(s){const e=$("#toast");e.textContent=s;e.classList.remove("hidden");setTimeout(()=>e.classList.add("hidden"),2200)}
@@ -77,7 +78,7 @@ let answer="";
 try{
 if(typeof window.__efAskTutor!=="function")throw Error("StudyMeld AI is connecting. Please try again in a moment.");
 const className=sessionStorage.getItem("ef_guest_class")||localStorage.getItem("ef_selected_class")||"Class 10";
-answer=await window.__efAskTutor({topic,tool,language:$("#language").value,depth:$("#depth").value,history:messages.slice(-13,-1),attachment,className,track:$("#track").value});
+answer=await window.__efAskTutor({topic,tool,language:$("#language").value,depth:$("#depth").value,history:messages.slice(chatStart).slice(-13,-1),attachment,className,track:$("#track").value});
 $("#apiStatus").textContent="Connected to StudyMeld AI. "+tools[tool][0]+" is using the live learning backend.";
 }catch(e){
   answer="AI Tutor से अभी जवाब नहीं मिल पाया।\n\n"+String(e.message||"Connection error")+"\n\nInternet connection जाँचें और थोड़ी देर बाद फिर कोशिश करें।";
@@ -96,9 +97,9 @@ const saved=e.target.closest("[data-saved]");if(saved){const n=notes[Number(save
 });
 
 $$("[data-prompt]").forEach(()=>{});
-$("#new").onclick=()=>{if(generating){toast("Please wait for the current answer.");return}messages=[];persist();$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Start a new topic</h2><p>Your saved notes and history remain on this device.</p></div>';last=""};
+$("#new").onclick=()=>{if(generating){toast("Please wait for the current answer.");return}chatStart=messages.length;sessionStorage.setItem("sm_chat_start",String(chatStart));$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Start a new topic</h2><p>Your saved notes and history remain on this device.</p></div>';last=""};
 $("#menu").onclick=()=>$("#side").classList.toggle("open");
-$("#clear").onclick=()=>{if(generating){toast("Please wait for the current answer.");return}if(confirm("Clear all StudyMeld StudyMeld Learning chat history, notes and quiz scores from this browser?")){["messages","notes","scores","bookmarks"].forEach(k=>localStorage.removeItem("ef_agh_"+k));messages=[];notes=[];scores=[];bookmarks=[];$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Local data cleared</h2><p>Start a fresh learning session.</p></div>';persist();toast("Local data cleared")}};
+$("#clear").onclick=()=>{if(generating){toast("Please wait for the current answer.");return}if(confirm("Clear all StudyMeld StudyMeld Learning chat history, notes and quiz scores from this browser?")){["messages","notes","scores","bookmarks"].forEach(k=>localStorage.removeItem("ef_agh_"+k));messages=[];chatStart=0;sessionStorage.removeItem("sm_chat_start");notes=[];scores=[];bookmarks=[];$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Local data cleared</h2><p>Start a fresh learning session.</p></div>';persist();toast("Local data cleared")}};
 $("#export").onclick=()=>{if(!notes.length){toast("No notes to export yet.");return}const blob=new Blob([notes.map(n=>"# "+n.title+"\n\n"+n.text).join("\n\n---\n\n")],{type:"text/markdown;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="StudyMeld-Study-Notes.md";a.click();URL.revokeObjectURL(url)};
 $("#printNotes").onclick=()=>{
  if(!notes.length){toast("No notes to print yet.");return}
@@ -131,7 +132,7 @@ if(lessonParams.get("fromCourse")==="1"){
   }
  }catch(error){console.warn("Could not load lesson context:",error)}
 }
-messages.slice(-30).forEach(m=>bubble(m.role==="assistant"?"ai":"user",m.text,m.role==="assistant"));
+messages.slice(chatStart).slice(-30).forEach(m=>bubble(m.role==="assistant"?"ai":"user",m.text,m.role==="assistant"));
 stats();
 })();
 </script>  <script type="module" src="./learn-ai.js?v=20261222-1"></script>
