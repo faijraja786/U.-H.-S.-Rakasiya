@@ -462,8 +462,17 @@ async function homePage(){
       '<button type="button" data-gonotes><span class="launch-icon launch-amber">▤</span><b>Notes & PYQs</b><small>Read and revise</small><span class="launch-arrow">↗</span></button>'+
       '<button type="button" data-gojack><span class="launch-icon launch-sky">J</span><b>Spoken English</b><small>Practise speaking</small><span class="launch-arrow">↗</span></button>'+
       '</div></section>';
-    panel("Dashboard",'<div class="sm-dashboard-welcome"><div class="sm-welcome-copy"><span class="eyebrow">STUDYMELD • LEARN, BUILD, GROW</span><h2>Welcome back, '+esc(user.displayName||"Learner")+'</h2><p>Class '+esc(classNumber||"6–12")+' · '+esc(studentProfile.board||"Board Prep")+' · '+esc(studentProfile.medium||"Hindi & English")+'</p><div class="sm-dashboard-cta-row"><a class="sm-dashboard-primary" href="./classes.html">＋ Explore Class 6–12 Batches</a><a class="sm-dashboard-secondary" href="./batches.html">🏆 Skill Certificate Tracks</a></div></div><div class="sm-dashboard-orbit" aria-hidden="true"><span>SM</span></div></div>'+stats+quickLaunch+enrolledSection+school+skillSection);
+    const learningShortcuts='<section class="sm-dashboard-section sm-learning-shortcuts"><div class="sm-dashboard-section-head"><div><span class="eyebrow">LEARNING WORKSPACE</span><h3>Your next steps</h3></div></div><div class="sm-dashboard-tool-grid">'+
+      '<button type="button" data-resume-learning><b>Continue Learning</b><small>Resume an enrolled batch</small></button>'+
+      '<button type="button" data-upcoming-tests><b>Upcoming Tests</b><small>Open available online tests</small></button>'+
+      '<button type="button" data-saved-items><b>Saved Notes &amp; Bookmarks</b><small>Open saved chat answers</small></button>'+
+      '<button type="button" data-cert-status><b>Certificate Status</b><small>View issued and pending certificates</small></button></div></section>';
+    panel("Dashboard",'<div class="sm-dashboard-welcome"><div class="sm-welcome-copy"><span class="eyebrow">STUDYMELD • LEARN, BUILD, GROW</span><h2>Welcome back, '+esc(user.displayName||"Learner")+'</h2><p>Class '+esc(classNumber||"6–12")+' · '+esc(studentProfile.board||"Board Prep")+' · '+esc(studentProfile.medium||"Hindi & English")+'</p><div class="sm-dashboard-cta-row"><a class="sm-dashboard-primary" href="./classes.html">＋ Explore Class 6–12 Batches</a><a class="sm-dashboard-secondary" href="./batches.html">🏆 Skill Certificate Tracks</a></div></div><div class="sm-dashboard-orbit" aria-hidden="true"><span>SM</span></div></div>'+stats+learningShortcuts+quickLaunch+enrolledSection+school+skillSection);
     const root=$("view");
+    root.querySelector("[data-resume-learning]")?.addEventListener("click",()=>{if(enrolledRows.length){root.querySelector(".sm-enrolled-batches")?.scrollIntoView({behavior:"smooth"});}else{location.href="./batches.html";}});
+    root.querySelector("[data-upcoming-tests]")?.addEventListener("click",()=>{tab="quiz";render();});
+    root.querySelector("[data-saved-items]")?.addEventListener("click",()=>{sessionStorage.setItem("sm-open-saved-chat","1");tab="aichat";render();});
+    root.querySelector("[data-cert-status]")?.addEventListener("click",()=>{tab="certificates";render();});
     root.querySelector("[data-goai]")?.addEventListener("click",()=>{tab="aichat";render()});
     root.querySelector("[data-goquiz]")?.addEventListener("click",()=>{tab="quiz";render()});
     root.querySelector("[data-gonotes]")?.addEventListener("click",()=>{tab="notes";render()});
