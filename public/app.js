@@ -309,10 +309,10 @@ function render(){
     const items=tabs.filter(x=>group.ids.includes(x[0]));
     return items.length?'<div class="nav-group"><div class="nav-section-label">'+group.title+'</div>'+items.map(x=>'<button data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+(navIcon[x[0]]||"•")+'</span><span>'+x[1]+'</span></button>').join("")+'</div>':"";
   }).join("")+(role==="student"?'<div class="nav-group"><div class="nav-section-label">EXPLORE</div><a class="nav-link" href="./batches.html"><span class="nav-icon">◈</span><span>Batches & Goals</span></a></div>':"");
-  const bottomItems=role==="student"?[["home","Home","⌂"],["courses","Courses","▣"],["aichat","AI Tutor","✦"],["jack","Jack","J"],["profile","Profile","●"]]:[["home","Home","⌂"],["teacher","Workspace","▤"],["admin","Manage","⚙"],["profile","Profile","●"]];
+  const bottomItems=role==="student"?[["home","Home","⌂"],["courses","Courses","▣"],["aichat","Chat","✦"],["jack","Jack","J"],["profile","Profile","●"]]:[["home","Home","⌂"],["teacher","Workspace","▤"],["admin","Manage","⚙"],["profile","Profile","●"]];
   const bottom=$("mobileBottomNav");
   if(bottom){
-    bottom.hidden = ["aichat","quiz","jack","adaptive","notesmaker","studyvault"].includes(tab);
+    bottom.hidden = ["quiz"].includes(tab);
     bottom.innerHTML=bottomItems.map(x=>'<button type="button" data-bottom="'+x[0]+'" class="'+((x[0]===tab)?"active":"")+'"><span>'+x[2]+'</span><small>'+x[1]+'</small></button>').join("");
     bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const target=b.dataset.bottom;if(target==="profile"){$("profileMenu").hidden=false;$("profileToggle").setAttribute("aria-expanded","true");return}tab=target;render();});
   }
