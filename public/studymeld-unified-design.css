@@ -554,3 +554,33 @@ body{color:var(--sm-ink)}
  :where(.sm-page-courses,.sm-page-course-content,.sm-page-cert-admin,.sm-page-verify) :where(input,select,textarea){font-size:16px}
  .sm-page-cert-admin .row{flex-wrap:wrap}
 }
+
+/* Study library and article reading */
+.sm-page-library,.sm-page-study-article{background:#f3f8ff;color:#172b4d}
+.sm-page-library .study-library,.sm-page-study-article main{max-width:1100px;margin-inline:auto;padding:clamp(16px,4vw,40px)}
+.sm-page-library .study-library-hero{background:linear-gradient(120deg,#dff3ff,#e9eaff);border-radius:24px;padding:clamp(22px,4vw,48px);color:#172b4d}
+.sm-page-library .study-library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
+.sm-page-library .study-card,.sm-page-study-article details{background:white;border:1px solid #d6e4f2;border-radius:18px;padding:20px}
+.sm-page-study-article :where(.formula,.example,.takeaway){background:#e0f2fe;color:#164e63;border-radius:14px;padding:16px;overflow-wrap:anywhere}
+.sm-page-study-article summary{cursor:pointer;min-height:44px}
+.sm-page-library :where(.site-head,.site-foot),.sm-page-study-article .article-foot{background:#fff;color:#172b4d;display:flex;gap:16px;flex-wrap:wrap;padding:16px}
+.sm-page-library a,.sm-page-study-article a{color:#075985}
+/* Spoken English Coach workspace and lab */
+#app .jack-page{color:#172b4d;min-width:0}
+#app .jack-hero{background:linear-gradient(120deg,#dff3ff,#eee8ff);border:1px solid #d6e4f2;border-radius:22px;padding:clamp(18px,3vw,32px);color:#172b4d}
+#app .jack-card,#app .ef-feature-page{background:#fff;color:#172b4d;border:1px solid #d6e4f2;border-radius:18px;padding:clamp(16px,3vw,28px)}
+#app .jack-tabs,#app .jack-actions,#app .ef-lab-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+#app .jack-tabs button,#app .jack-btn,#app .jack-small-btn{min-height:44px;border-radius:12px;padding:10px 14px}
+#app .jack-tabs button{background:#fff;color:#164e63;border:1px solid #cbd9e9}
+#app .jack-tabs button.active{background:#075985;color:white}
+#app .jack-field{display:block;color:#334155}
+#app .jack-field :where(input,select,textarea){width:100%;box-sizing:border-box;min-height:44px}
+#app .jack-feedback:not(:empty){background:#e0f2fe;color:#164e63;padding:14px;border-radius:12px;overflow-wrap:anywhere}
+#app .jack-video-empty{background:#e0f2fe;color:#164e63}
+#app .jack-status{color:#475b76}
+@media(max-width:700px){
+ .sm-page-library .site-head{flex-wrap:wrap}
+ #app .jack-hero{flex-wrap:wrap}
+ #app .jack-tabs button,#app .jack-actions>*{flex:1 1 140px}
+ #app .ef-feature-grid{grid-template-columns:minmax(0,1fr)}
+}
