@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#4F46E5">
+  <meta name="theme-color" content="#EAF5FF">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -32,8 +32,7 @@
   <link rel="stylesheet" href="./studymeld-final-polish.css?v=20261223-1">
   <link rel="stylesheet" href="./studymeld-vibrant-redesign.css?v=20261224">  <link rel="stylesheet" href="./studymeld-production.css?v=20261224-1">
   <link rel="stylesheet" href="./studymeld-dashboard-ux.css?v=20261224-1">
-  <link rel="stylesheet" href="./studymeld-unified-design.css?v=20261224-1">
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"><link rel="stylesheet" href="./studymeld-unified-design.css?v=20261225-3"></head>
 <body class="sm-page-home">
   <main id="publicHome" class="ef-public-home">
   <header class="sm-site-header">
@@ -56,7 +55,7 @@
     <div class="sm-preview-wrap" aria-label="Interactive StudyMeld demo">
       <div class="sm-glow sm-glow-one"></div><div class="sm-glow sm-glow-two"></div>
       <div class="sm-demo-card">
-        <div class="sm-demo-head"><span class="sm-demo-status"></span><b>Try a sample doubt</b><span class="sm-demo-tag">LIVE DEMO</span></div>
+        <div class="sm-demo-head"><span class="sm-demo-status"></span><b>Try a sample doubt</b><span class="sm-demo-tag">SAMPLE DEMO</span></div>
         <p class="sm-demo-question">Why does the Moon appear to change shape?</p>
         <div class="sm-demo-answer" id="demoAnswer" aria-live="polite">Choose a question below to see how StudyMeld explains a concept step by step.</div>
         <div class="sm-demo-prompts"><button type="button" data-demo-question="moon">Why does the Moon change shape?</button><button type="button" data-demo-question="fraction">How do fractions work?</button></div>
@@ -85,7 +84,7 @@
   <section id="learningFeatures" class="sm-section sm-features">
     <div class="sm-section-heading"><span class="sm-eyebrow">ONE PLACE FOR YOUR STUDIES</span><h2>Everything you need to <span>learn better</span></h2><p>Learn, practise, revise and keep your learning journey organised.</p></div>
     <div class="sm-feature-highlights">
-      <article class="sm-feature-large sm-tutor-card"><div class="sm-large-copy"><span class="sm-feature-symbol">✦</span><small>YOUR PERSONAL LEARNING COMPANION</small><h3>AI Study Tutor</h3><p>Ask school questions and understand concepts with clear, step-by-step explanations.</p><button data-guest-target="aichat" type="button">Ask a question <span>→</span></button></div><div class="sm-chat-mock"><div class="sm-chat-line sm-chat-user">Can you explain photosynthesis?</div><div class="sm-chat-line sm-chat-ai"><b>✦ StudyMeld Tutor</b><span>Of course! Plants use sunlight, water and carbon dioxide to make their food. Let's break it down…</span></div><div class="sm-chat-input">Ask your doubt… <span>↑</span></div></div></article>
+      <article class="sm-feature-large sm-tutor-card"><div class="sm-large-copy"><span class="sm-feature-symbol">✦</span><small>AI LEARNING SUPPORT</small><h3>Chat</h3><p>Ask school questions and understand concepts with clear, step-by-step explanations.</p><button data-guest-target="aichat" type="button">Ask a question <span>→</span></button></div><div class="sm-chat-mock"><div class="sm-chat-line sm-chat-user">Can you explain photosynthesis?</div><div class="sm-chat-line sm-chat-ai"><b>✦ StudyMeld Tutor</b><span>Of course! Plants use sunlight, water and carbon dioxide to make their food. Let's break it down…</span></div><div class="sm-chat-input">Ask your doubt… <span>↑</span></div></div></article>
       <article class="sm-feature-large sm-lab-card"><div class="sm-large-copy"><span class="sm-feature-symbol">⚗</span><small>LEARN BY EXPLORING</small><h3>Interactive Lab</h3><p>Explore science and maths ideas through interactive visual activities and experiments.</p><button data-guest-target="learning" type="button">Explore lab <span>→</span></button></div><div class="sm-lab-art" aria-hidden="true"><div class="sm-lab-orbit"></div><div class="sm-lab-core">∑</div><div class="sm-lab-interaction"><strong id="smLabFormula">a² + b² = c²</strong><button id="smLabToggle" type="button">Try another concept</button></div><span class="sm-lab-chip chip-a">H₂O</span><span class="sm-lab-chip chip-b">π</span><span class="sm-lab-chip chip-c">⚛</span></div></article>
     </div>
     <div class="sm-feature-grid">
@@ -139,6 +138,7 @@
     </nav>
   </section>
 
+  <section id="publicVerify" hidden class="content"><h2>Verify StudyMeld certificate</h2><div id="publicVerifyMount"></div></section>
   <div id="app" class="app-shell" hidden>
     <button id="sidebarOverlay" class="sidebar-overlay" type="button" aria-label="Close menu"></button>
     <aside class="sidebar">
@@ -167,6 +167,8 @@
         </div>
       </header>
       <main id="view" class="content"></main>
+      <section class="content" id="skillsWorkspace"><details><summary>Skills courses &amp; certificates</summary><div id="skillsMount"></div></details></section>
+      <section class="content" id="directorWorkspace" hidden><details><summary>Admin course &amp; review workspace</summary><div id="directorMount"></div></details></section>
       <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Primary navigation"></nav>
       
       <footer>© 2026 StudyMeld • LEARN • BUILD • GROW</footer>
@@ -174,7 +176,7 @@
   </div>
 
   <script type="module">
-    await import("./app.js?v=dashboard-ux-20261224-1").catch(error=>{
+    await import("./app.js?v=workspace-20261225-7").catch(error=>{
       console.error("StudyMeld application failed to load:",error);
       const home=document.getElementById("publicHome"),auth=document.getElementById("auth"),message=document.getElementById("authMessage");
       if(home)home.hidden=true;if(auth)auth.hidden=false;
@@ -183,9 +185,9 @@
   </script>
   <script type="module" src="./question-bank-tools.js"></script>
   <script defer src="./studymeld-demo.js?v=20261224-1"></script>
-  <script type="module" src="./ai-learning.js?v=ultimate-20261128-3"></script>
-  <script type="module" src="./learning-lab.js?v=backend-wiring-20261118-5"></script>
-  <script type="module" src="./jack-spoken.js?v=jack-20261209-2"></script>
+  <script type="module" src="./ai-learning.js?v=chat-notes-20261225-5"></script>
+  <script type="module" src="./learning-lab.js?v=lab-visual-20261225-7"></script>
+  <script type="module" src="./jack-spoken.js?v=jack-path-20261225-4"></script>
   <script type="module" src="./adaptive-learning.js?v=adaptive-20261209-3"></script>
   <script type="module" src="./study-vault.js?v=vault-20261209-1"></script>
   <script type="module">
@@ -204,5 +206,34 @@
   </script>
   <script defer src="./edufuture-immersive.js?v=lab-visual-repair-20261222-1"></script>
 
+  <script type="module">
+    import {mountSkillsWorkspace,mountCertificateLookup,lookupCertificate} from "./skills-certification.js?v=skills-v17";
+    import {mountAdminWorkspace} from "./admin-director.js?v=skills-v17";
+    import {getApps} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    const init = async () => {
+      await import("./app.js?v=workspace-20261225-7");
+      const app=getApps()[0];
+      if(!app)return;
+      const skills=document.getElementById("skillsMount"), admin=document.getElementById("directorMount");
+      const panel=document.getElementById("directorWorkspace"), badge=document.getElementById("roleBadge");
+      const updateRole=()=>{
+        const role=(badge?.textContent||"").toLowerCase().replace(/[^a-z]/g,"");
+        const show=role==="admin"||role==="superadmin";
+        panel.hidden=!show;
+        if(show&&!admin.childElementCount)mountAdminWorkspace(admin);
+      };
+      new MutationObserver(updateRole).observe(badge,{childList:true,subtree:true,characterData:true});
+      onAuthStateChanged(getAuth(app),user=>{
+        skills.replaceChildren();admin.replaceChildren();panel.hidden=true;
+        if(user){mountSkillsWorkspace(skills);updateRole();}
+      });
+      if(location.hash==="#verify"){
+        const area=document.getElementById("publicVerify");
+        area.hidden=false;mountCertificateLookup(document.getElementById("publicVerifyMount"),lookupCertificate);
+      }
+    };
+    init().catch(error=>console.error("Workspace initialization failed",error));
+  </script>
 </body>
 </html>

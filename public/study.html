@@ -2,13 +2,32 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#087BFA"><meta name="description" content="StudyMeld Study Library — class-wise notes and lessons."><title>Study Library | StudyMeld</title><link rel="stylesheet" href="./legal.css"><link rel="stylesheet" href="./edufuture-complete.css?v=20261217-1"><link rel="stylesheet" href="./edufuture-premium.css?v=20261217-3">  <link rel="stylesheet" href="./edufuture-studio.css?v=20261217-3">
 <link rel="stylesheet" href="./edufuture-brand.css?v=20261218-3">
   <link rel="stylesheet" href="./edufuture-next.css?v=20261221-4">
-<link rel="stylesheet" href="./studymeld.css?v=1"> <link rel="stylesheet" href="/studymeld-polish.css?v=20261222-1"><link rel="stylesheet" href="/studymeld-sky-blue-theme.css?v=20261223-2">  <link rel="stylesheet" href="./studymeld-unified-design.css?v=20261224-1">
-</head><body class="sm-page-library">
+<link rel="stylesheet" href="./studymeld.css?v=1"> <link rel="stylesheet" href="/studymeld-polish.css?v=20261222-1"><link rel="stylesheet" href="/studymeld-sky-blue-theme.css?v=20261223-2">  <link rel="stylesheet" href="./studymeld-unified-design.css?v=20261225-2">
+<style>.sm-library-filters{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}.sm-library-filters label{display:grid;gap:5px;color:#0f172a;font-weight:600}.sm-library-filters select{min-height:44px;padding:8px;border:1px solid #94a3b8;border-radius:10px;background:white;color:#0f172a}</style></head><body class="sm-page-library">
 <header class="site-head"><a class="brand" href="./">StudyMeld</a><nav><a href="./learn.html">Learning Space</a> · <a href="./">Home</a></nav></header>
 <main class="study-library"><section class="study-library-hero"><p class="eyebrow">STUDYMELD STUDY LIBRARY</p><h1>Learn one concept at a time.</h1><p>Class-wise lessons, clear explanations and worked examples. More subjects and chapters can be added as verified content becomes available.</p></section>
-<h2>Class 9 · Study lessons</h2><div class="study-library-grid">
-<article class="study-card"><p class="eyebrow">SCIENCE</p><h2>गति (Motion)</h2><p>Distance, displacement, speed, velocity, acceleration and equations of motion.</p><a href="./study/class-9-motion.html">Open lesson →</a></article>
-<article class="study-card"><p class="eyebrow">MATHEMATICS</p><h2>बहुपद (Polynomials)</h2><p>Terms, coefficients, degree, types of polynomials, value and zeroes.</p><a href="./study/class-9-polynomials.html">Open lesson →</a></article>
-</div><p style="margin:24px 0;color:#687989">Note: This library currently contains the lessons listed above. It is not yet a complete Class 6–12 textbook collection.</p></main>
+<section class="sm-library-filters" aria-label="Catalogue filters"><label>Class <select id="filter-class"><option value="">All classes</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label><label>Board <select id="filter-board"><option value="">All boards</option><option>Bihar Board</option><option>CBSE</option><option>UP Board</option><option>Jharkhand Board</option><option>Maharashtra Board</option><option>Other</option></select></label><label>Medium <select id="filter-medium"><option value="">All mediums</option><option>Hindi</option><option>English</option></select></label></section><p>Board Prep is non-certificate. Lessons are supplementary unless marked board-verified.</p>
+<section aria-label="Find lessons" style="margin:20px 0"><label for="lesson-search" style="display:block;font-weight:600;margin-bottom:8px">Search lessons</label><input id="lesson-search" type="search" placeholder="Search by topic or subject" style="width:100%;max-width:480px;padding:12px;border:1px solid #a6b9cf;border-radius:12px;color:#142b46;background:#fff"><p id="lesson-count" aria-live="polite" style="color:#435c74">2 lessons available</p></section><h2 id="class-nine">Class 9 · Study lessons</h2><div class="study-library-grid">
+<article class="study-card" data-class="9" data-board="General" data-medium="Hindi"><p class="eyebrow">SCIENCE</p><h2>गति (Motion)</h2><p>Distance, displacement, speed, velocity, acceleration and equations of motion.</p><a href="./study/class-9-motion.html">Open lesson →</a></article>
+<article class="study-card" data-class="9" data-board="General" data-medium="Hindi"><p class="eyebrow">MATHEMATICS</p><h2>बहुपद (Polynomials)</h2><p>Terms, coefficients, degree, types of polynomials, value and zeroes.</p><a href="./study/class-9-polynomials.html">Open lesson →</a></article>
+</div><p id="lesson-empty" hidden>No matching lessons. Try another search.</p><p style="margin:24px 0;color:#687989">Note: This library currently contains the lessons listed above. It is not yet a complete Class 6–12 textbook collection.</p></main>
 <footer class="site-foot"><a href="./about.html">About</a><a href="./privacy.html">Privacy</a><a href="./contact.html">Contact</a><a href="./terms.html">Terms</a></footer>  <script defer src="./edufuture-immersive.js?v=20261217-4"></script>
+<script>
+(function(){
+ const input=document.getElementById('lesson-search');
+ const cards=Array.from(document.querySelectorAll('.study-library-grid .study-card'));
+ const count=document.getElementById('lesson-count');
+ const empty=document.getElementById('lesson-empty');
+ const heading=document.getElementById('class-nine');
+ function filter(){
+  const q=input.value.trim().toLowerCase();
+  const cls=document.getElementById('filter-class').value, board=document.getElementById('filter-board').value, medium=document.getElementById('filter-medium').value;
+  let n=0;
+  cards.forEach(card=>{const match=card.textContent.toLowerCase().includes(q)&&(!cls||card.dataset.class===cls)&&(!board||card.dataset.board===board)&&(!medium||card.dataset.medium===medium);card.hidden=!match;card.style.display=match?'':'none';if(match)n++;});
+  count.textContent=n+' lesson'+(n===1?'':'s')+' available';
+  empty.hidden=n!==0;heading.hidden=n===0;
+ }
+ input.addEventListener('input',filter);document.querySelectorAll('.sm-library-filters select').forEach(el=>el.addEventListener('change',filter));filter();
+})();
+</script>
 </body></html>
