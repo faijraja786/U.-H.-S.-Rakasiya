@@ -475,3 +475,29 @@ body{color:var(--sm-ink)}
   #app .mobile-bottom-nav button span{font-size:20px;line-height:1.1}
   #app .mobile-bottom-nav button.active small{font-weight:700}
 }
+
+/* Learning workspace, programme dialog and speaking practice */
+.sm-page-learn,.sm-page-batches,.sm-page-spoken,.sm-page-admin{color:#0f172a;font-family:Inter,system-ui,sans-serif}
+.sm-page-learn .top,.sm-page-learn .panel,.sm-page-spoken .sm-speech-card,.sm-page-spoken .sm-speech-side,.sm-page-admin .sm-admin-grid>article{background:#fff;border:1px solid #e2e8f0;border-radius:16px}
+.sm-page-learn .side{background:#0f172a;color:#f8fafc}
+.sm-page-learn .side .nav button,.sm-page-learn .sidefoot button{min-height:44px}
+.sm-page-learn .side .nav button.active{background:#075985;color:#fff}
+.sm-page-learn .content,.sm-page-batches main,.sm-page-spoken main{min-width:0}
+.sm-page-learn .intro p,.sm-page-spoken .sm-note,.sm-page-batches .catalog-head p{color:#475569}
+.sm-page-learn .controls{display:flex;flex-wrap:wrap;gap:8px}
+.sm-page-learn .select,.sm-page-learn .composer textarea{min-height:44px;border:1px solid #cbd5e1;color:#0f172a;background:#fff}
+.sm-page-batches .goal-card,.sm-page-spoken .sm-phrase-grid button{min-height:44px}
+.sm-page-batches .goal-card.selected{border-color:#0284c7;background:#e0f2fe;color:#0c4a6e}
+.sm-page-batches .batch-detail-dialog{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:18px;max-height:85dvh;overflow-y:auto}
+.sm-page-batches .batch-detail-x{min-width:44px;min-height:44px}
+.sm-page-batches .batch-detail-modal[hidden]{display:none!important}
+.sm-page-spoken .sm-prompt,.sm-page-spoken .sm-transcript{background:#e0f2fe;color:#0c4a6e;border-radius:12px;padding:16px}
+.sm-page-spoken .sm-actions{display:flex;flex-wrap:wrap;gap:10px}
+.sm-page-spoken .sm-actions button,.sm-page-admin .sm-link-button{min-height:44px}
+@media(max-width:700px){
+ .sm-page-learn .controls{width:100%}
+ .sm-page-learn .controls select{max-width:100%;flex:1 1 140px}
+ .sm-page-learn .starter,.sm-page-admin .sm-admin-grid{grid-template-columns:1fr}
+ .sm-page-batches .batch-detail-dialog{max-width:calc(100vw - 24px)}
+ .sm-page-spoken .sm-actions button{flex:1 1 130px}
+}
