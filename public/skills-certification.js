@@ -1,127 +1,86 @@
-// Starter curriculum outlines. These are drafts, not published courses.
-// Dynamic courses must be supplied by the application's course data source.
-const outlines = [
-  [
-    "prompt-engineering",
-    "Prompt Engineering",
-    "Prompt structure",
-    "Write a prompt with context and a clear output format.",
-    "How does context change an answer?"
-  ],
-  [
-    "ai-workflow-automation",
-    "AI Workflow Automation",
-    "Workflow design",
-    "Map a task into trigger, steps and output.",
-    "When should a workflow require human review?"
-  ],
-  [
-    "ai-content-media",
-    "AI Content and Media",
-    "Media planning",
-    "Create a storyboard for an educational explainer.",
-    "How do you check media accuracy?"
-  ],
-  [
-    "api-integration-agents",
-    "AI Agents and Chatbots",
-    "Conversation design",
-    "Design a support chatbot conversation.",
-    "How is an agent different from a scripted bot?"
-  ],
-  [
-    "rag-systems",
-    "Retrieval-Augmented Generation (RAG)",
-    "Retrieval basics",
-    "Sketch a document question-answering pipeline.",
-    "Why retrieve sources before answering?"
-  ],
-  [
-    "python-ai-data",
-    "Python for AI and Data",
-    "Python data types",
-    "Summarize a small CSV using Python.",
-    "How do lists and dictionaries differ?"
-  ],
-  [
-    "fine-tuning-models",
-    "AI Fine-Tuning",
-    "Training examples",
-    "Prepare a small labeled example dataset.",
-    "When is fine-tuning useful?"
-  ],
-  [
-    "machine-learning",
-    "Machine Learning",
-    "Supervised learning",
-    "Plan a train and test split for a classifier.",
-    "What is overfitting?"
-  ],
-  [
-    "deep-learning",
-    "Deep Learning",
-    "Neural networks",
-    "Draw a network for a simple classification task.",
-    "What does a hidden layer do?"
-  ],
-  [
-    "natural-language-processing",
-    "Natural Language Processing (NLP)",
-    "Text processing",
-    "Design a text classification exercise.",
-    "What is tokenization?"
-  ],
-  [
-    "computer-vision",
-    "Computer Vision",
-    "Image classification",
-    "Plan an image classification dataset.",
-    "How can lighting affect a model?"
-  ],
-  [
-    "data-science-analytics",
-    "Data Analytics",
-    "Data cleaning",
-    "Clean a sample table and summarize its columns.",
-    "How do missing values affect analysis?"
-  ],
-  [
-    "ai-ethics-safety",
-    "AI Ethics and Safety",
-    "Fairness and privacy",
-    "Review a hypothetical AI system for bias.",
-    "What is a fairness trade-off?"
-  ],
-  [
-    "voice-audio-ai",
-    "Voice, TTS and STT",
-    "Speech fundamentals",
-    "Design a speech-to-text evaluation exercise.",
-    "How do TTS and STT differ?"
-  ],
-  [
-    "vector-databases",
-    "Vector Databases (Pinecone & ChromaDB)",
-    "Embeddings",
-    "Plan a semantic search collection.",
-    "What does vector similarity measure?"
-  ],
-  [
-    "mlops-deployment",
-    "MLOps",
-    "Model lifecycle",
-    "Sketch a model monitoring plan.",
-    "Why monitor a deployed model?"
-  ],
-  [
-    "spoken-english",
-    "Spoken English",
-    "Everyday introductions",
-    "Write and practice a short self-introduction.",
-    "How do you ask a polite follow-up question?"
-  ]
+// Structured StudyMeld Skills curriculum: 18 courses, three modules each.
+const courseSpecs = [
+["prompt-engineering","Prompt Engineering","Design clear, testable instructions for language models.",[
+["Context","Background information that helps a model interpret a request."],["Role","A perspective or task identity assigned to guide the response."],["Constraint","A boundary such as length, audience, tone or allowed sources."],["Few-shot example","A sample input and output that demonstrates the expected pattern."],["Output schema","A defined structure such as JSON, a table or labelled sections."]]],
+["ai-workflow-automation","AI Workflow Automation","Connect repeatable tasks into understandable human-reviewed workflows.",[
+["Trigger","An event that starts a workflow."],["Action","A task performed after a trigger."],["Condition","A rule that selects which workflow path runs."],["Handoff","A transfer of work or context between steps or people."],["Human review","A checkpoint where a person checks an important result."]]],
+["ai-content-media","AI Content and Media","Plan accurate, audience-aware written, visual and audio learning media.",[
+["Brief","A short document defining audience, purpose and deliverables."],["Storyboard","A sequence of planned scenes or frames."],["Script","The words and narration prepared for a media piece."],["Alt text","A concise text description that makes an image accessible."],["Fact-check","A process of checking claims against reliable evidence."]]],
+["api-integration-agents","AI Agents and Chatbots","Design useful conversational assistants and tool-using agent workflows.",[
+["Intent","The goal a person is trying to achieve in a conversation."],["Entity","A key piece of information mentioned in a request."],["State","The relevant context retained during a conversation."],["Tool call","A structured request for an external function to perform a task."],["Fallback","A helpful response when the system cannot confidently proceed."]]],
+["rag-systems","Retrieval-Augmented Generation (RAG)","Ground generated answers in relevant retrieved documents.",[
+["Chunking","Splitting source documents into smaller retrievable passages."],["Embedding","A numeric representation that captures semantic features."],["Retriever","A component that finds relevant source passages."],["Grounding","Using supplied evidence to support an answer."],["Citation","A reference that lets a reader locate supporting source material."]]],
+["python-ai-data","Python for AI and Data","Use Python structures and libraries to inspect and transform data.",[
+["Variable","A named reference to a value."],["List","An ordered, mutable collection of items."],["Dictionary","A mapping of keys to values."],["Function","A reusable block of code that can accept inputs."],["DataFrame","A tabular data structure with labelled rows and columns."]]],
+["fine-tuning-models","AI Fine-Tuning","Prepare examples and evaluate a model adapted to a defined task.",[
+["Training example","An input and target output used to teach a model."],["Label","The expected category or answer associated with an example."],["Epoch","One complete pass through the training dataset."],["Validation set","Held-out data used to compare model performance during development."],["Overfitting","When a model learns training examples too specifically and generalises poorly."]]],
+["machine-learning","Machine Learning","Understand datasets, model fitting and evaluation for predictive tasks.",[
+["Feature","An input variable used by a predictive model."],["Label","The target value a supervised model learns to predict."],["Training set","Data used to fit model parameters."],["Test set","Data held back for final performance evaluation."],["Overfitting","A model fitting training noise instead of general patterns."]]],
+["deep-learning","Deep Learning","Explore neural networks, layers, activations and model training.",[
+["Neuron","A computational unit that combines inputs and applies an activation."],["Weight","A learnable value controlling the strength of a connection."],["Bias","A learnable offset added to a neuron's weighted input."],["Activation function","A function that adds non-linearity to a neural network."],["Backpropagation","A method for calculating gradients through a network."]]],
+["natural-language-processing","Natural Language Processing (NLP)","Prepare, represent and analyse human language with computational methods.",[
+["Tokenization","Splitting text into units such as words or subwords."],["Stop word","A frequent word sometimes excluded for a particular text task."],["Stemming","Reducing a word to a crude root form."],["Named entity","A text span identifying a person, place, organisation or similar item."],["Sentiment analysis","Estimating the expressed attitude or polarity in text."]]],
+["computer-vision","Computer Vision","Understand image data, classification, detection and evaluation.",[
+["Pixel","The smallest addressable picture element in a digital image."],["Image classification","Assigning a category label to an entire image."],["Object detection","Finding objects and their locations within an image."],["Bounding box","A rectangle marking an object's location in an image."],["Augmentation","Creating varied training examples through label-preserving image changes."]]],
+["data-science-analytics","Data Analytics","Clean, summarise and communicate insights from structured data.",[
+["Missing value","A field for which no observation is recorded."],["Median","The middle value after observations are ordered."],["Mean","The arithmetic average of numerical observations."],["Outlier","An observation unusually far from the rest of a dataset."],["Correlation","A measure of association between two variables."]]],
+["ai-ethics-safety","AI Ethics and Safety","Evaluate fairness, privacy, transparency and responsible AI use.",[
+["Bias","A systematic pattern that can produce unfair or distorted outcomes."],["Fairness","The principle of treating people equitably in system outcomes."],["Privacy","Appropriate handling and protection of personal information."],["Transparency","Making a system's purpose, limits and use understandable."],["Human oversight","Meaningful human review of consequential system decisions."]]],
+["voice-audio-ai","Voice, TTS and STT","Understand speech signals, transcription and generated speech.",[
+["STT","Speech-to-text: converting spoken audio into written text."],["TTS","Text-to-speech: generating spoken audio from text."],["Sampling rate","The number of audio samples captured per second."],["Transcript","A written representation of spoken words."],["Prosody","Speech features such as rhythm, stress and intonation."]]],
+["vector-databases","Vector Databases (Pinecone & ChromaDB)","Organise embeddings for semantic search and retrieval.",[
+["Vector","An ordered list of numbers representing an item."],["Similarity search","Finding vectors close to a query under a distance measure."],["Metadata","Descriptive fields stored alongside a vector record."],["Index","A data structure that helps retrieve vectors efficiently."],["Top-k","The k highest-ranked results returned by a search."]]],
+["mlops-deployment","MLOps","Organise model development, release, monitoring and improvement.",[
+["Experiment tracking","Recording configurations and results from model runs."],["Model registry","A catalogue of model versions and their lifecycle state."],["Deployment","Making a model available for use in an application."],["Drift","A change in input data or target relationships over time."],["Monitoring","Observing model quality and system behaviour after release."]]],
+["spoken-english","Spoken English","Build beginner-friendly everyday speaking and listening confidence.",[
+["Greeting","A polite expression used when meeting someone."],["Introduction","A short statement that tells someone who you are."],["Polite request","A respectful way to ask someone to do something."],["Follow-up question","A question that continues a conversation or clarifies a detail."],["Pronunciation","The way sounds and words are spoken."]]],
+["digital-literacy","Digital Literacy","Use everyday digital tools thoughtfully, accessibly and responsibly.",[
+["Browser","An application used to open and interact with websites."],["Search query","Words entered into a search tool to find relevant information."],["File format","A standard that describes how digital information is stored."],["Accessibility","Design that helps people with different needs use digital content."],["Digital footprint","The trail of information created by online activities."]]]
 ];
-
+const lessonPlans = [
+["Start with the purpose","Identify the problem, audience and expected outcome.","Guided example","Compare a clear example with an unclear one."],
+["Build the core skill","Practise the key terms and the steps used in this field.","Worked practice","Complete a short, guided task using the new method."],
+["Apply and review","Combine the concepts in a realistic mini-project.","Practical project","Create an artefact and explain the decisions behind it."]
+];
+const questionPatterns = [
+(c)=>({text:"Which description best matches "+c[0]+"?",correct:c[1]}),
+(c)=>({text:"In a project, what is the main purpose of "+c[0]+"?",correct:c[1]}),
+(c)=>({text:"Choose the accurate explanation of "+c[0]+".",correct:c[1]}),
+(c)=>({text:"A learner is studying "+c[0]+". Which statement should they remember?",correct:c[1]}),
+(c)=>({text:"Which option defines "+c[0]+" most precisely?",correct:c[1]}),
+(c)=>({text:"When reviewing a workflow, how should "+c[0]+" be understood?",correct:c[1]}),
+(c)=>({text:"What does the term "+c[0]+" refer to in this course?",correct:c[1]}),
+(c)=>({text:"Which statement about "+c[0]+" is correct?",correct:c[1]}),
+(c)=>({text:"Select the best beginner-level meaning of "+c[0]+".",correct:c[1]}),
+(c)=>({text:"Which explanation would be suitable in a course glossary for "+c[0]+"?",correct:c[1]})
+];
+function makeQuestionBank(concepts) {
+  const bank=[];
+  concepts.forEach((concept,conceptIndex)=>{
+    questionPatterns.forEach((pattern,patternIndex)=>{
+      const q=pattern(concept);
+      const distractors=[1,2,3].map(offset=>concepts[(conceptIndex+offset)%concepts.length][1]);
+      const options=[q.correct,...distractors];
+      const rotation=(conceptIndex*3+patternIndex)%4;
+      const rotated=options.map((_,i)=>options[(i+rotation)%4]);
+      bank.push({id:"q-"+(bank.length+1),text:q.text,options:rotated,answer:rotated.indexOf(q.correct),explanation:q.correct});
+    });
+  });
+  return bank;
+}
+export const skillsCatalogue = courseSpecs.map(([id,title,description,concepts])=>({
+  id,title,description,track:"skills",status:"draft",
+  modules:lessonPlans.map(([moduleTitle,lessonA,lessonB,activity])=>({
+    title:moduleTitle,
+    lessons:[
+      {title:lessonA,content:description+" Focus on "+concepts[0][0]+", "+concepts[1][0]+" and "+concepts[2][0]+".",durationMinutes:20,objectives:["Explain the key idea in your own words.","Recognise when the concept is useful."],activity:lessonB},
+      {title:lessonB,content:"Apply "+concepts[3][0]+" and "+concepts[4][0]+". Use examples, check assumptions and record what you learned.",durationMinutes:25,objectives:["Use the course vocabulary accurately.","Complete the guided practice and reflect on the result."],activity}
+    ]
+  })),
+  practical:{title:"Applied mini-project",instructions:"Create a small course-related artefact, include the steps you followed, and add a short reflection describing limitations and improvements."},
+  viva:[{question:"Explain the main idea of this course in your own words."},{question:"Describe one practical decision you made and why."},{question:"What limitation would you check before using your result?"}],
+  questions:makeQuestionBank(concepts)
+}));
 export const skillsCatalogue = outlines.map(([id,title,topic,practical,viva]) => ({
   id, title, track: "skills", status: "draft",
   modules: [
