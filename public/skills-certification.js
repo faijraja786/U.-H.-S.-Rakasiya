@@ -229,3 +229,118 @@ export function mountCertificateLookup(container, lookup) {
     }
   });
 }
+
+
+// Workspace UI data adapter. Offline writes remain local; they are not synced
+// or treated as official approvals. Firestore errors are surfaced to the UI.
+import {getApps} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,collection,getDoc,getDocs,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+export const el = (tag, text, parent) => {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (parent) parent.append(node);
+  return node;
+};
+export const action = (parent, label, fn) => {
+  const b = el("button", label, parent); b.type = "button";
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await fn(); } catch (e) { alert(e.message || "Unable to complete."); }
+    finally { b.disabled = false; }
+  }; return b;
+};
+export const uid = () => getAuth(getApps()[0]).currentUser?.uid || "";
+const db = () => getFirestore(getApps()[0]);
+export async function readRows(name) {
+  const snapshot = await getDocs(collection(db(),name));
+  return snapshot.docs.map(d=>({...d.data(),id:d.id}));
+}
+export async function writeRow(name,id,data) {
+  await setDoc(doc(db(),name,id),data,{merge:true});
+}
+export async function lookupCertificate(id) {
+  const key = id.trim().toUpperCase();
+  if (!/^SM-[A-Z0-9-]+$/.test(key)) return null;
+  try {
+    const s = await getDoc(doc(db(),"certificates",key));
+    if (s.exists()) return {...s.data(),certificateId:s.id};
+    return null;
+  } catch (e) {
+    if (navigator.onLine) throw e;
+    const cached = JSON.parse(localStorage.getItem("sm:certificates") || "[]");
+    return cached.find(c=>c.certificateId===key) || null;
+  }
+}
+export function shuffled(items) {
+  const a = [...items];
+  for (let i=a.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];
+  } return a;
+}
+export function examEligible(course, progress) {
+  return course.track==="skills" && course.status==="published" &&
+    progress.lessonProgress===100 && progress.practicalStatus==="approved" &&
+    progress.vivaStatus==="approved";
+}
+export function mountExam(container, course, progress, onSubmit) {
+  container.replaceChildren();
+  if (!examEligible(course,progress)) {
+    el("p","Complete all lessons and obtain practical and viva approval first.",container); return;
+  }
+  const user=uid();
+  if (!user) { el("p","Sign in to take the exam.",container); return; }
+  const key="sm:exam:"+user+":"+course.id;
+  const max=2+Number(progress.extraAttempts || (progress.extraAttemptGranted===true?1:0));
+  let state=JSON.parse(localStorage.getItem(key)||"null");
+  const bank=(course.questions||[]).filter(q=>Array.isArray(q.options)&&q.options.length>=2&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length);
+  const status=el("p","",container);
+  if (!state || state.finished) {
+    const attempts=state?.attempts||0;
+    status.textContent="Attempts used: "+attempts+" / "+max;
+    if (attempts>=max) return;
+    if (bank.length<50) { el("p","This course needs at least 50 valid MCQs before the exam can start.",container); return; }
+    action(container,"Start 60-minute exam",()=>{
+      const questions=shuffled(bank).slice(0,50).map(q=>{
+        const options=shuffled(q.options.map((text,i)=>({text,correct:i===q.answer})));
+        return {text:q.text,options:options.map(o=>o.text),answer:options.findIndex(o=>o.correct)};
+      });
+      state={attempts:attempts+1,ends:Date.now()+3600000,questions,answers:{},finished:false};
+      localStorage.setItem(key,JSON.stringify(state)); mountExam(container,course,progress,onSubmit);
+    }); return;
+  }
+  const clock=el("p","",container), form=el("form",null,container);
+  state.questions.forEach((q,i)=>{
+    const field=el("fieldset",null,form); el("legend",(i+1)+". "+q.text,field);
+    q.options.forEach((option,j)=>{
+      const label=el("label",null,field), input=el("input",null,label);
+      input.type="radio"; input.name="q"+i; input.checked=state.answers[i]===j;
+      label.append(document.createTextNode(" "+option));
+      input.onchange=()=>{state.answers[i]=j;localStorage.setItem(key,JSON.stringify(state));};
+    });
+  });
+  let done=false, interval;
+  const finish=async()=>{
+    if(done)return; done=true; clearInterval(interval);
+    const score=state.questions.reduce((n,q,i)=>n+Number(state.answers[i]===q.answer),0);
+    const passed=score>=38;
+    state.finished=true; state.score=score;
+    localStorage.setItem(key,JSON.stringify(state));
+    container.replaceChildren();
+    el("p","Score: "+score+"/50 — "+(passed?"Passed":"Not passed"),container);
+    if(passed) {
+      try {await onSubmit({courseId:course.id,studentId:user,track:"skills",score,status:"pending_admin_approval"});el("p","Submitted for admin approval.",container);}
+      catch {el("p","Request could not be submitted.",container);action(container,"Retry request",()=>onSubmit({courseId:course.id,studentId:user,track:"skills",score,status:"pending_admin_approval"}));}
+    }
+  };
+  const tick=()=>{
+    if(!container.isConnected){clearInterval(interval);return;}
+    const seconds=Math.max(0,Math.ceil((state.ends-Date.now())/1000));
+    clock.textContent="Time left: "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+    if(!seconds) finish();
+  };
+  action(form,"Submit exam",finish);
+  form.onsubmit=e=>{e.preventDefault();finish();};
+  interval=setInterval(tick,1000);tick();
+}
