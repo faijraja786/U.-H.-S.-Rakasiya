@@ -61,7 +61,9 @@ if(t==="ideas")return "Prompt Builder\n\nYou are a patient, accurate tutor. Teac
 return (hi?"Chalo ":"Let's learn ")+topic+(hi?" ko "+level+" level par samajhte hain.":" at "+level+" level.")+"\n\n1. Simple explanation / सरल समझ\n"+topic+" ko samajhne ke liye pehle iska meaning, purpose aur basic terms clear karo. Iske baad parts ko ek-ek karke dekho.\n\n2. Key points\n• Definition aur central idea note karo.\n• Important terms, rules ya formulas identify karo.\n• Ek example se concept ko apply karke dekho.\n\n3. Real-life example\nApne aas-paas aisi situation dhoondo jahan "+topic+" ka use ya effect dikhe. Observation ko concept se connect karo.\n\n4. Summary\nMeaning → key points → example → practice.\n\nDemo mode note: Yeh starter framework hai, topic-specific verified AI answer nahi. Trusted AI endpoint connect karne par detailed personalised teaching milegi.";
 }
 async function fileToBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("File could not be read."));reader.readAsDataURL(file);});}
+let generating=false;
 async function generate(raw){
+if(generating)return;
 const file=$("#attachment").files[0]||null;
 const topic=raw.trim()||(file?"Please analyse the attached "+(file.type==="application/pdf"?"PDF document.":"image."):"");
 if(!topic){toast("Pehle topic, question ya file attach karo.");return}
@@ -69,6 +71,7 @@ if(topic.length>12000){toast("Input bahut lamba hai. 12,000 characters tak paste
 if(file){const allowed=["image/jpeg","image/png","image/webp","application/pdf"];const max=file.type==="application/pdf"?5*1024*1024:3*1024*1024;if(!allowed.includes(file.type)||file.size>max){toast("JPG/PNG/WEBP image 3 MB tak ya PDF 5 MB tak attach karo.");return}}
 const attachment=file?{mimeType:file.type,data:await fileToBase64(file)}:null;
 const userText=topic+(file?"\n\n[Attached: "+file.name+"]":"");
+generating=true;
 bubble("user",userText);messages.push({role:"user",text:userText,tool,at:Date.now()});persist();$("#prompt").value="";$("#attachment").value="";$("#attachmentName").textContent="Optional · JPG, PNG, WEBP or PDF";$("#send").disabled=true;$("#send").textContent="Working…";
 let answer="";
 try{
@@ -80,7 +83,7 @@ $("#apiStatus").textContent="Connected to StudyMeld AI. "+tools[tool][0]+" is us
   answer="AI Tutor से अभी जवाब नहीं मिल पाया।\n\n"+String(e.message||"Connection error")+"\n\nInternet connection जाँचें और थोड़ी देर बाद फिर कोशिश करें।";
   $("#apiStatus").textContent="AI Tutor connection unavailable. No demo answer was substituted.";
 }
-last=answer;bubble("ai",answer,true);messages.push({role:"assistant",text:answer,tool,at:Date.now()});persist();$("#send").disabled=false;$("#send").textContent="Generate ↗";
+generating=false;last=answer;bubble("ai",answer,true);messages.push({role:"assistant",text:answer,tool,at:Date.now()});persist();$("#send").disabled=false;$("#send").textContent="Generate ↗";
 }
 $("#attachment").addEventListener("change",()=>{$("#attachmentName").textContent=$("#attachment").files[0]?.name||"Optional · JPG, PNG, WEBP or PDF";});
 $("#send").onclick=()=>generate($("#prompt").value);$("#prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();generate($("#prompt").value)}});
@@ -93,9 +96,9 @@ const saved=e.target.closest("[data-saved]");if(saved){const n=notes[Number(save
 });
 
 $$("[data-prompt]").forEach(()=>{});
-$("#new").onclick=()=>{$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Start a new topic</h2><p>Your saved notes and history remain on this device.</p></div>';last=""};
+$("#new").onclick=()=>{if(generating){toast("Please wait for the current answer.");return}messages=[];persist();$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Start a new topic</h2><p>Your saved notes and history remain on this device.</p></div>';last=""};
 $("#menu").onclick=()=>$("#side").classList.toggle("open");
-$("#clear").onclick=()=>{if(confirm("Clear all StudyMeld StudyMeld Learning chat history, notes and quiz scores from this browser?")){["messages","notes","scores","bookmarks"].forEach(k=>localStorage.removeItem("ef_agh_"+k));messages=[];notes=[];scores=[];bookmarks=[];$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Local data cleared</h2><p>Start a fresh learning session.</p></div>';persist();toast("Local data cleared")}};
+$("#clear").onclick=()=>{if(generating){toast("Please wait for the current answer.");return}if(confirm("Clear all StudyMeld StudyMeld Learning chat history, notes and quiz scores from this browser?")){["messages","notes","scores","bookmarks"].forEach(k=>localStorage.removeItem("ef_agh_"+k));messages=[];notes=[];scores=[];bookmarks=[];$("#conversation").innerHTML='<div class="empty" id="empty"><div class="star">✦</div><h2>Local data cleared</h2><p>Start a fresh learning session.</p></div>';persist();toast("Local data cleared")}};
 $("#export").onclick=()=>{if(!notes.length){toast("No notes to export yet.");return}const blob=new Blob([notes.map(n=>"# "+n.title+"\n\n"+n.text).join("\n\n---\n\n")],{type:"text/markdown;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="StudyMeld-Study-Notes.md";a.click();URL.revokeObjectURL(url)};
 $("#printNotes").onclick=()=>{
  if(!notes.length){toast("No notes to print yet.");return}
