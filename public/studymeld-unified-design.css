@@ -525,3 +525,32 @@ body{color:var(--sm-ink)}
  #app .sm-dashboard-cta-row{flex-direction:column}
  #app .sm-dashboard-cta-row>*{width:100%;box-sizing:border-box}
 }
+
+/* Secondary routes: consistent daylight surfaces, readable forms and mobile layouts */
+:where(.sm-page-courses,.sm-page-course-content,.sm-page-cert-admin,.sm-page-verify,.sm-page-contact,.sm-page-privacy,.sm-page-terms){
+  --route-ink:#172b4d;--route-muted:#475b76;--route-line:#d6e4f2;
+  background:#f3f8ff;color:var(--route-ink);font-family:Inter,system-ui,sans-serif;
+}
+:where(.sm-page-courses,.sm-page-course-content,.sm-page-cert-admin,.sm-page-verify,.sm-page-contact,.sm-page-privacy,.sm-page-terms) :where(h1,h2,h3){
+  font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;color:#172b4d;line-height:1.25;
+}
+:where(.sm-page-courses,.sm-page-course-content,.sm-page-cert-admin,.sm-page-verify,.sm-page-contact,.sm-page-privacy,.sm-page-terms) :where(.muted,.updated,.meta){
+  color:#475b76;
+}
+:where(.sm-page-course-content,.sm-page-cert-admin,.sm-page-verify,.sm-page-contact,.sm-page-privacy,.sm-page-terms) :where(.panel,.card,.contact-card,.legal){
+  background:#fff;border:1px solid #d6e4f2;border-radius:20px;box-shadow:0 6px 20px rgba(30,64,110,.06);
+}
+.sm-page-courses :where(.course,.dialog,.method,.notice){border:1px solid #d6e4f2;border-radius:18px;background:#fff;color:#172b4d}
+.sm-page-courses .hero{background:linear-gradient(125deg,#e0f2fe,#eaf0ff 65%,#f3e8ff);color:#172b4d}
+.sm-page-courses :where(.filters,.dialog-actions,.course-foot),.sm-page-cert-admin .actions{display:flex;flex-wrap:wrap;gap:10px}
+.sm-page-courses .filter.active{background:#075985;color:#fff}
+:where(.sm-page-courses,.sm-page-course-content,.sm-page-cert-admin,.sm-page-verify) :where(button,.btn,input,select,textarea){min-height:44px}
+:where(.sm-page-courses,.sm-page-course-content,.sm-page-cert-admin,.sm-page-verify) :where(input,select,textarea){box-sizing:border-box;max-width:100%;color:#172b4d;background:#fff;border:1px solid #b7cbe0}
+.sm-page-courses .modal .dialog{max-height:85dvh;overflow-y:auto}
+:where(.sm-page-contact,.sm-page-privacy,.sm-page-terms) :where(.legal,.wrap){line-height:1.7;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .sm-page-courses .grid,.sm-page-course-content .grid{grid-template-columns:minmax(0,1fr)}
+ .sm-page-courses .dialog{max-width:calc(100vw - 24px);box-sizing:border-box}
+ :where(.sm-page-courses,.sm-page-course-content,.sm-page-cert-admin,.sm-page-verify) :where(input,select,textarea){font-size:16px}
+ .sm-page-cert-admin .row{flex-wrap:wrap}
+}
