@@ -143,3 +143,89 @@ export function mergeSkillsCatalogue(adminCourses = []) {
 export function catalogueStatus(course) {
   return course.status === "published" ? "Published" : "In Review";
 }
+
+
+// Presentation helpers. The caller must supply records from the existing
+// certificate service; these helpers do not issue or approve certificates.
+export function renderApprovedCertificate(container, record) {
+  container.replaceChildren();
+  if (!record || record.status !== "approved" || record.track !== "skills" ||
+      !record.certificateId) {
+    container.textContent = "Certificate is not available.";
+    return false;
+  }
+  const sheet = document.createElement("section");
+  sheet.className = "studymeld-certificate-sheet";
+  sheet.style.cssText = "background:#fff;color:#142c51;border:6px double #3375b8;padding:32px;text-align:center;font-family:Georgia,serif;";
+  const add = (tag, text, css = "") => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.style.cssText = css;
+    sheet.append(el);
+  };
+  add("p", "StudyMeld", "font:700 22px system-ui;color:#2672b5;");
+  add("h1", "Certificate of Completion");
+  add("p", "This certifies that");
+  add("h2", record.studentName || "");
+  add("p", "has completed the skills course");
+  add("h3", record.courseTitle || "");
+  add("p", "Certificate ID: " + record.certificateId);
+  if (record.approvedAt) add("p", "Approved: " + String(record.approvedAt));
+  container.append(sheet);
+  return true;
+}
+
+// Print only the rendered certificate in a separate document. The browser's
+// print dialog also offers Save as PDF where supported.
+export function printCertificate(sheet) {
+  if (!sheet || !sheet.classList.contains("studymeld-certificate-sheet")) return;
+  const frame = document.createElement("iframe");
+  frame.title = "Print certificate";
+  frame.style.cssText = "position:fixed;width:0;height:0;border:0;";
+  document.body.append(frame);
+  const doc = frame.contentDocument;
+  doc.title = "StudyMeld Certificate";
+  doc.body.append(doc.importNode(sheet, true));
+  frame.contentWindow.addEventListener("afterprint", () => frame.remove(), {once:true});
+  frame.contentWindow.focus();
+  frame.contentWindow.print();
+}
+
+// Public lookup UI. Supply the existing verification service as lookup(id).
+// It should return a public certificate record or null, not a student profile.
+export function mountCertificateLookup(container, lookup) {
+  container.replaceChildren();
+  const form = document.createElement("form");
+  const label = document.createElement("label");
+  label.textContent = "Certificate ID ";
+  const input = document.createElement("input");
+  input.required = true;
+  input.placeholder = "Enter certificate ID";
+  label.append(input);
+  const submit = document.createElement("button");
+  submit.type = "submit";
+  submit.textContent = "Verify certificate";
+  const result = document.createElement("div");
+  result.setAttribute("aria-live", "polite");
+  form.append(label, submit);
+  container.append(form, result);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const id = input.value.trim();
+    if (!id) return;
+    submit.disabled = true;
+    result.textContent = "Checking…";
+    try {
+      const record = await lookup(id);
+      if (!record || record.status !== "approved" || record.track !== "skills") {
+        result.textContent = "No approved certificate found.";
+      } else {
+        renderApprovedCertificate(result, record);
+      }
+    } catch {
+      result.textContent = "Unable to verify right now. Please try again.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
