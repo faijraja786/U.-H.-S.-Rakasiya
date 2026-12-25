@@ -81,15 +81,6 @@ export const skillsCatalogue = courseSpecs.map(([id,title,description,concepts])
   viva:[{question:"Explain the main idea of this course in your own words."},{question:"Describe one practical decision you made and why."},{question:"What limitation would you check before using your result?"}],
   questions:makeQuestionBank(concepts)
 }));
-export const skillsCatalogue = outlines.map(([id,title,topic,practical,viva]) => ({
-  id, title, track: "skills", status: "draft",
-  modules: [
-    {title: "Foundations", lessons: [{title: topic, status: "draft"}]},
-    {title: "Practice and review", lessons: [{title: "Apply " + topic, status: "draft"}],
-      practical, viva: [viva]}
-  ]
-}));
-
 export function mergeSkillsCatalogue(adminCourses = []) {
   const courses = new Map(skillsCatalogue.map(course => [course.id, course]));
   for (const course of adminCourses) {
