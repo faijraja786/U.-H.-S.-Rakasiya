@@ -138,6 +138,7 @@
     </nav>
   </section>
 
+  <section id="publicVerify" hidden class="content"><h2>Verify StudyMeld certificate</h2><div id="publicVerifyMount"></div></section>
   <div id="app" class="app-shell" hidden>
     <button id="sidebarOverlay" class="sidebar-overlay" type="button" aria-label="Close menu"></button>
     <aside class="sidebar">
@@ -166,6 +167,8 @@
         </div>
       </header>
       <main id="view" class="content"></main>
+      <section class="content" id="skillsWorkspace"><details><summary>Skills courses &amp; certificates</summary><div id="skillsMount"></div></details></section>
+      <section class="content" id="directorWorkspace" hidden><details><summary>Admin course &amp; review workspace</summary><div id="directorMount"></div></details></section>
       <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Primary navigation"></nav>
       
       <footer>© 2026 StudyMeld • LEARN • BUILD • GROW</footer>
@@ -203,5 +206,34 @@
   </script>
   <script defer src="./edufuture-immersive.js?v=lab-visual-repair-20261222-1"></script>
 
+  <script type="module">
+    import {mountSkillsWorkspace,mountCertificateLookup,lookupCertificate} from "./skills-certification.js";
+    import {mountAdminWorkspace} from "./admin-director.js";
+    import {getApps} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    const init = async () => {
+      await import("./app.js?v=workspace-20261225-7");
+      const app=getApps()[0];
+      if(!app)return;
+      const skills=document.getElementById("skillsMount"), admin=document.getElementById("directorMount");
+      const panel=document.getElementById("directorWorkspace"), badge=document.getElementById("roleBadge");
+      const updateRole=()=>{
+        const role=(badge?.textContent||"").toLowerCase().replace(/[^a-z]/g,"");
+        const show=role==="admin"||role==="superadmin";
+        panel.hidden=!show;
+        if(show&&!admin.childElementCount)mountAdminWorkspace(admin);
+      };
+      new MutationObserver(updateRole).observe(badge,{childList:true,subtree:true,characterData:true});
+      onAuthStateChanged(getAuth(app),user=>{
+        skills.replaceChildren();admin.replaceChildren();panel.hidden=true;
+        if(user){mountSkillsWorkspace(skills);updateRole();}
+      });
+      if(location.hash==="#verify"){
+        const area=document.getElementById("publicVerify");
+        area.hidden=false;mountCertificateLookup(document.getElementById("publicVerifyMount"),lookupCertificate);
+      }
+    };
+    init().catch(error=>console.error("Workspace initialization failed",error));
+  </script>
 </body>
 </html>
