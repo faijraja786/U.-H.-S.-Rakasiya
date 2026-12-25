@@ -125,7 +125,7 @@ $("togglePassword").onclick=()=>{const field=$("password"),show=field.type==="pa
 $("google").onclick=async()=>{const button=$("google");button.disabled=true;button.dataset.oldText=button.textContent;button.textContent="Google sign-in खुल रहा है…";msg("");try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){msg(friendlyAuthError(e))}finally{button.disabled=false;button.textContent=button.dataset.oldText||"Continue with Google"}};
 $("reset").onclick=async()=>{try{const email=$("email").value.trim();if(!email)throw Error("Enter your email first.");await sendPasswordResetEmail(auth,email);msg("Password reset link ईमेल पर भेज दिया गया है।",true)}catch(e){msg(e.message)}};
 $("profileToggle").onclick=()=>{const menu=$("profileMenu"),open=menu.hidden;menu.hidden=!open;$("profileToggle").setAttribute("aria-expanded",String(open))};
-document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")){$("profileMenu").hidden=true;$("profileToggle").setAttribute("aria-expanded","false")}});
+document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap, [data-bottom=\"profile\"]")){$("profileMenu").hidden=true;$("profileToggle").setAttribute("aria-expanded","false")}});
 $("askTutorQuick").onclick=()=>{tab="aichat";render();};
 $("menuToggle").onclick=()=>{
   const mobile=window.matchMedia("(max-width: 1023px)").matches;
@@ -133,6 +133,12 @@ $("menuToggle").onclick=()=>{
   else $("app").classList.toggle("sidebar-collapsed");
 };
 $("sidebarOverlay").onclick=closeWorkspaceMenu;
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  if($("app").classList.contains("menu-open")){closeWorkspaceMenu();$("menuToggle").focus();return;}
+  if(!$("profileMenu").hidden){$("profileMenu").hidden=true;$("profileToggle").setAttribute("aria-expanded","false");$("profileToggle").focus();}
+});
+window.matchMedia("(max-width: 1023px)").addEventListener("change",event=>{if(!event.matches)closeWorkspaceMenu();});
 $("logout").onclick=()=>{if(window.confirm("क्या आप StudyMeld से logout करना चाहते हैं?"))signOut(auth).catch(error=>alertMsg(friendlyAuthError(error)));};
 
 onAuthStateChanged(auth,async u=>{
@@ -314,7 +320,7 @@ function render(){
   if(bottom){
     bottom.hidden = ["quiz"].includes(tab);
     bottom.innerHTML=bottomItems.map(x=>'<button type="button" data-bottom="'+x[0]+'" class="'+((x[0]===tab)?"active":"")+'"><span>'+x[2]+'</span><small>'+x[1]+'</small></button>').join("");
-    bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const target=b.dataset.bottom;if(target==="profile"){$("profileMenu").hidden=false;$("profileToggle").setAttribute("aria-expanded","true");return}tab=target;render();});
+    bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const target=b.dataset.bottom;if(target==="profile"){const menu=$("profileMenu");menu.hidden=!menu.hidden;$("profileToggle").setAttribute("aria-expanded",String(!menu.hidden));return}tab=target;render();});
   }
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();closeWorkspaceMenu()});
   (pages[tab]||homePage)().catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
