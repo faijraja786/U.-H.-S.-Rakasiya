@@ -447,7 +447,7 @@ async function homePage(){
     const weeklyBar=weeklySessions===null?"":'<span class="sm-stat-progress" role="progressbar" aria-label="Weekly study goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+weeklyPercent+'"><i style="width:'+weeklyPercent+'%"></i></span>';
     const stats='<section class="sm-dashboard-stats" aria-label="Your learning statistics">'+
       statCard("◷","Weekly Study Goal",weeklyValue,weeklyDetail,"stat-sky",weeklyBar)+
-      statCard("✦","Doubts Solved",doubtsSolved===null?"Ask AI":String(doubtsSolved),doubtsSolved===null?"Ask a question in Chat":"AI Tutor questions answered","stat-violet")+
+      statCard("✦","Doubts Solved",doubtsSolved===null?"Ask AI":String(doubtsSolved),doubtsSolved===null?"Ask a question in Chat":"Chat questions answered","stat-violet")+
       statCard("◎","Practice Accuracy",accuracy===null?"No quiz yet":accuracy+"%",accuracy===null?"Take a practice quiz":"Based on released quiz results","stat-green")+
       statCard("↗","Study Streak",streak===null?"Begin now":String(streak)+" days",streak===null?"Build your study streak":"Consecutive active days","stat-amber")+
       '</section>';
@@ -457,7 +457,7 @@ async function homePage(){
     const school='<section class="sm-dashboard-section"><div class="sm-dashboard-section-head"><div><span class="eyebrow">SCHOOL CLASSES</span><h3>'+(classNumber?'Your class: '+esc(classNumber):'Explore Classes 6–12')+'</h3><p>Choose your board, medium and subjects before enrolment.</p></div><a href="./classes.html'+(classNumber?'?class='+encodeURIComponent(classNumber):'')+'">View classes ↗</a></div><div class="sm-class-shortcuts">'+Array.from({length:7},(_,i)=>{const n=i+6;return '<a class="'+(String(n)===classNumber?'active':'')+'" href="./classes.html?class='+n+'">Class '+n+'</a>'}).join("")+'</div></section>';
     const skillSection=skillCards?'<section class="sm-dashboard-section"><div class="sm-dashboard-section-head"><div><span class="eyebrow">YOUR SKILL PATHS</span><h3>Continue your skills</h3><p>Explore programmes selected in your learning preferences.</p></div><a href="./batches.html">Explore all ↗</a></div><div class="sm-dashboard-tracks">'+skillCards+'</div></section>':'';
     const quickLaunch='<section class="sm-dashboard-section sm-dashboard-quick"><div class="sm-dashboard-section-head"><div><span class="eyebrow">QUICK LAUNCH</span><h3>Start learning in one click</h3></div></div><div class="sm-dashboard-tool-grid sm-dashboard-launch-grid">'+
-      '<button type="button" data-goai><span class="launch-icon launch-violet">✦</span><b>AI Study Tutor</b><small>Ask a question</small><span class="launch-arrow">↗</span></button>'+
+      '<button type="button" data-goai><span class="launch-icon launch-violet">✦</span><b>Chat</b><small>Ask a question</small><span class="launch-arrow">↗</span></button>'+
       '<button type="button" data-golab><span class="launch-icon launch-green">⚗</span><b>Interactive Lab</b><small>Explore concepts</small><span class="launch-arrow">↗</span></button>'+
       '<button type="button" data-gonotes><span class="launch-icon launch-amber">▤</span><b>Notes & PYQs</b><small>Read and revise</small><span class="launch-arrow">↗</span></button>'+
       '<button type="button" data-gojack><span class="launch-icon launch-sky">J</span><b>Spoken English</b><small>Practise speaking</small><span class="launch-arrow">↗</span></button>'+
