@@ -594,3 +594,19 @@ body{color:var(--sm-ink)}
 .ef-practice-card .ef-message p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:800px){#app .sm-learning-shortcuts .sm-dashboard-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:400px){#app .sm-learning-shortcuts .sm-dashboard-tool-grid{grid-template-columns:1fr}}
+
+/* v19: responsive banners and interactive educational models */
+#app :is(.hero-banner,.admin-banner,.dashboard-hero),#app :is(.hero-banner,.admin-banner,.dashboard-hero) *{min-width:0;word-break:normal;overflow-wrap:break-word}
+#app :is(.hero-banner,.admin-banner,.dashboard-hero){color:#fff;background:linear-gradient(120deg,#0f172a,#1e3a8a)}
+#app :is(.hero-banner,.admin-banner,.dashboard-hero) :is(h1,h2,h3,p,small,strong,span){color:#fff}
+#app :is(.hero-banner,.admin-banner,.dashboard-hero) button{color:#0f172a}
+#app :is(.hero-banner,.admin-banner,.dashboard-hero) > *{min-width:0}
+#app .sidebar-brand{background:url('./studymeld-logo-white.svg?v=19') left center / contain no-repeat;display:block;width:min(220px,100%);height:56px}
+#app .sidebar-brand > *{visibility:hidden}
+.sm-model-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px;margin:18px 0;perspective:900px}
+.sm-model{border:1px solid #bae6fd;background:linear-gradient(145deg,#fff,#e0f2fe);color:#0f172a;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;min-width:0;box-shadow:0 10px 25px -5px #0284c71c;transform-style:preserve-3d;transition:transform .18s ease;cursor:pointer;touch-action:pan-y}
+.sm-model svg{width:100%;max-width:180px;height:auto;display:block;transform:translateZ(8px)}
+.sm-model span{font-weight:700;font-size:.9rem}
+.sm-model:focus-visible{outline:3px solid #0284c7}
+@media(max-width:767px){#app :is(.hero-banner,.admin-banner,.dashboard-hero){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px}#app :is(.hero-banner,.admin-banner,.dashboard-hero)>*{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.sm-model{transform:none!important;transition:none}}
