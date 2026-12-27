@@ -1,0 +1,40 @@
+/* StudyMeld responsive layer: load after existing themes */
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden;word-break:normal;overflow-wrap:break-word}
+.app-main,.app-shell,.content,.topbar-title,.account,.sm-brand,.sidebar-brand,.sm-hero-copy{min-width:0}
+.app-main{background:linear-gradient(145deg,#f0f9ff,#f8fafc);color:#0f172a}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px}
+.topbar-title{flex:1 1 auto}
+.topbar-title strong,.topbar-kicker{white-space:normal;word-break:normal}
+.account{flex:0 0 auto}
+.sidebar-brand .sidebar-logo{background:url('./studymeld-icon.svg') center/contain no-repeat!important;flex:0 0 44px;width:44px;height:44px}
+.sm-brand img,.brand-mark{object-fit:contain}
+.sm-brand,.sidebar-brand{display:flex;align-items:center;gap:10px}
+.sidebar-brand b{color:white}
+.sidebar-brand small{color:#a5f3fc}
+.sm-hero,.sm-feature-card,.sm-trust-grid article,.sm-large-copy{min-width:0}
+.sm-feature-card,.sm-trust-grid article{background:rgba(255,255,255,.92);box-shadow:0 10px 25px -5px rgba(2,132,199,.12);border-radius:20px}
+#view h1,#view h2,#view h3,#view p,#view button{word-break:normal;overflow-wrap:break-word}
+#view .welcome-banner,#view .dashboard-hero,#view .admin-welcome,#view .dashboard-welcome{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#0f172a,#1e3a8a);color:#fff}
+#view .welcome-banner *,#view .dashboard-hero *,#view .admin-welcome *,#view .dashboard-welcome *{color:inherit}
+#view .welcome-banner button,#view .dashboard-hero button,#view .admin-welcome button,#view .dashboard-welcome button{color:#0f172a;background:#fff}
+#view .stats-grid,#view .stat-grid,#view .dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#view .stat-card,#view .course-card{min-width:0}
+#view .chat-message,#view .chat-bubble,#view .message-bubble{line-height:1.65;max-width:100%;overflow-wrap:anywhere}
+#view .chat-input button,#view .chat-actions button{min-width:44px;min-height:44px}
+.sm-hero-art,.sm-lab-art{perspective:900px}
+@media(min-width:1024px) and (prefers-reduced-motion:no-preference){.sm-feature-card{transition:transform .2s ease;transform-style:preserve-3d}.sm-feature-card:hover{transform:translateY(-3px) rotateX(2deg)}}
+@media(max-width:767px){
+.topbar{position:sticky;top:0;z-index:20;gap:8px;min-height:60px}
+.topbar-ask-tutor,.profile-identity,.profile-chevron,.topbar-kicker{display:none!important}
+.account{gap:6px}
+#view{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+#mobileBottomNav{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;justify-content:space-around;align-items:center;height:calc(68px + env(safe-area-inset-bottom,0px));padding:4px 4px env(safe-area-inset-bottom,0px);background:#fff;box-shadow:0 -4px 18px #0f172a15}
+#mobileBottomNav>*{min-width:0;flex:1;text-align:center}
+#view .welcome-banner,#view .dashboard-hero,#view .admin-welcome,#view .dashboard-welcome{flex-direction:column;align-items:stretch;gap:16px}
+#view .stats-grid,#view .stat-grid,#view .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view .welcome-banner button,#view .dashboard-hero button,#view .admin-welcome button,#view .dashboard-welcome button{width:100%}
+.sm-site-header,.sm-nav-actions{gap:8px}
+.sm-brand span,.sidebar-brand span{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
