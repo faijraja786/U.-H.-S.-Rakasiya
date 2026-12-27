@@ -103,3 +103,34 @@ document.addEventListener("click",async event=>{
   }catch(e){$("customTestStatus").textContent=e.message;}finally{b.disabled=false;}
  };
 });
+
+/* Educational models, rendered locally as SVG */
+(()=>{
+const models=[
+["Atom",'<g fill="none" stroke="#0284c7" stroke-width="3"><ellipse cx="80" cy="65" rx="55" ry="21"/><ellipse cx="80" cy="65" rx="55" ry="21" transform="rotate(60 80 65)"/><ellipse cx="80" cy="65" rx="55" ry="21" transform="rotate(120 80 65)"/></g><circle cx="80" cy="65" r="15" fill="url(#G)"/><circle cx="28" cy="59" r="7" fill="#fbbf24"/>'],
+["Solar System",'<circle cx="80" cy="65" r="24" fill="#fbbf24"/><g fill="none" stroke="#64748b" stroke-width="2"><ellipse cx="80" cy="65" rx="42" ry="30"/><ellipse cx="80" cy="65" rx="65" ry="47"/></g><circle cx="116" cy="48" r="9" fill="url(#G)"/><circle cx="25" cy="88" r="12" fill="#818cf8"/>'],
+["Geometry Cube",'<path d="M80 12L133 40L80 68L27 40Z" fill="#a5f3fc"/><path d="M27 40L80 68V121L27 91Z" fill="#0284c7"/><path d="M80 68L133 40V91L80 121Z" fill="url(#G)"/>'],
+["AI Neural Sphere",'<circle cx="80" cy="65" r="48" fill="url(#G)"/><path d="M40 48L70 32L105 43L119 75L89 103L48 87L40 48L80 66L105 43M70 32L80 66L89 103M48 87L80 66L119 75" fill="none" stroke="#fff" stroke-width="2"/><g fill="#fff"><circle cx="40" cy="48" r="5"/><circle cx="70" cy="32" r="5"/><circle cx="80" cy="66" r="7"/><circle cx="105" cy="43" r="5"/><circle cx="89" cy="103" r="5"/><circle cx="48" cy="87" r="5"/></g>'],
+["Book Stack",'<g stroke="#fff" stroke-width="2"><path d="M25 88L99 70L139 88L64 109Z" fill="#38bdf8"/><path d="M25 88V102L64 121V109Z" fill="#0369a1"/><path d="M64 109L139 88V102L64 121Z" fill="#e0f2fe"/><path d="M22 65L96 47L136 65L61 86Z" fill="#fbbf24"/><path d="M22 65V79L61 98V86Z" fill="#d97706"/><path d="M61 86L136 65V79L61 98Z" fill="#fef3c7"/><path d="M27 42L101 24L141 42L66 63Z" fill="url(#G)"/><path d="M27 42V56L66 75V63Z" fill="#4338ca"/><path d="M66 63L141 42V56L66 75Z" fill="#e0e7ff"/></g>']
+];
+function gallery(){
+const root=document.createElement("div");root.className="sm-model-gallery";root.setAttribute("aria-label","Explore educational models");
+models.forEach(([name,art])=>{
+const b=document.createElement("button");b.type="button";b.className="sm-model";b.setAttribute("aria-label","Tilt "+name+" model");b.setAttribute("aria-pressed","false");
+const id="smModel"+Math.random().toString(36).slice(2);
+b.innerHTML='<svg viewBox="0 0 160 130" aria-hidden="true"><defs><radialGradient id="'+id+'" cx=".3" cy=".25" r=".8"><stop stop-color="#a5f3fc"/><stop offset=".5" stop-color="#38bdf8"/><stop offset="1" stop-color="#4338ca"/></radialGradient></defs>'+art.replaceAll("url(#G)","url(#"+id+")")+'</svg><span>'+name+'</span>';
+b.addEventListener("pointermove",e=>{if(e.pointerType==="touch"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const r=b.getBoundingClientRect();b.style.transform="rotateX("+((.5-(e.clientY-r.top)/r.height)*12)+"deg) rotateY("+(((e.clientX-r.left)/r.width-.5)*12)+"deg)";});
+b.addEventListener("pointerleave",()=>b.style.transform="");b.addEventListener("blur",()=>b.style.transform="");
+b.addEventListener("click",()=>{const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));b.style.transform=on?"rotateY(10deg) rotateX(5deg)":"";});
+root.append(b);
+});return root;
+}
+function mount(){
+const hero=document.querySelector(".sm-hero");if(hero&&!hero.querySelector(".sm-model-gallery"))hero.append(gallery());
+const view=document.getElementById("view");if(view&&view.children.length&&!view.querySelector(".sm-model-gallery")){
+const section=document.createElement("section");section.className="sm-model-section";const h=document.createElement("h2");h.textContent="3D Learning Lab";section.append(h,gallery());view.append(section);}
+}
+let queued=false;const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;mount();});};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",schedule,{once:true});else schedule();
+const view=document.getElementById("view");if(view)new MutationObserver(schedule).observe(view,{childList:true});
+})();
