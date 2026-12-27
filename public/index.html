@@ -18,21 +18,21 @@
   <meta property="og:description" content="StudyMeld पर हिंदी में Science और Maths सीखें। Interactive Labs, AI Doubt Solving, Online Tests और Digital Learning के साथ अपनी पढ़ाई को बेहतर बनाएँ।">
   <meta property="og:url" content="https://edufuture-1c3dd.web.app/"><meta property="og:image" content="https://edufuture-1c3dd.web.app/studymeld-social.svg"><meta property="og:image:alt" content="StudyMeld — Learn, Build, Grow"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://edufuture-1c3dd.web.app/studymeld-social.svg">
   <title>StudyMeld – Free Online Learning Platform</title>
-  <link rel="stylesheet" href="./style.css?v=studymeld-refresh-20261222">
-  <link rel="stylesheet" href="./redesign.css?v=studymeld-refresh-20261222">
-  <link rel="stylesheet" href="./landing.css?v=studymeld-refresh-20261222">
-  <link rel="stylesheet" href="./learning-lab.css?v=20261118-2">
-  <link rel="stylesheet" href="./edufuture-3d.css?v=studymeld-3d-20261222">
-  <link rel="stylesheet" href="./edufuture-next.css?v=studymeld-refresh-20261222">
-  <link rel="stylesheet" href="./studymeld.css?v=class-image-cards-1">
-  <link rel="stylesheet" href="./studymeld-polish.css?v=dashboard-batches-chat-20261222">
-  <link rel="stylesheet" href="./studymeld-learning-lab.css?v=20261222-1">
-  <link rel="stylesheet" href="./studymeld-global-accents.css?v=20261222-1">
-  <link rel="stylesheet" href="./studymeld-sky-blue-theme.css?v=20261223-1">
-  <link rel="stylesheet" href="./studymeld-final-polish.css?v=20261223-1">
-  <link rel="stylesheet" href="./studymeld-vibrant-redesign.css?v=20261224">  <link rel="stylesheet" href="./studymeld-production.css?v=20261224-1">
-  <link rel="stylesheet" href="./studymeld-dashboard-ux.css?v=20261224-1">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"><link rel="stylesheet" href="./studymeld-unified-design.css?v=20261225-3"><link rel="stylesheet" href="./studymeld-responsive-v18.css?v=18"></head>
+  <link rel="stylesheet" href="./style.css?v=19">
+  <link rel="stylesheet" href="./redesign.css?v=19">
+  <link rel="stylesheet" href="./landing.css?v=19">
+  <link rel="stylesheet" href="./learning-lab.css?v=19">
+  <link rel="stylesheet" href="./edufuture-3d.css?v=19">
+  <link rel="stylesheet" href="./edufuture-next.css?v=19">
+  <link rel="stylesheet" href="./studymeld.css?v=19">
+  <link rel="stylesheet" href="./studymeld-polish.css?v=19">
+  <link rel="stylesheet" href="./studymeld-learning-lab.css?v=19">
+  <link rel="stylesheet" href="./studymeld-global-accents.css?v=19">
+  <link rel="stylesheet" href="./studymeld-sky-blue-theme.css?v=19">
+  <link rel="stylesheet" href="./studymeld-final-polish.css?v=19">
+  <link rel="stylesheet" href="./studymeld-vibrant-redesign.css?v=19">  <link rel="stylesheet" href="./studymeld-production.css?v=19">
+  <link rel="stylesheet" href="./studymeld-dashboard-ux.css?v=19">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"><link rel="stylesheet" href="./studymeld-unified-design.css?v=19"><link rel="stylesheet" href="./studymeld-responsive-v18.css?v=19"></head>
 <body class="sm-page-home">
   <main id="publicHome" class="ef-public-home">
   <header class="sm-site-header">
@@ -176,7 +176,7 @@
   </div>
 
   <script type="module">
-    await import("./app.js?v=workspace-20261225-7").catch(error=>{
+    await import("./app.js?v=19").catch(error=>{
       console.error("StudyMeld application failed to load:",error);
       const home=document.getElementById("publicHome"),auth=document.getElementById("auth"),message=document.getElementById("authMessage");
       if(home)home.hidden=true;if(auth)auth.hidden=false;
@@ -184,12 +184,12 @@
     });
   </script>
   <script type="module" src="./question-bank-tools.js"></script>
-  <script defer src="./studymeld-demo.js?v=20261224-1"></script>
-  <script type="module" src="./ai-learning.js?v=chat-notes-20261225-5"></script>
-  <script type="module" src="./learning-lab.js?v=lab-visual-20261225-7"></script>
-  <script type="module" src="./jack-spoken.js?v=jack-path-20261225-4"></script>
-  <script type="module" src="./adaptive-learning.js?v=adaptive-20261209-3"></script>
-  <script type="module" src="./study-vault.js?v=vault-20261209-1"></script>
+  <script defer src="./studymeld-demo.js?v=19"></script>
+  <script type="module" src="./ai-learning.js?v=19"></script>
+  <script type="module" src="./learning-lab.js?v=19"></script>
+  <script type="module" src="./jack-spoken.js?v=19"></script>
+  <script type="module" src="./adaptive-learning.js?v=19"></script>
+  <script type="module" src="./study-vault.js?v=19"></script>
   <script type="module">
     const openGyan = event => { event.preventDefault(); event.stopImmediatePropagation(); window.location.href = "./learn.html"; };
     document.querySelectorAll("[data-pick-class]").forEach(button => button.addEventListener("click", () => {
@@ -204,15 +204,15 @@
       if (event.target.closest("[data-open-gyan]")) openGyan(event);
     }, true);
   </script>
-  <script defer src="./edufuture-immersive.js?v=lab-visual-repair-20261222-1"></script>
+  <script defer src="./edufuture-immersive.js?v=19"></script>
 
   <script type="module">
-    import {mountSkillsWorkspace,mountCertificateLookup,lookupCertificate} from "./skills-certification.js?v=skills-v17";
-    import {mountAdminWorkspace} from "./admin-director.js?v=skills-v17";
+    import {mountSkillsWorkspace,mountCertificateLookup,lookupCertificate} from "./skills-certification.js?v=19";
+    import {mountAdminWorkspace} from "./admin-director.js?v=19";
     import {getApps} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     const init = async () => {
-      await import("./app.js?v=workspace-20261225-7");
+      await import("./app.js?v=19");
       const app=getApps()[0];
       if(!app)return;
       const skills=document.getElementById("skillsMount"), admin=document.getElementById("directorMount");
