@@ -50,7 +50,8 @@ window.__efAskTutor = async ({ topic, tool = "tutor", language = "Hindi", depth 
   const data = { question, className: String(profile.className || className || sessionStorage.getItem("ef_guest_class") || localStorage.getItem("ef_selected_class") || "Class 10"), board: String(profile.board || ""), courseId: String(profile.courseId || ""), track, subject: "General study", topic: String(topic).slice(0, 160), tool, language: normalizedLanguage, depth: normalizedDepth, history: mappedHistory };
   if (attachment && attachment.mimeType === "application/pdf") data.document = attachment;
   else if (attachment) data.image = attachment;
-  const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/aiTutorChat", {
+  const endpointName = track === "board_prep" ? "askClass6to12StepTutor" : "learningTutor";
+  const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/" + endpointName, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
     body: JSON.stringify({ data })
