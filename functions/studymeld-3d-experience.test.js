@@ -63,6 +63,16 @@ test("generated skills courses must have 8–10 modules and 3–5 lessons per mo
  assert.match(director,/draftModules.length < 8/);
 });
 
+
+test("course cards disclose curriculum depth and keep Board Prep certificate-ineligible",()=>{
+ const batches=read("public/batches.js"),courses=read("public/courses.html"),server=read("functions/server.js");
+ assert.match(batches,/BOARD PREP · NO CERTIFICATE/);
+ assert.match(batches,/CURRICULUM EXPANSION IN PROGRESS/);
+ assert.match(courses,/Board Prep: this course builds school knowledge and progress; it does not issue a Skill Certificate/);
+ assert.match(courses,/Practical and Concept Viva approved/);
+ assert.match(server,/item\.curriculumStatus=item\.moduleCount>=8&&item\.lessonCount>=24/);
+});
+
 test("v20 service worker includes the interactive experience and session module",()=>{
  const sw=read("public/sw.js");
  assert.match(sw,/studymeld-static-v20/);
