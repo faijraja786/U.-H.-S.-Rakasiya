@@ -24,7 +24,8 @@ test("course entry waits for Firebase auth and uses real tutor backend actions",
  const page=read("public/learn.html"),client=read("public/learn-ai.js"),courseTutor=read("public/ai-learning.js"),server=read("functions/server.js");
  assert.match(page,/authLoadingOverlay/);assert.match(page,/sessionIdentity/);assert.doesNotMatch(page,/function mock\(topic/);
  assert.match(client,/onAuthStateChanged/);assert.match(client,/__efLearnAuthPromise/);assert.match(client,/Authorization/);
- assert.match(client,/askClass6to12StepTutor/);assert.match(client,/learningTutor/);\n assert.match(courseTutor,/askClass6to12StepTutor/);assert.match(courseTutor,/learningTutor/);assert.doesNotMatch(courseTutor,/api\\("aiTutorChat"/);
+ assert.match(client,/askClass6to12StepTutor/);assert.match(client,/learningTutor/);
+ assert.match(courseTutor,/askClass6to12StepTutor/);assert.match(courseTutor,/learningTutor/);assert.doesNotMatch(courseTutor,/api\("aiTutorChat"/);
  assert.match(server,/case "learningTutor":/);assert.match(server,/case "askClass6to12StepTutor":/);
 });
 
