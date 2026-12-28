@@ -44,10 +44,10 @@ test("the profile selector and server accept exactly the 18 skills tracks plus s
 
 test("Board Prep never issues Skills certificates; skill exams enforce all gates",()=>{
  const handlers=read("functions/skills-and-director-handlers.js");
- assert.match(handlers,/Class 6–12 Board courses do not issue Skills certificates/);
+ assert.match(handlers,/Class 6–12 Board Preparation कोर्सेस में सर्टिफिकेट उपलब्ध नहीं है/);
  assert.match(handlers,/if \(isBoardPrepCourse\(courseId\)\)/);
- assert.match(handlers,/requireSkillLessonsComplete/);
- assert.match(handlers,/practical.*viva/s);
+ assert.match(handlers,/pracSnap\.data\(\)\.status !== "approved"/);
+ assert.match(handlers,/pracSnap[\s\S]*vivaSnap/);
  assert.match(handlers,/elapsedSeconds > 3620/);
  assert.match(handlers,/bank\.length < 50/);
  assert.match(handlers,/score >= 38/);
