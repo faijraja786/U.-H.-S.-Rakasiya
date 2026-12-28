@@ -46,16 +46,18 @@ else pass("Backend CORS supports the Firebase site and explicitly configured add
 if (!server.includes('case "aiTutorChat":')) fail("AI Tutor backend action is missing.");
 else pass("AI Tutor backend action is present.");
 
-if (!learn.includes('src="./learn-ai.js') || !learnAI.includes("/api/aiTutorChat")) fail("Learning Space is not wired to the authenticated AI Tutor API.");
+if (!learn.includes('src="./learn-ai.js') || !learnAI.includes("askClass6to12StepTutor") || !learnAI.includes("learningTutor") || !server.includes('case "askClass6to12StepTutor":') || !server.includes('case "learningTutor":')) fail("Learning Space is not wired to the authenticated board and skills tutor APIs.");
 else pass("Learning Space AI Tutor calls the authenticated backend.");
 
 if (!/history:messages(?:\.slice\(chatStart\))?\.slice\(-13,-1\)/.test(learn) || learn.includes('answer=mock(topic,tool,$("#language").value,$("#depth").value)')) fail("Learning Space study tools are not routed through live AI.");
 else pass("Learning Space study tools use the live AI backend instead of mock answers.");
 
-if (!learnAI.includes("signInAnonymously") || !learnAI.includes("Authorization")) fail("Learning Space guest authentication or bearer token wiring is missing.");
+if (!learnAI.includes("signInAnonymously") || !learnAI.includes("Authorization") || !learnAI.includes("__efLearnAuthPromise") || learn.includes("function mock(topic")) fail("Learning Space auth persistence or live tutor wiring is missing.");
 else pass("Learning Space supports Firebase guest auth and bearer-token API calls.");
 
 if (!sw.includes('"./learn-ai.js"')) fail("Service worker does not precache the Learning Space AI client.");
+if (!homepage.includes('id="sm3dHero"') || !homepage.includes("studymeld-3d.js?v=20") || !sw.includes("studymeld-static-v20") || !sw.includes("studymeld-lab-3d.js?v=20")) fail("Three.js experience or v20 cache assets are missing.");
+else pass("Three.js experience and v20 service-worker cache are wired.");
 else pass("Service worker precaches the Learning Space AI client.");
 
 const htmlFiles = [];
