@@ -4,7 +4,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [feature/complete-dashboards, main, feature/studymeld-3d-pw-course-architecture]
   push:
-    branches: [feature/studymeld-batches-admin-3d-20261222]
+    branches: [feature/studymeld-batches-admin-3d-20261222, feature/studymeld-3d-pw-course-architecture]
 jobs:
   validate:
     runs-on: ubuntu-latest
