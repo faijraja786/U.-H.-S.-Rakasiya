@@ -2364,8 +2364,8 @@ app.get("/api/public/course-catalog", async (req,res) => {
       db.collection("courseProjects").get(),
       db.collection("courseExams").get()
     ]);
-    const lessonCounts=new Map();
-    for(const doc of lessonSnap.docs){const courseId=doc.data().courseId;lessonCounts.set(courseId,(lessonCounts.get(courseId)||0)+1);}
+    const lessonCounts=new Map(),lessonSections=new Map();
+    for(const doc of lessonSnap.docs){const courseId=doc.data().courseId;lessonCounts.set(courseId,(lessonCounts.get(courseId)||0)+1);const section=String(doc.data().section||"").trim();if(section){if(!lessonSections.has(courseId))lessonSections.set(courseId,new Set());lessonSections.get(courseId).add(section);}}
     const assessmentIds=new Set(assessmentSnap.docs.filter(doc=>doc.data().status==="published").map(doc=>doc.id));
     const projectIds=new Set(projectSnap.docs.filter(doc=>doc.data().status==="published").map(doc=>doc.id));
     const finalExamIds=new Set(examSnap.docs.filter(doc=>doc.data().status==="published"&&(doc.data().questions||[]).length===50).map(doc=>doc.id));
@@ -2373,6 +2373,9 @@ app.get("/api/public/course-catalog", async (req,res) => {
       const schoolBatch=schoolCurriculum[item.id],aiBatch=aiAcademyCurriculum.find(batch=>batch.id===item.id),starterBatch=starterCurriculum.curriculum.find(batch=>batch.courseId===item.id);
       const expectedLessons=schoolBatch?.lessons.length||aiBatch?.lessons.length||starterBatch?.lessons.length||0;
       item.lessonCount=lessonCounts.get(item.id)||expectedLessons;
+      const expectedSections=schoolBatch?.lessons?.map(lesson=>lesson.section)||aiBatch?.lessons?.map(lesson=>lesson.section)||[];
+      item.moduleCount=lessonSections.get(item.id)?.size||new Set(expectedSections.filter(Boolean)).size||0;
+      item.curriculumStatus=item.moduleCount>=8&&item.lessonCount>=24?"deep":"expansion_required";
       item.hasModuleAssessment=assessmentIds.has(item.id)||!!schoolBatch?.assessment?.length||!!aiBatch?.assessment?.length||!!starterCurriculum.examBank[item.id]?.length;
       item.hasProject=projectIds.has(item.id)||!!schoolBatch?.project||!!aiBatch?.project||!!starterBatch;
       item.hasFinalExam=finalExamIds.has(item.id);
