@@ -1,3 +1,5 @@
+const { canHandleAction, handleExtendedAction } = require("./skills-and-director-handlers");
+
 const express = require("express");
 const cors = require("cors");
 const { initializeApp, cert, getApps } = require("firebase-admin/app");
@@ -303,6 +305,20 @@ async function ensureCourseCurriculum(courseId, uid) {
 async function run(name, req) {
   const uid = req.user.uid;
   const d = req.body && req.body.data && typeof req.body.data === "object" ? req.body.data : {};
+  if (canHandleAction(name)) {
+    return handleExtendedAction(name, req, {
+      db,
+      FieldValue,
+      fail,
+      requireAdmin,
+      requireRegisteredStudent,
+      isBoardPrepCourse,
+      requireSkillLessonsComplete,
+      recordAdminActivity,
+      learningModelRequest,
+      starterCurriculum
+    });
+  }
   switch (name) {
     case "ensureStudentRole": {
       const ref = db.doc("roles/" + uid);
