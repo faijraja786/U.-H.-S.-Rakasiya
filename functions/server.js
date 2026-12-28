@@ -339,11 +339,13 @@ async function run(name, req) {
       const currentRole = await roleOf(uid);
       if (currentRole !== "student") fail("permission-denied", "केवल Student अपना profile पूरा कर सकता है।");
       const displayName = String(d.displayName || "").trim().replace(/\s+/g, " ").slice(0, 80);
-      const allowedPaths = new Set(["school","spoken-english","artificial-intelligence","python-programming","html-css","javascript","law-awareness","digital-literacy","computer-basics","communication-skills"]);
-      const learningPaths = [...new Set((Array.isArray(d.learningPaths) ? d.learningPaths : []).filter(x => allowedPaths.has(String(x))))];
+      const allowedPaths = new Set(["school","spoken-english","prompt-engineering","ai-workflow-automation","ai-content-media","ai-agents-chatbots","rag","python-ai-data","fine-tuning","machine-learning","deep-learning","natural-language-processing","computer-vision","data-science-analytics","ai-ethics-safety","voice-audio-ai","vector-databases","mlops","web-development"]);
+      const legacyPathMap = {"artificial-intelligence":"prompt-engineering","python-programming":"python-ai-data","html-css":"web-development","javascript":"web-development","law-awareness":"ai-ethics-safety","digital-literacy":"ai-ethics-safety","computer-basics":"python-ai-data","communication-skills":"spoken-english"};
+      const requestedPaths = (Array.isArray(d.learningPaths) ? d.learningPaths : []).map(x => legacyPathMap[String(x)] || String(x));
+      const learningPaths = [...new Set(requestedPaths.filter(x => allowedPaths.has(x)))];
       const hasSchool = learningPaths.includes("school");
       const className = hasSchool ? String(d.className || "").trim().slice(0, 30) : "";
-      const boardOptions = ["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"];
+      const boardOptions = ["CBSE","Bihar Board","UP Board","Jharkhand Board","ICSE","Maharashtra Board","Other State Board"];
       const board = hasSchool && boardOptions.includes(d.board) ? d.board : "";
       const mediumOptions = ["Hindi","English","Hinglish"];
       const medium = hasSchool && mediumOptions.includes(d.medium) ? d.medium : "";
