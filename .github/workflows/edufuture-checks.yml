@@ -1,9 +1,9 @@
 name: EduFuture checks
 on:
   push:
-    branches: [feature/complete-dashboards]
+    branches: [feature/complete-dashboards, studymeld-rebrand-20261222, fix/studymeld-full-learning-experience, feature/studymeld-3d-pw-course-architecture]
   pull_request:
-    branches: [feature/complete-dashboards]
+    branches: [feature/complete-dashboards, main]
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -15,9 +15,30 @@ jobs:
       - name: Install API dependencies
         working-directory: functions
         run: npm install
-      - name: Check JavaScript syntax
+      - name: Refresh vulnerable transitive dependencies and report audit
+        working-directory: functions
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e "const a=require('/tmp/npm-audit.json'); const out={metadata:a.metadata?.vulnerabilities,advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,via:v.via.map(x=>typeof x==='string'?x:{title:x.title,url:x.url,range:x.range}),fixAvailable:v.fixAvailable}))}; console.log(JSON.stringify(out,null,2))"
+          npm audit --audit-level=moderate
+      - name: Run API and curriculum tests
+        working-directory: functions
+        run: npm test
+      - name: Check JavaScript syntax and project structure
         run: |
           node --check functions/server.js
+          node --check functions/school-curriculum.js
+          node --check functions/starter-curriculum.js
+          node --check public/batches.js
           node --input-type=module --check < public/app.js
+          node --input-type=module --check < public/learn-ai.js
+          node --input-type=module --check < public/ai-learning.js
+          node --input-type=module --check < public/learning-lab.js
+          node --input-type=module --check < public/studymeld-3d.js
+          node --input-type=module --check < public/studymeld-lab-3d.js
+          node --input-type=module --check < public/session-state.js
+          node --input-type=module --check < public/batches.js
           node --check public/sw.js
+          node --check scripts/check-edufuture.mjs
+          node scripts/check-edufuture.mjs
           node -e "JSON.parse(require('fs').readFileSync('public/manifest.webmanifest','utf8'))"

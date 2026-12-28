@@ -1,16 +1,16 @@
 {
-  "name": "EduFuture • U.H.S. Rakasiya",
-  "short_name": "EduFuture",
-  "description": "Smart Learning Portal",
+  "name": "StudyMeld • Learn, Build, Grow",
+  "short_name": "StudyMeld",
+  "description": "StudyMeld Learning Platform",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f7fc",
-  "theme_color": "#ffffff",
+  "background_color": "#F8FAFC",
+  "theme_color": "#4F46E5",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./studymeld-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

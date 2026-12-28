@@ -1,0 +1,8 @@
+import {getApps,initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {firebaseConfig} from "./firebase-config.js";
+const app=getApps()[0]||initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),badge=document.getElementById("smSessionBadge");
+document.body.dataset.authState="loading";
+if(badge){badge.textContent="Checking your session…";badge.dataset.state="loading";}
+let settled=false;const unsubscribe=onAuthStateChanged(auth,async user=>{if(settled)return;settled=true;try{let profile={};if(user){try{const snap=await getDoc(doc(db,"roles",user.uid));if(snap.exists())profile=snap.data();}catch(error){console.warn("StudyMeld profile lookup unavailable:",error);}}const name=profile.displayName||user?.displayName||user?.email||"Guest learner";const goal=[profile.className,profile.board,profile.learningPaths?.some(path=>path!=="school")&&!profile.className?"Skills Track":""].filter(Boolean).join(" • ")||(user?"Choose a learning goal":"Guest learning");if(badge){badge.textContent="Hi, "+name+" · "+goal;badge.dataset.state=user?"signed-in":"guest";}document.body.dataset.authState="ready";document.dispatchEvent(new CustomEvent("studymeld:auth-ready",{detail:{user,profile}}));}catch(error){if(badge){badge.textContent="Session details unavailable";badge.dataset.state="error";}document.body.dataset.authState="ready";}finally{unsubscribe();}},error=>{if(badge){badge.textContent="Session check unavailable";badge.dataset.state="error";}document.body.dataset.authState="ready";});
