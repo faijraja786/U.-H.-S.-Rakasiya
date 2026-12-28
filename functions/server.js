@@ -1358,6 +1358,8 @@ async function run(name, req) {
       const ref=await db.collection("studentLearning").doc(uid).collection("notes").add({className,subject,topic,notes,createdAt:FieldValue.serverTimestamp()});
       return {id:ref.id,className,subject,topic,notes};
     }
+    case "learningTutor":
+    case "askClass6to12StepTutor":
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
@@ -2474,7 +2476,7 @@ app.post("/api/notice-upload/:id", express.raw({type:"application/octet-stream",
 app.post("/api/:name", authenticate, async (req, res) => {
   if (["generateQuestionDraft","generatePracticeFromAnswer"].includes(req.params.name)) { req.setTimeout(180000); res.setTimeout(180000); }
   if (req.params.name === "generateAiNotes") { req.setTimeout(300000); res.setTimeout(300000); }
-  if (req.params.name === "aiTutorChat") { req.setTimeout(110000); res.setTimeout(110000); }
+  if (["aiTutorChat","learningTutor","askClass6to12StepTutor"].includes(req.params.name)) { req.setTimeout(110000); res.setTimeout(110000); }
   if (req.params.name === "adminGenerateMedia") { req.setTimeout(300000); res.setTimeout(300000); }
   try {
     const data = await run(req.params.name, req);
