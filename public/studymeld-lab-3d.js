@@ -1,5 +1,4 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-export function mountStudyMeldLab3D(host){
+export async function mountStudyMeldLab3D(host){
  if(!host||host.dataset.sm3dMounted==="true")return;host.dataset.sm3dMounted="true";
  const low=Number(navigator.deviceMemory||8)<=4||matchMedia("(prefers-reduced-motion: reduce)").matches;
  host.className="sm3d-lab panel";
@@ -37,6 +36,7 @@ export function mountStudyMeldLab3D(host){
  };
  if(low||!("WebGLRenderingContext" in window))fallback();
  else try{
+  const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,0,7);renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));renderer.setClearColor(0,0);stage.replaceChildren(renderer.domElement);scene.add(new THREE.AmbientLight(0xffffff,1.5));const light=new THREE.PointLight(0x38bdf8,30,20);light.position.set(3,4,5);scene.add(light);root=new THREE.Group();scene.add(root);rebuild();
   const resize=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};new ResizeObserver(resize).observe(stage);resize();
   stage.addEventListener("pointerdown",e=>{drag=true;lx=e.clientX;ly=e.clientY;});stage.addEventListener("pointermove",e=>{if(!drag)return;ty+=(e.clientX-lx)*.008;tx+=(e.clientY-ly)*.008;lx=e.clientX;ly=e.clientY;});stage.addEventListener("pointerup",()=>drag=false);stage.addEventListener("pointercancel",()=>drag=false);stage.addEventListener("wheel",e=>{camera.position.z=Math.max(4,Math.min(11,camera.position.z+e.deltaY*.004));},{passive:true});
