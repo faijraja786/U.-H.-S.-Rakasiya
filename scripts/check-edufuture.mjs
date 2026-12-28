@@ -15,6 +15,7 @@ const homepage = read("public/index.html");
 const courses = read("public/courses.html");
 const learn = read("public/learn.html");
 const learnAI = read("public/learn-ai.js");
+const aiLearning = read("public/ai-learning.js");
 
 const clientCalls = [...new Set([...app.matchAll(/\bcall\(\s*["']([^"']+)["']/g)].map(match => match[1]))];
 const serverCases = new Set([...server.matchAll(/\bcase\s+["']([^"']+)["']\s*:/g)].map(match => match[1]));
@@ -46,7 +47,7 @@ else pass("Backend CORS supports the Firebase site and explicitly configured add
 if (!server.includes('case "aiTutorChat":')) fail("AI Tutor backend action is missing.");
 else pass("AI Tutor backend action is present.");
 
-if (!learn.includes('src="./learn-ai.js') || !learnAI.includes("askClass6to12StepTutor") || !learnAI.includes("learningTutor") || !server.includes('case "askClass6to12StepTutor":') || !server.includes('case "learningTutor":')) fail("Learning Space is not wired to the authenticated board and skills tutor APIs.");
+if (!learn.includes('src="./learn-ai.js') || !learnAI.includes("askClass6to12StepTutor") || !learnAI.includes("learningTutor") || !aiLearning.includes("askClass6to12StepTutor") || !aiLearning.includes("learningTutor") || !server.includes('case "askClass6to12StepTutor":') || !server.includes('case "learningTutor":')) fail("Learning Space is not wired to the authenticated board and skills tutor APIs.");
 else pass("Learning Space AI Tutor calls the authenticated backend.");
 
 if (!/history:messages(?:\.slice\(chatStart\))?\.slice\(-13,-1\)/.test(learn) || learn.includes('answer=mock(topic,tool,$("#language").value,$("#depth").value)')) fail("Learning Space study tools are not routed through live AI.");
