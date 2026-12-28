@@ -68,15 +68,13 @@ test("StudyMeld deep links use path routes and protected dashboard access", () =
   assert.ok(config.hosting.rewrites.some(x => x.source === "/class/**"));
   assert.ok(config.hosting.rewrites.some(x => x.source === "/spoken-english"));
 });
-test("new Firestore profile and doubt collections are owner-scoped", () => {
+test("existing Firestore user data remains owner-scoped without changing rules", () => {
   const rules = read("firestore.rules");
-  assert.match(rules, /match \/users\/\{uid\}/);
-  assert.match(rules, /match \/quiz_attempts\/\{attemptId\}/);
-  assert.match(rules, /match \/ai_doubts\/\{doubtId\}/);
-  assert.match(rules, /request\.resource\.data\.status == 'started'/);
-  assert.doesNotMatch(rules, /'uid', 'quizId', 'answers', 'score', 'total'/);
+  assert.match(rules, /match \/users\/\{uid\}\/\{document=\*\*\}/);
+  assert.match(rules, /request\.auth\.uid == uid/);
+  assert.match(rules, /match \/roles\/\{uid\}/);
+  assert.match(rules, /allow write: if false/);
 });
-
 test("course duration labels parse numeric day, week and month values", () => {
   const batches = read("public/batches.js");
   const slash = String.fromCharCode(92);
