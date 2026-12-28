@@ -1,7 +1,7 @@
 name: EduFuture checks
 on:
   push:
-    branches: [feature/complete-dashboards, studymeld-rebrand-20261222, fix/studymeld-full-learning-experience]
+    branches: [feature/complete-dashboards, studymeld-rebrand-20261222, fix/studymeld-full-learning-experience, feature/studymeld-3d-pw-course-architecture]
   pull_request:
     branches: [feature/complete-dashboards, main]
 jobs:
