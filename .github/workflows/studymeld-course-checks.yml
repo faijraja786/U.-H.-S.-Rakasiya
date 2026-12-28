@@ -17,6 +17,15 @@ jobs:
           python-version: "3.11"
       - name: Check backend JavaScript syntax
         run: node --check functions/server.js
+      - name: Check new StudyMeld browser modules
+        run: |
+          node --input-type=module --check < public/learn-ai.js
+          node --input-type=module --check < public/ai-learning.js
+          node --input-type=module --check < public/learning-lab.js
+          node --input-type=module --check < public/studymeld-3d.js
+          node --input-type=module --check < public/studymeld-lab-3d.js
+          node --input-type=module --check < public/session-state.js
+          node --input-type=module --check < public/batches.js
       - name: Check student dashboard JavaScript syntax
         run: node --check public/app.js
       - name: Validate page HTML and inline JavaScript
@@ -41,7 +50,7 @@ jobs:
                   if tag == "script" and self.in_script:
                       self.scripts.append("".join(self.current))
                       self.in_script = False
-          pages = ["public/index.html", "public/courses.html", "public/verify-certificate.html", "public/course-admin.html", "public/course-content-admin.html", "public/privacy.html"]
+          pages = ["public/index.html", "public/learn.html", "public/study.html", "public/courses.html", "public/verify-certificate.html", "public/course-admin.html", "public/course-content-admin.html", "public/privacy.html"]
           count = 0
           for name in pages:
               parser = Check()
