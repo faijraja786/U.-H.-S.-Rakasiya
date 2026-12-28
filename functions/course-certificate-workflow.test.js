@@ -47,6 +47,6 @@ test("students see pending status and Admin has a one-click approval action",()=
 
 test("course details do not promise Skill Certificates to Board Prep students",()=>{
   assert.match(examPage,/Board Prep: this course builds school knowledge and progress; it does not issue a Skill Certificate/);
-  assert.match(examPage,/Skill Certification: complete all lessons, pass the 50-question final test/);
+  assert.match(examPage,/Skills Track: complete 100% of lessons, get Practical and Concept Viva approved, then pass 50 MCQs/);
   assert.match(examPage,/Admin approval before a certificate is issued/);
 });
