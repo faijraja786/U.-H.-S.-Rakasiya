@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/complete-dashboards, studymeld-rebrand-20261222, fix/studymeld-full-learning-experience]
   pull_request:
-    branches: [feature/complete-dashboards]
+    branches: [feature/complete-dashboards, main]
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -32,6 +32,12 @@ jobs:
           node --check public/batches.js
           node --input-type=module --check < public/app.js
           node --input-type=module --check < public/learn-ai.js
+          node --input-type=module --check < public/ai-learning.js
+          node --input-type=module --check < public/learning-lab.js
+          node --input-type=module --check < public/studymeld-3d.js
+          node --input-type=module --check < public/studymeld-lab-3d.js
+          node --input-type=module --check < public/session-state.js
+          node --input-type=module --check < public/batches.js
           node --check public/sw.js
           node --check scripts/check-edufuture.mjs
           node scripts/check-edufuture.mjs
