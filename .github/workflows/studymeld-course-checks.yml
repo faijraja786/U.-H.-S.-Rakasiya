@@ -1,7 +1,7 @@
 name: StudyMeld course and certificate checks
 on:
   push:
-    branches: [studymeld-courses-certificates, studymeld-visual-overhaul-20261222]
+    branches: [studymeld-courses-certificates, studymeld-visual-overhaul-20261222, feature/studymeld-3d-pw-course-architecture]
   pull_request:
     branches: [studymeld-rebrand-20261222, studymeld-courses-certificates, feature/complete-dashboards, main]
 jobs:
