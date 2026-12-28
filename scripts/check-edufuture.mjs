@@ -56,10 +56,10 @@ else pass("Learning Space study tools use the live AI backend instead of mock an
 if (!learnAI.includes("signInAnonymously") || !learnAI.includes("Authorization") || !learnAI.includes("__efLearnAuthPromise") || learn.includes("function mock(topic")) fail("Learning Space auth persistence or live tutor wiring is missing.");
 else pass("Learning Space supports Firebase guest auth and bearer-token API calls.");
 
-if (!sw.includes('"./learn-ai.js"')) fail("Service worker does not precache the Learning Space AI client.");
+if (!sw.includes('"./learn-ai.js?v=20"')) fail("Service worker does not precache the versioned Learning Space AI client.");
+else pass("Service worker precaches the versioned Learning Space AI client.");
 if (!homepage.includes('id="sm3dHero"') || !homepage.includes("studymeld-3d.js?v=20") || !sw.includes("studymeld-static-v20") || !sw.includes("studymeld-lab-3d.js?v=20")) fail("Three.js experience or v20 cache assets are missing.");
 else pass("Three.js experience and v20 service-worker cache are wired.");
-else pass("Service worker precaches the Learning Space AI client.");
 
 const htmlFiles = [];
 function walk(dir) {
