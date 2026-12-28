@@ -55,11 +55,12 @@ test("Board Prep never issues Skills certificates; skill exams enforce all gates
 });
 
 test("generated skills courses must have 8–10 modules and 3–5 lessons per module",()=>{
- const server=read("functions/server.js");
+ const server=read("functions/server.js"),director=read("functions/skills-and-director-handlers.js");
  assert.match(server,/8-10 modules with 3-5 lessons per module/);
  assert.match(server,/moduleLessonCounts\.some\(count=>count<3\|\|count>5\)/);
  assert.match(server,/moduleCounts\.size<8\|\|moduleCounts\.size>10/);
  assert.match(server,/lessons\.length<24\|\|lessons\.length>50/);
+ assert.match(director,/draftModules.length < 8/);
 });
 
 test("v20 service worker includes the interactive experience and session module",()=>{
