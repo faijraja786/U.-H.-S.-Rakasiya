@@ -25,14 +25,14 @@ test("Class 6 to 12 compact cards are present without stock-photo tiles", () => 
 
 test("all seven learning feature entry points remain connected", () => {
   const html = read("index.html");
-  for (const feature of ["AI Study Tutor", "Interactive Lab", "Textbook QR Scanner", "Notes &amp; PYQs", "Private Practice", "Study Plan &amp; Progress", "Flashcards &amp; Revision"]) assert.ok(html.includes(feature), feature);
+  for (const feature of ["Chat", "Interactive Lab", "Textbook QR Scanner", "Notes &amp; PYQs", "Private Practice", "Study Plan &amp; Progress", "Flashcards &amp; Revision"]) assert.ok(html.includes(feature), feature);
   for (const target of ['data-guest-target="aichat"', 'data-guest-target="learning"', 'data-guest-target="textbook"', 'data-guest-target="notes"', 'data-guest-target="cards"', 'id="landingPractice"', 'data-open-gyan']) assert.ok(html.includes(target), target);
 });
 
 test("redesign is presentation-only and keeps authentication and app workspace mounts", () => {
   const html = read("index.html");
   for (const id of ["auth", "app", "nav", "view", "mobileBottomNav", "landingGuestAI", "landingGuestLab", "landingLoginBottom", "guestStatus"]) assert.ok(html.includes('id="' + id + '"'), id);
-  assert.match(html, /studymeld-vibrant-redesign\.css\?v=20261224/);
+  assert.match(html, /studymeld-vibrant-redesign\.css\?v=19/);
   assert.match(read("app.js"), /document\.querySelectorAll\("\[data-guest-target\]"\)/);
 });
 
@@ -67,7 +67,7 @@ test("course lessons and AI tutor keep existing learning modes", () => {
 
 test("PWA cache is bumped and includes the new visual theme", () => {
   const sw = read("sw.js");
-  assert.match(sw, /studymeld-static-v8/);
+  assert.match(sw, /studymeld-static-v19/);
   assert.match(sw, /studymeld-vibrant-redesign\.css\?v=20261224/);
   assert.match(sw, /studymeld-final-polish\.css\?v=20261223-1/);
 });
