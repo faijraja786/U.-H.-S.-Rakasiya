@@ -9,9 +9,17 @@ const db = getFirestore(app);
 
 function firstAuthState() {
   return new Promise((resolve, reject) => {
-    let unsubscribe = () => {};
-    const timeout = setTimeout(() => { unsubscribe(); reject(new Error("Firebase sign-in took too long. Please reload and try again.")); }, 15000);
-    unsubscribe = onAuthStateChanged(auth, user => { clearTimeout(timeout); unsubscribe(); resolve(user); }, error => { clearTimeout(timeout); unsubscribe(); reject(error); });
+    let unsubscribe = null, settled = false;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      unsubscribe?.();
+      callback(value);
+    };
+    const timeout = setTimeout(() => finish(reject, new Error("Firebase sign-in took too long. Please reload and try again.")), 15000);
+    unsubscribe = onAuthStateChanged(auth, user => finish(resolve, user), error => finish(reject, error));
+    if (settled) unsubscribe();
   });
 }
 
