@@ -344,7 +344,7 @@ async function handleExtendedAction(name, req, deps) {
 
       const draft = snap.data();
       const draftModules = Array.isArray(draft.content?.modules) ? draft.content.modules : [];
-      if (draftModules.length < 8 || draftModules.length > 10 || draftModules.some(module => !Array.isArray(module.lessons) || module.lessons.length < 3 || module.lessons.length > 5 || module.lessons.some(lesson => String(lesson.body||"").trim().split(/\\s+/).length < 100))) fail("failed-precondition", "AI Teaching Director drafts need 8–10 modules with 3–5 lessons per module before publishing.");
+      if (draftModules.length < 8 || draftModules.length > 10 || draftModules.some(module => !Array.isArray(module.lessons) || module.lessons.length < 3 || module.lessons.length > 5 || module.lessons.some(lesson => String(lesson.body||"").trim().split(/\s+/).length < 100))) fail("failed-precondition", "AI Teaching Director drafts need 8–10 modules with 3–5 lessons per module before publishing.");
       const slug = draft.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
       await db.doc("courseCatalog/" + slug).set({
