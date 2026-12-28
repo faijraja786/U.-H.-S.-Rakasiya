@@ -181,7 +181,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileName").textContent=displayName;
     $("profileEmail").textContent=u.email||"";
     if($("profileClass"))$("profileClass").textContent=[profile.className,profile.board,profile.medium].filter(Boolean).join(" • ");
-    const goalPill=$("activeGoalPill");if(goalPill)goalPill.textContent=profile.learningPaths?.includes("skill_cert")&&!profile.className?"Skills Track":[profile.className,profile.board].filter(Boolean).join(" • ")||"Choose a learning goal";
+    const goalPill=$("activeGoalPill");if(goalPill)goalPill.textContent=profile.learningPaths?.some(path=>path!=="school")&&!profile.className?"Skills Track":[profile.className,profile.board].filter(Boolean).join(" • ")||"Choose a learning goal";
     $("profileRole").textContent=role==="superadmin"?"Super Admin":role==="admin"?"Admin":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("askTutorQuick").hidden=role!=="student";
@@ -216,17 +216,27 @@ function continuePendingCourseEnrollment(){
 async function showStudentProfileSetup(current,profile={}){
   const tracks=[
     ["school","School Classes (6–12)","Class-wise learning, board and subject support"],
-    ["spoken-english","Spoken English","Speaking, vocabulary, grammar and Jack practice"],
-    ["artificial-intelligence","Artificial Intelligence","AI concepts and responsible AI"],
-    ["python-programming","Python Programming","Learn coding from the basics"],
-    ["html-css","HTML & CSS","Create and style websites"],
-    ["javascript","JavaScript","Make websites interactive"],
-    ["law-awareness","Law Awareness","Understand rights and public services"],
-    ["digital-literacy","Digital Literacy","Internet safety and digital skills"],
-    ["computer-basics","Computer Basics","Hardware, software and everyday computer use"],
-    ["communication-skills","Communication Skills","Confidence, presentation and interview practice"]
+    ["spoken-english","Spoken English","A1 foundations, conversation and speaking practice"],
+    ["prompt-engineering","Prompt Engineering","Write, test and improve reliable AI prompts"],
+    ["ai-workflow-automation","AI Workflow Automation","Design safe, useful no-code and code workflows"],
+    ["ai-content-media","AI Content & Media","Create and evaluate text, image and media workflows"],
+    ["ai-agents-chatbots","AI Agents & Chatbots","Build assistants with tools and clear safeguards"],
+    ["rag","Retrieval-Augmented Generation (RAG)","Connect language models to trusted information"],
+    ["python-ai-data","Python for AI & Data","Programming, data handling and practical projects"],
+    ["fine-tuning","Fine-Tuning & Model Customization","Understand datasets, adaptation and evaluation"],
+    ["machine-learning","Machine Learning","Learn data, features, training and evaluation"],
+    ["deep-learning","Deep Learning","Explore neural networks and model training"],
+    ["natural-language-processing","Natural Language Processing","Work with text, language and evaluation"],
+    ["computer-vision","Computer Vision","Understand image data and visual models"],
+    ["data-science-analytics","Data Science & Analytics","Explore data cleaning, analysis and communication"],
+    ["ai-ethics-safety","AI Ethics & Safety","Privacy, fairness, security and human oversight"],
+    ["voice-audio-ai","Voice & Audio AI","Speech, audio processing and responsible use"],
+    ["vector-databases","Vector Databases","Embeddings, similarity search and data design"],
+    ["mlops","MLOps","Model testing, deployment and monitoring"],
+    ["web-development","Web Development","Build accessible websites with HTML, CSS and JavaScript"]
   ];
-  const existing=Array.isArray(profile.learningPaths)&&profile.learningPaths.length?profile.learningPaths:(profile.className?["school"]:[]);
+  const legacyMap={"artificial-intelligence":"prompt-engineering","python-programming":"python-ai-data","html-css":"web-development","javascript":"web-development","law-awareness":"ai-ethics-safety","digital-literacy":"ai-ethics-safety","computer-basics":"python-ai-data","communication-skills":"spoken-english"};
+  const existing=Array.isArray(profile.learningPaths)&&profile.learningPaths.length?profile.learningPaths.map(x=>legacyMap[x]||x):(profile.className?["school"]:[]);
   const selected=new Set(existing);
   const options=tracks.map(([id,label,description])=>'<label class="profile-track-option"><input type="checkbox" name="learningPath" value="'+id+'" '+(selected.has(id)?"checked":"")+'><span><b>'+esc(label)+'</b><small>'+esc(description)+'</small></span></label>').join("");
   panel("Choose Your Learning Path",'<div class="profile-setup-card"><span class="eyebrow">STUDYMELD • PERSONAL LEARNING SETUP</span><h2>What would you like to learn?</h2><p>Select one or more learning paths, then use the Save &amp; Continue button at the bottom to finish this one-time setup and open your dashboard.</p><label for="studentFullName">Full Name</label><input id="studentFullName" maxlength="80" value="'+esc(profile.displayName||current.displayName||"")+'" placeholder="Your full name"><fieldset class="profile-track-fieldset"><legend>Choose your interests</legend><div class="profile-track-grid">'+options+'</div></fieldset><section id="schoolDetails" class="profile-school-details"><h3>School details</h3><p>These are needed only if you select School Classes.</p><label for="studentClassName">Class</label><select id="studentClassName">'+[6,7,8,9,10,11,12].map(n=>'<option value="Class '+n+'" '+(String(profile.className||"Class 10").toLowerCase().includes(String(n))?"selected":"") +'>Class '+n+'</option>').join("")+'</select><label for="studentBoard">Board</label><select id="studentBoard">'+["CBSE","Bihar Board","UP Board","Jharkhand Board","ICSE","Maharashtra Board","Other State Board"].map(x=>'<option '+((profile.board||"Bihar Board")===x?"selected":"")+'>'+x+'</option>').join("")+'</select><label for="studentMedium">Learning Medium</label><select id="studentMedium">'+["Hindi","English","Hinglish"].map(x=>'<option '+((profile.medium||"Hindi")===x?"selected":"")+'>'+x+'</option>').join("")+'</select></section><section class="profile-batch-details"><label class="profile-batch-choice"><input type="checkbox" id="batchInterest" '+(profile.batchInterest===true?"checked":"")+'> I am interested in joining a guided batch when one is available</label><div id="batchDetails" '+(profile.batchInterest===true?"":"hidden")+'><label for="batchCategory">Which batch interests you?</label><select id="batchCategory"><option value="spoken-english" '+(profile.batchCategory==="spoken-english"?"selected":"")+'>Spoken English</option><option value="programming" '+(profile.batchCategory==="programming"?"selected":"")+'>Programming</option><option value="school" '+(profile.batchCategory==="school"?"selected":"")+'>School support</option><option value="other" '+(profile.batchCategory==="other"?"selected":"")+'>Other</option></select><p class="hint">This saves your interest only. It does not book a batch; available schedules will be shown after they are published.</p></div></section><label for="spokenEnglishLevel">Spoken English level (if selected)</label><select id="spokenEnglishLevel"><option value="beginner" '+(profile.spokenEnglishLevel==="beginner"?"selected":"")+'>Beginner</option><option value="intermediate" '+(profile.spokenEnglishLevel==="intermediate"?"selected":"")+'>Intermediate</option><option value="advanced" '+(profile.spokenEnglishLevel==="advanced"?"selected":"")+'>Advanced</option></select><button id="saveStudentProfile" class="success-action" style="position:sticky;bottom:12px;z-index:5;width:100%;box-shadow:0 8px 24px rgba(10,55,105,.22)">Save &amp; Continue to Dashboard</button><p id="profileSetupStatus" class="hint" role="status"></p></div>');
