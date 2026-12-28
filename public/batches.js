@@ -123,7 +123,7 @@ onAuthStateChanged(auth,async user=>{
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload.error?.message||"Role verification failed.");
    state.role=payload.data?.role||"student";
-   try{const enrollToken=await user.getIdToken();const er=await fetch(API_BASE.replace(/\\/+$/,"")+"/api/getMyCourseEnrollments",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+enrollToken},body:JSON.stringify({data:{}})});const ep=await er.json().catch(()=>({}));if(er.ok){const rows=ep.data?.enrollments||ep.data?.courses||[];state.enrolledIds=new Set(rows.map(row=>row.courseId||row.id).filter(Boolean));}}catch(error){console.warn("Course resume status unavailable:",error)}
+   try{const enrollToken=await user.getIdToken();const er=await fetch(API_BASE.replace(/\/+$/,"")+"/api/getMyCourseEnrollments",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+enrollToken},body:JSON.stringify({data:{}})});const ep=await er.json().catch(()=>({}));if(er.ok){const rows=ep.data?.enrollments||ep.data?.courses||[];state.enrolledIds=new Set(rows.map(row=>row.courseId||row.id).filter(Boolean));}}catch(error){console.warn("Course resume status unavailable:",error)}
   }catch(error){state.role="restricted";$("batchStatus").textContent="Account role could not be verified. Open your dashboard before continuing.";}
  }else state.role="guest";
  render();
