@@ -181,6 +181,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileName").textContent=displayName;
     $("profileEmail").textContent=u.email||"";
     if($("profileClass"))$("profileClass").textContent=[profile.className,profile.board,profile.medium].filter(Boolean).join(" • ");
+    const goalPill=$("activeGoalPill");if(goalPill)goalPill.textContent=profile.learningPaths?.includes("skill_cert")&&!profile.className?"Skills Track":[profile.className,profile.board].filter(Boolean).join(" • ")||"Choose a learning goal";
     $("profileRole").textContent=role==="superadmin"?"Super Admin":role==="admin"?"Admin":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("askTutorQuick").hidden=role!=="student";
