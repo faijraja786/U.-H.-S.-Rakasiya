@@ -32,7 +32,7 @@ test("all seven learning feature entry points remain connected", () => {
 test("redesign is presentation-only and keeps authentication and app workspace mounts", () => {
   const html = read("index.html");
   for (const id of ["auth", "app", "nav", "view", "mobileBottomNav", "landingGuestAI", "landingGuestLab", "landingLoginBottom", "guestStatus"]) assert.ok(html.includes('id="' + id + '"'), id);
-  assert.match(html, /studymeld-vibrant-redesign\\.css\\?v=20/);
+  assert.ok(html.includes("studymeld-vibrant-redesign.css?v=20"));
   assert.match(read("app.js"), /document\.querySelectorAll\("\[data-guest-target\]"\)/);
 });
 
@@ -68,6 +68,6 @@ test("course lessons and AI tutor keep existing learning modes", () => {
 test("PWA cache is bumped and includes the new visual theme", () => {
   const sw = read("sw.js");
   assert.match(sw, /studymeld-static-v20/);
-  assert.match(sw, /studymeld-vibrant-redesign\\.css\\?v=20/);
-  assert.match(sw, /studymeld-final-polish\\.css\\?v=20/);
+  assert.ok(sw.includes("studymeld-vibrant-redesign.css?v=20"));
+  assert.ok(sw.includes("studymeld-final-polish.css?v=20"));
 });
