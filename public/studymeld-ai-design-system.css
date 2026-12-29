@@ -220,3 +220,10 @@ html,body{background:#f5fcf8!important;color:#0f172a!important}
 #app .ef-chat-welcome,#app .ef-chat-empty,#app .chat-welcome{position:relative;z-index:1;margin-bottom:24px;padding-bottom:8px}
 @media(max-width:800px){#app.app-shell{display:block!important}#app .sidebar{position:fixed;z-index:80;left:0;top:0;bottom:0;height:100dvh;max-height:100dvh;transform:translateX(-105%);transition:transform .2s ease}#app.menu-open .sidebar{transform:translateX(0)}#app .topbar{padding-right:12px}#app .account{gap:6px}#app .profile-identity{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .content{padding-bottom:calc(90px + env(safe-area-inset-bottom))}}
 @media(min-width:801px){#app .sidebar{transform:none!important}}
+
+/* v68 — batch-led learning; hide the legacy standalone class selector */
+#app .ef-class-pill{display:none!important}
+#app .ef-chat-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:64px;padding:10px clamp(12px,2vw,24px);background:#fff;border-bottom:1px solid #d1fae5}
+#app .ef-chat-head .ef-chat-test-launch{border-radius:999px!important;box-shadow:0 6px 16px rgba(5,150,105,.16)!important}
+#app .smChatBatchSwitcher,#app [id*="BatchSwitcher"]{border-radius:16px}
+#app .smChatBatchSwitcher select,#app [id*="BatchSwitcher"] select{border-radius:999px;background:#fff;border:1px solid #a7f3d0;color:#065f46}
