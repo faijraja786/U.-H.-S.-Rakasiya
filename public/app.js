@@ -61,6 +61,8 @@ function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app"
 function openSettings(){if(!auth.currentUser){openLogin();return;}tab="settings";openApp();render();}
 
 $("landingLogin").onclick=()=>auth.currentUser?openSettings():openLogin();
+if($("landingNavStartFree"))$("landingNavStartFree").onclick=()=>auth.currentUser?openSettings():openLogin();
+if($("landingGuestAI"))$("landingGuestAI").onclick=()=>auth.currentUser?openSettings():openLogin();
 ["landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>auth.currentUser?openSettings():openLogin();});
 if($("loginBack"))$("loginBack").onclick=openPublicHome;
 async function startGuest(target){
@@ -68,7 +70,7 @@ async function startGuest(target){
  try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",$("guestClass").value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
  catch(e){sessionStorage.removeItem("ef_guest_target");if(status)status.textContent="Guest access is not enabled yet. Sign In, or enable Anonymous sign-in in Firebase Authentication.";}
 }
-$("landingGuestAI").onclick=()=>startGuest("aichat");
+
 $("landingGuestLab").onclick=()=>startGuest("learning");
 $("landingPractice").onclick=()=>startGuest("aichat");
 document.querySelectorAll("[data-guest-target]").forEach(b=>b.onclick=()=>startGuest(b.dataset.guestTarget));
