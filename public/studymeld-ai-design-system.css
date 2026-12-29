@@ -60,3 +60,23 @@
 .sidebar-brand>span:last-child small{font-size:10px;color:var(--sm-muted,#64748b)}
 #app .premium-top-action{display:none!important}
 #publicHome .sm-ai-btn-primary,#publicHome .sm-ai-nav-cta,#publicHome #landingGuestAI{background:#2563eb!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #2563eb!important;box-shadow:0 8px 20px rgba(37,99,235,.22)!important}
+
+
+/* v61 — sticky header containment and right-edge protection */
+#app .app-main{min-width:0;min-height:0;max-width:100%;overflow-x:clip}
+#app .topbar,.ef-chat-top{position:sticky;top:0;z-index:40;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding-left:16px;padding-right:16px;gap:8px}
+#app .topbar{flex-wrap:nowrap}
+#app .topbar-title{min-width:0;flex:1 1 auto}
+#app .account{flex:0 1 auto;min-width:0;max-width:100%;gap:8px}
+#app .profile-wrap{flex:0 0 auto;min-width:0}
+#app .profile-trigger{max-width:100%;white-space:nowrap}
+#app .content{position:relative;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:hidden}
+#app .content>.ef-welcome:first-child{margin-top:8px}
+.ef-chat-top{display:flex;align-items:center;flex-wrap:wrap}
+.ef-chat-top select,.ef-chat-top .select,.ef-chat-top .smw-model-pill select{max-width:130px;min-width:0;box-sizing:border-box}
+@media(max-width:760px){
+ #app .topbar{padding-left:12px;padding-right:12px;gap:6px;flex-wrap:wrap}
+ #app .topbar-title{flex:1 1 130px}
+ #app .account{margin-left:auto}
+ .ef-chat-top{padding-left:12px;padding-right:12px}
+}
