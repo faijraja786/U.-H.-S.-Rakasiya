@@ -177,10 +177,10 @@ body.sm-v67-modal-open{overflow:hidden}
 .sm-enrol-back{justify-self:start;border:0;background:transparent;color:#047857;font-size:11px;font-weight:800;cursor:pointer;padding:5px 0}
 
 /* v68 — one persistent mint workspace shell and consistent pill navigation */
-:root{color-scheme:light;--sm-bg:#f5fcf8;--sm-surface:#fff;--sm-elevated:#effaf4;--sm-text:#0f172a;--sm-muted:#64748b;--sm-border:#d1fae5;--sm-blue:#059669}
-html,body{background:#f5fcf8!important;color:#0f172a!important}
-#app.app-shell{background:#f5fcf8!important;grid-template-columns:260px minmax(0,1fr)!important;min-height:100vh}
-#app .sidebar{width:260px;min-width:260px;max-width:260px;box-sizing:border-box;background:#f5fcf8!important;color:#0f172a!important;border-right:1px solid #d1fae5;position:sticky;top:0;height:100vh;max-height:100vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 13px 16px;gap:12px}
+:root{color-scheme:light;--sm-bg:#f4fbf7;--sm-surface:#fff;--sm-elevated:#effaf4;--sm-text:#0f172a;--sm-muted:#64748b;--sm-border:#d1fae5;--sm-blue:#059669}
+html,body{background:#f4fbf7!important;color:#0f172a!important}
+#app.app-shell{background:#f4fbf7!important;grid-template-columns:250px minmax(0,1fr)!important;min-height:100vh}
+#app .sidebar{width:250px;min-width:250px;max-width:250px;box-sizing:border-box;background:#f5fcf8!important;color:#0f172a!important;border-right:1px solid #d1fae5;position:sticky;top:0;height:100vh;max-height:100vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 13px 16px;gap:12px}
 #app .sidebar-brand{color:#0f172a!important;padding:5px 9px 12px;flex:0 0 auto}
 #app .sidebar-brand b{color:#0f172a!important}
 #app .sidebar-brand small{color:#059669!important;font-weight:700}
