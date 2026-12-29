@@ -298,13 +298,15 @@ async function studentCertificateHubPage(){
  show("certs");
 }
 function enhanceChatComposer(){
- const root=document.querySelector(".ef-chat-compose");if(!root||root.dataset.sm69Enhanced==="1")return;
- const question=$("tutorQuestion"),attach=$("tutorAttach"),fileInput=$("tutorImage"),mic=$("tutorMic"),hand=$("smHandwritingPreset"),send=$("tutorSend");
+ const root=document.querySelector(".ef-chat-compose");
+ if(!root||root.dataset.sm69Enhanced==="1")return;
+ const question=$("tutorQuestion"),attach=$("tutorAttach"),fileInput=$("tutorImage"),mic=$("tutorMic"),hand=$("smHandwritingPreset"),send=$("tutorSend"),stop=$("tutorStop");
  if(!question||!attach||!fileInput||!mic||!hand||!send)return;
  root.dataset.sm69Enhanced="1";
  root.closest(".ef-chat-page")?.querySelector(".ef-chat-test-launch")?.remove();
  const menuWrap=document.createElement("div");menuWrap.className="sm69-plus-wrap";
- const plus=document.createElement("button");plus.type="button";plus.className="sm69-plus";plus.textContent="+";plus.setAttribute("aria-label","Open attachments and actions menu");plus.setAttribute("aria-expanded","false");
+ const plus=document.createElement("button");plus.type="button";plus.className="sm69-plus";plus.textContent="+";
+ plus.setAttribute("aria-label","Open attachments and actions menu");plus.setAttribute("aria-expanded","false");
  const menu=document.createElement("div");menu.className="sm69-plus-menu";menu.hidden=true;
  const item=(label,action)=>{const b=document.createElement("button");b.type="button";b.className="sm69-plus-item";b.textContent=label;b.onclick=action;menu.append(b);};
  const close=()=>{menu.hidden=true;plus.setAttribute("aria-expanded","false");};
@@ -314,12 +316,18 @@ function enhanceChatComposer(){
  item("✍️ Handwritten Check",()=>{hand.click();close();});
  item("📝 Create Private Test",()=>{close();tab="createquiz";render();});
  [mic,attach,hand].forEach(el=>{el.classList.add("sm69-menu-source");menuWrap.append(el);});
- menuWrap.append(plus,menu);root.insertBefore(menuWrap,question);
+ menuWrap.append(plus,menu);
+ const bar=document.createElement("div");bar.className="sm69-composer-bar";
+ const tools=document.createElement("div");tools.className="sm69-composer-tools";
+ const actions=document.createElement("div");actions.className="sm69-composer-actions";
+ const mediaMode=$("tutorMediaMode");if(mediaMode)tools.append(mediaMode);
+ tools.append(menuWrap);if(stop)actions.append(stop);actions.append(send);bar.append(tools,actions);
+ root.insertBefore(question,root.firstChild);root.append(bar);
  plus.onclick=()=>{menu.hidden=!menu.hidden;plus.setAttribute("aria-expanded",String(!menu.hidden));};
  document.addEventListener("click",e=>{if(!menuWrap.contains(e.target))close();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
- question.placeholder="Ask anything…";question.rows=1;
- const resize=()=>{question.style.height="auto";question.style.height=Math.min(question.scrollHeight,180)+"px";};
+ question.placeholder="How can I help you today?";question.rows=1;
+ const resize=()=>{question.style.height="auto";question.style.height=Math.min(question.scrollHeight,160)+"px";};
  question.addEventListener("input",resize);resize();
  root.classList.add("sm69-composer");
  send.textContent="↑";send.setAttribute("aria-label","Send message");
