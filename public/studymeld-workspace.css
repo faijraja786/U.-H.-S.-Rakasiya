@@ -36,3 +36,12 @@
 .smw-logout-row button{background:#b91c1c!important;color:#fff!important;border-color:#b91c1c!important}
 @media(max-width:650px){.smw-profile-form{grid-template-columns:1fr}.smw-panel-heading{align-items:flex-start}.smw-logout-row{align-items:flex-start;flex-direction:column}}
 @media print{body.smw-print-mode *{visibility:hidden!important}body.smw-print-mode .smw-print-target,body.smw-print-mode .smw-print-target *{visibility:visible!important}body.smw-print-mode .smw-print-target{position:absolute;inset:0;margin:0;padding:35px;border:3px double #1d4ed8;background:#fff;color:#111;box-shadow:none;width:100%}}
+
+.smw-skill-track-panel{margin-top:18px}
+.smw-skill-track-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.smw-skill-track{display:grid;gap:8px;text-align:left;align-content:start;padding:14px!important;min-height:110px;border:1px solid var(--sm-border,#e2e8f0)!important;border-radius:13px!important;background:var(--sm-surface,#fff)!important;color:var(--sm-text,#0f172a)!important}
+.smw-skill-track>span{font-size:10px;color:#2563eb;font-weight:900;letter-spacing:.12em}
+.smw-skill-track b{font-size:13px}
+.smw-skill-track small{font-size:10px;color:var(--sm-muted,#64748b)}
+@media(max-width:800px){.smw-skill-track-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.smw-skill-track-grid{grid-template-columns:1fr}}
