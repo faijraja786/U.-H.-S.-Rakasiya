@@ -46,7 +46,7 @@ window.studyMeldWorkspacePage=async function(view){if(window.smwRankTimer)clearI
   const classes=Array.from({length:7},(_,i)=>"Class "+(i+6));
   const state={step:"track",track:"",boardType:"",board:"",className:"",skill:"",level:"Beginner",language:localStorage.getItem("sm-ai-language")||"Hindi",course:null,courseTab:"overview",flashIndex:0,flashSubject:"Maths",flashFlipped:false};
   window.smwBatchChangeHandler&&window.removeEventListener("studymeld:batchchange",window.smwBatchChangeHandler);
-  window.smwBatchChangeHandler=event=>{const batch=event.detail?.batch;if(!batch)return;state.course=batch;state.track=batch.track||state.track;state.step="detail";state.courseTab="overview";renderDetail();};
+  window.smwBatchChangeHandler=event=>{const batch=event.detail?.batch;if(!batch||window.studyMeldCurrentTab!=="education")return;state.course=batch;state.track=batch.track||state.track;state.step="detail";state.courseTab="overview";renderDetail();};
   window.addEventListener("studymeld:batchchange",window.smwBatchChangeHandler);
   const initiallyActiveBatch=window.studyMeldBatchContext?.getActive();if(initiallyActiveBatch){state.course=initiallyActiveBatch;state.track=initiallyActiveBatch.track||"";state.step="detail";}
   const lessonsFor=(course)=>{
