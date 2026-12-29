@@ -127,8 +127,6 @@
 
 
 /* v57 — reliable dark-surface contrast and non-blocking workspace wake-up toast */
-#app .sidebar-brand>span:last-child b{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
-#app .sidebar-brand>span:last-child small{color:#7dd3fc!important;-webkit-text-fill-color:#7dd3fc!important}
 #app .dashboard-hero,#app .admin-welcome,#app .leaderboard-banner,#app .quiz-window-banner,#app .ef-dashboard-hero,#app .alert-card,#app .ef-alert-card{background:linear-gradient(120deg,#0b1730 0%,#102b50 58%,#174b83 100%)!important;color:#ffffff!important;border-color:#244d79!important}
 #app .dashboard-hero h1,#app .dashboard-hero h2,#app .dashboard-hero h3,#app .admin-welcome h1,#app .admin-welcome h2,#app .admin-welcome h3,#app .leaderboard-banner h1,#app .leaderboard-banner h2,#app .quiz-window-banner h1,#app .quiz-window-banner h2,#app .ef-dashboard-hero h1,#app .ef-dashboard-hero h2,#app .ef-dashboard-hero h3,#app .ef-hero-copy h2,#app .alert-card h1,#app .alert-card h2,#app .alert-card h3,#app .ef-alert-card h1,#app .ef-alert-card h2,#app .ef-alert-card h3{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
 #app .dashboard-hero p,#app .admin-welcome p,#app .leaderboard-banner p,#app .quiz-window-banner p,#app .ef-dashboard-hero p,#app .alert-card p,#app .ef-alert-card p{color:#dbeafe!important}
