@@ -8,7 +8,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.s
 
 const $ = id => document.getElementById(id);
 window.studyMeldBatchContext = window.studyMeldBatchContext || (() => {
-  const read = () => { try { const v=JSON.parse(localStorage.getItem("sm-ai-course-enrollments")||"[]"); return Array.isArray(v)?v:[]; } catch { return []; } };
+  const read = () => { try { const v=JSON.parse(localStorage.getItem("sm-ai-course-enrollments")||"[]"); return Array.isArray(v)?v.map(item=>{if(!item||typeof item!=="object")return item;const title=item.title||item.name||item.batchName||item.skill||"Enrolled Course";const spoken=/spoken\s*english/i.test(String(item.skill||item.title||item.name||item.batchName||""));return {...item,title,skill:item.skill||(item.type==="skill-course"&&spoken?"Spoken English":"")};}):[]; } catch { return []; } };
   const safe = v => String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   return {
     list: read,
@@ -251,7 +251,7 @@ async function studentCertificateHubPage(){
  const certHtml=certificates.length?certificates.map((c,i)=>{const status=String(c.status||c.approvalStatus||"pending").toLowerCase(),approved=["approved","admin-approved","verified"].includes(status),id=String(c.certificateId||c.verificationId||c.id||"Not assigned");return '<article class="sm69-cert-row"><div><b>'+esc(c.courseName||c.courseTitle||c.title||"Skill Course Certificate")+'</b><small>Certificate ID: '+esc(id)+'</small><small>'+esc(status)+'</small></div>'+(approved?'<button class="sm69-action" type="button" data-sm69-print="'+i+'">Print / Download</button>':'<span class="sm69-pending">Pending admin approval</span>')+'</article>';}).join(""):'<p class="sm69-empty">No certificate records have been returned yet. Eligibility is not the same as certificate approval.</p>';
  const language=String(profile.motherTongue||profile.medium||localStorage.getItem("sm-ai-language")||"Hindi");
  const isAdmin=["admin","superadmin"].includes(String(profile.role||window.studymeldUserRole||"")); const tabMarkup='<div class="sm69-tabs" role="tablist"><button type="button" class="active" data-sm69-tab="certs">My Certificates & Badges</button><button type="button" data-sm69-tab="courses">Enrolled & Completed Courses</button><button type="button" data-sm69-tab="profile">Student & Parent Profile</button>'+(isAdmin?'<button type="button" data-sm69-tab="admin">Admin Course & Batch Launch</button>':"")+'</div><section id="sm69SettingsPanel"></section>';
- frame("Student & Certificate Hub","STUDENT SETTINGS · LEARNING RECORDS",'<div class="sm69-hub">'+tabMarkup+'<div class="sm69-account-bar"><div><b>Account</b><small>'+esc(current.email||"Signed in")+'</small></div><button type="button" id="sm69Logout">↪ Logout</button></div></div>');
+ panel("Student & Certificate Hub",'<div class="sm69-hub">'+tabMarkup+'<div class="sm69-account-bar"><div><b>Account</b><small>'+esc(current.email||"Signed in")+'</small></div><button type="button" id="sm69Logout">↪ Logout</button></div></div>');
  const host=$("sm69SettingsPanel");
  const show=tab=>{
   document.querySelectorAll("[data-sm69-tab]").forEach(b=>b.classList.toggle("active",b.dataset.sm69Tab===tab));
@@ -330,21 +330,22 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
-  const tabs=[["newchat","＋ New Chat","＋"],["aichat","Chat","✦"],["education","Courses","▤"],["learning","3D Learning Lab","◉"],["jack","Jack Spoken English","♫"],["planner","Study Planner","▦"],["leaderboard","Leaderboard","♛"],["settings","Settings","⚙"]];
+  const tabs=[["newchat","＋ New Chat","＋"],["aichat","Chat","✦"],["education","Courses","▤"],["learning","3D Learning Lab","◉"],["jack","Jack Spoken English","♫"],["planner","Study Planner","▦"],["leaderboard","Leaderboard","♛"]];if(role==="admin"||role==="superadmin")tabs.push(["admin","Admin Control Center","⚙"]);const mobileTabs=[...tabs,["settings","Settings","⚙"]];
   const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:studentCertificateHubPage,education:()=>window.studyMeldWorkspacePage("education"),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
   if(!pages[tab])tab="aichat";
-  $("app").classList.toggle("chat-focus",tab==="aichat");
+  /* v72: persistent app shell stays visible on every tab. */
   window.studyMeldCurrentTab=tab;
-  const viewTitles={aichat:"Chat",education:"Courses",learning:"3D Learning Lab",jack:"Jack Spoken English",planner:"Study Planner",leaderboard:"Leaderboard",settings:"Settings"};
+  const viewTitles={aichat:"Chat",education:"Courses",learning:"3D Learning Lab",jack:"Jack Spoken English",planner:"Study Planner",leaderboard:"Leaderboard",settings:"Settings",admin:"Admin Control Center"};
   const activeTitle=viewTitles[tab]||"StudyMeld AI";
   const topTitle=document.querySelector(".topbar-title strong");if(topTitle)topTitle.textContent=activeTitle;
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+x[2]+'</span><span>'+x[1]+'</span></button>').join("");
   window.studyMeldBatchContext.mount($("nav"));
   if(!$("nav").querySelector(".sm-v68-explore-batches")){$("nav").insertAdjacentHTML("beforeend",'<a class="sm-v68-explore-batches" href="./#smPublicCatalog">↗ Switch / Explore Batches</a>');}
+  const sidebarSettings=$("sidebarSettings");if(sidebarSettings){sidebarSettings.classList.toggle("active",tab==="settings");sidebarSettings.onclick=()=>{tab="settings";render();closeWorkspaceMenu();};}
   const bottom=$("mobileBottomNav");
   if(bottom){
     bottom.hidden=false;
-    bottom.innerHTML=tabs.map(x=>'<button type="button" data-bottom="'+x[0]+'" class="'+(x[0]===tab?"active":"")+'"><span>'+x[2]+'</span><small>'+x[1]+'</small></button>').join("");
+    bottom.innerHTML=mobileTabs.map(x=>'<button type="button" data-bottom="'+x[0]+'" class="'+(x[0]===tab?"active":"")+'"><span>'+x[2]+'</span><small>'+x[1]+'</small></button>').join("");
     bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const next=b.dataset.bottom;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();});
   }
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{const next=b.dataset.tab;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();closeWorkspaceMenu()});
