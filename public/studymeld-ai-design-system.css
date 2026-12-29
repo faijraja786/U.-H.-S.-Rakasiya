@@ -88,3 +88,85 @@ body{background:linear-gradient(180deg,#f0fdf4 0%,#ecfdf5 100%)!important}
 .sm-ai-cap-card,.sm-ai-demo,.sm-ai-model-card,.sm-ai-card,.sm-ai-feature-card{background:#fff!important;border-color:#bbf7d0!important}
 .sm-ai-eyebrow,.sm-ai-kicker{color:#047857!important}
 .sm-ai-btn-primary,.sm-ai-primary{background:#059669!important;border-color:#059669!important;color:#fff!important}
+
+/* v67 — natural document and workspace scrolling on desktop and mobile */
+html{min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+body{min-height:100vh;height:auto;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#app.app-shell{min-height:100vh;height:auto;max-height:none;overflow:visible}
+#app .app-main{min-height:100vh;height:auto;max-height:none;overflow:visible}
+#app #view,#app .content,#app .page-content,#app .workspace-content{min-height:0;height:auto;max-height:none;overflow:visible}
+#app .sidebar{position:sticky;top:0;align-self:start;height:100vh;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#app .chat-messages,#app .ef-chat-messages,#app .ef-chat-thread,#app .ef-chat-history,#app .conversation,#app .message-list{max-height:min(68vh,900px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#app .courses-grid,#app .course-grid,#app .smw-course-list,#app .smw-certificate-list,#app .smw-settings-hub{min-height:0;max-height:none;overflow:visible}
+#app .panel,#app .workspace-panel,#app .smw-panel{max-height:none}
+#app .ef-chat-compose{position:relative;bottom:auto;z-index:2}
+@media(max-width:800px){#app.app-shell{display:block}#app .app-main{width:100%;min-width:0}#app .sidebar{position:fixed;top:0;bottom:0;height:100dvh;max-height:100dvh;overflow-y:auto}#app #view,#app .content{padding-bottom:calc(88px + env(safe-area-inset-bottom))}}
+@media(min-width:801px) and (max-width:1920px){#app .app-main{min-width:0}#app #view{padding-bottom:60px}}
+
+/* v67 — public catalogue and parent-linked enrolment */
+#smPublicCatalog{scroll-margin-top:90px}
+.sm-public-catalog{max-width:1500px;margin:0 auto;padding:70px clamp(16px,5vw,72px) 88px;color:#0f172a}
+.sm-catalog-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:0 0 24px}
+.sm-catalog-heading h2{font-size:clamp(28px,4vw,43px);letter-spacing:-.045em;margin:10px 0;color:#0f172a}
+.sm-catalog-heading h2 span{color:#059669}
+.sm-catalog-heading p{max-width:650px;color:#475569;line-height:1.7;margin:0}
+.sm-catalog-heading>a,.sm-catalog-count{font-size:12px;font-weight:800;color:#047857;white-space:nowrap}
+.sm-catalog-filterbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px;margin:0 0 20px;border:1px solid #bbf7d0;border-radius:16px;background:#fff}
+.sm-catalog-filterbar label{font-size:11px;font-weight:800;color:#334155}
+.sm-catalog-filterbar select,.sm-catalog-filterbar input{min-height:39px;border:1px solid #bbf7d0;border-radius:10px;padding:8px 11px;background:#f0fdf4;color:#064e3b}
+.sm-catalog-filterbar input{flex:1 1 180px;min-width:150px}
+.sm-catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.sm-catalog-card{min-width:0;overflow:hidden;border:1px solid #bbf7d0;border-radius:19px;background:#fff;box-shadow:0 10px 30px rgba(6,78,59,.06);transition:transform .18s,box-shadow .18s}
+.sm-catalog-card:hover{transform:translateY(-3px);box-shadow:0 15px 35px rgba(6,78,59,.11)}
+.sm-catalog-banner{height:160px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;overflow:hidden;padding:20px;color:#fff;background:linear-gradient(130deg,#065f46,#10b981)}
+.sm-catalog-banner:after{content:"";position:absolute;width:180px;height:180px;right:-24px;top:-55px;border:1px solid #ffffff55;border-radius:50%;box-shadow:0 0 0 20px #ffffff12,0 0 0 42px #ffffff0b}
+.sm-catalog-banner strong{font-size:32px;letter-spacing:-.04em;line-height:1;z-index:1}
+.sm-catalog-overline{font-size:10px;font-weight:850;letter-spacing:.15em;z-index:1}
+.sm-catalog-banner-mark{position:absolute;right:28px;bottom:17px;font-size:55px;opacity:.22}
+.sm-catalog-banner.board-cbse{background:linear-gradient(130deg,#1e40af,#38bdf8)}
+.sm-catalog-banner.board-up{background:linear-gradient(130deg,#7c2d12,#f59e0b)}
+.sm-catalog-banner.board-jac{background:linear-gradient(130deg,#4c1d95,#a78bfa)}
+.sm-catalog-banner.skill-banner{background:linear-gradient(130deg,#0f766e,#34d399)}
+.sm-catalog-card-body{padding:17px}
+.sm-catalog-card-top{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.sm-catalog-language,.sm-catalog-free{font-size:9px;font-weight:900;letter-spacing:.08em;padding:6px 8px;border-radius:30px}
+.sm-catalog-language{background:#ecfdf5;color:#047857}
+.sm-catalog-free{background:#dcfce7;color:#166534}
+.sm-catalog-card h3{font-size:17px;margin:13px 0 7px;color:#0f172a}
+.sm-catalog-card p{font-size:12px;line-height:1.6;color:#64748b;min-height:39px;margin:0}
+.sm-catalog-highlights{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0 16px}
+.sm-catalog-highlights span{font-size:10px;color:#065f46;background:#f0fdf4;border:1px solid #dcfce7;border-radius:30px;padding:5px 8px}
+.sm-catalog-card-actions{display:flex;gap:8px;align-items:center}
+.sm-catalog-card-actions button,.sm-catalog-enroll,.sm-catalog-outline,.sm-enrol-google{min-height:40px;padding:9px 13px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer}
+.sm-catalog-outline{flex:1;border:1px solid #6ee7b7;background:#fff;color:#047857}
+.sm-catalog-enroll{border:1px solid #059669;background:#059669;color:#fff}
+.sm-catalog-enroll:hover{background:#047857}
+.sm-catalog-outline:hover{background:#ecfdf5}
+.sm-skill-heading{margin-top:76px}
+.sm-catalog-detail-backdrop,.sm-enrol-backdrop{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:16px;background:rgba(6,30,22,.58);backdrop-filter:blur(5px);overflow-y:auto}
+.sm-catalog-detail-backdrop[hidden],.sm-enrol-backdrop[hidden]{display:none}
+.sm-catalog-detail,.sm-enrol-modal{position:relative;width:min(100%,560px);max-height:min(92vh,850px);overflow-y:auto;padding:clamp(22px,4vw,34px);border:1px solid #bbf7d0;border-radius:24px;background:#fff;color:#0f172a;box-shadow:0 30px 90px #052e1680}
+.sm-catalog-detail h2,.sm-enrol-modal h2{font-size:clamp(25px,4vw,34px);letter-spacing:-.04em;margin:10px 36px 10px 0}
+.sm-catalog-detail p,.sm-enrol-modal>p{font-size:13px;line-height:1.65;color:#64748b}
+.sm-catalog-detail ol{padding-left:22px;line-height:1.9;color:#334155;font-size:13px}
+.sm-catalog-detail>.sm-catalog-enroll{margin-top:10px}
+.sm-catalog-close{position:absolute;right:14px;top:13px;width:38px;height:38px;border:0;border-radius:50%;background:#ecfdf5;color:#065f46;font-size:25px;cursor:pointer}
+.sm-enrol-modal form{display:grid;gap:12px}
+.sm-enrol-modal form>label{display:grid;gap:6px;font-size:12px;font-weight:800;color:#334155}
+.sm-enrol-modal input{width:100%;min-height:43px;border:1px solid #bbf7d0;border-radius:11px;padding:10px 12px;background:#f8fffa;color:#0f172a}
+.sm-enrol-modal input:focus{outline:3px solid #a7f3d0;border-color:#059669}
+.sm-enrol-modal label small,.sm-enrol-privacy{font-size:10px;line-height:1.6;color:#64748b;font-weight:500}
+.sm-enrol-account{display:grid;gap:10px;padding:13px;border:1px solid #bbf7d0;border-radius:15px;background:#f0fdf4}
+.sm-enrol-account>span{font-size:11px;font-weight:850;color:#065f46}
+.sm-enrol-mode{display:flex;gap:6px}
+.sm-enrol-mode button{flex:1;min-height:36px;border:1px solid #bbf7d0;border-radius:999px;background:#fff;color:#065f46;font-size:11px;font-weight:800}
+.sm-enrol-mode button.active{background:#059669;border-color:#059669;color:#fff}
+.sm-enrol-error{min-height:18px;margin:0;color:#b91c1c;font-size:12px}
+.sm-enrol-submit{width:100%;min-height:44px;font-size:13px}
+.sm-enrol-divider{display:flex;align-items:center;gap:10px;color:#94a3b8;font-size:10px;font-weight:800}
+.sm-enrol-divider:before,.sm-enrol-divider:after{content:"";height:1px;flex:1;background:#dcfce7}
+.sm-enrol-google{width:100%;background:#fff;border:1px solid #bbf7d0;color:#065f46;font-size:12px}
+.sm-enrol-privacy{display:block;text-align:center}
+body.sm-v67-modal-open{overflow:hidden}
+@media(max-width:1050px){.sm-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sm-public-catalog{padding:48px 14px 64px}.sm-catalog-heading{align-items:flex-start;flex-direction:column;gap:12px}.sm-catalog-grid{grid-template-columns:1fr}.sm-catalog-banner{height:145px}.sm-catalog-filterbar{align-items:stretch}.sm-catalog-filterbar label{width:100%;margin-top:5px}.sm-catalog-filterbar select,.sm-catalog-filterbar input{width:100%;max-width:none}.sm-skill-heading{margin-top:54px}.sm-enrol-modal{padding:22px 17px}}

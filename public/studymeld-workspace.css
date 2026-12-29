@@ -200,3 +200,8 @@
 #app .ef-chat-compose #smHandwritingPreset{position:relative!important;overflow:visible!important}
 #app .ef-chat-compose #smHandwritingPreset:focus-visible,#app .ef-chat-compose #tutorMic:focus-visible,#app .ef-chat-compose #tutorAttach:focus-visible{outline:2px solid #059669!important;outline-offset:2px!important}
 @media(max-width:760px){#app .sidebar{width:min(260px,84vw)!important;min-width:min(260px,84vw)!important;flex-basis:min(260px,84vw)!important}#app .ef-chat-compose #tutorMic,#app .ef-chat-compose #tutorAttach,#app .ef-chat-compose #smHandwritingPreset{max-width:100%;white-space:normal!important}}
+
+/* v67 — prevent nested workspace panels from trapping long content */
+#app,#app .app-main,#app #view{min-height:100vh;height:auto;max-height:none;overflow:visible}
+#app .ef-chat-messages,#app .ef-chat-thread,#app .ef-chat-history{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#app .smw-page,#app .smw-settings-hub,#app .smw-course-list{height:auto;max-height:none;overflow:visible}
