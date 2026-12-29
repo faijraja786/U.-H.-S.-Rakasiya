@@ -522,3 +522,6 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 #app .sm-classroom-empty p{color:#647b70}
 #app .sm-classroom-empty button{padding:11px 16px;border:0;border-radius:10px;background:#059669;color:#fff;font-weight:800}
 @media(max-width:700px){#app .ef-chat-main>.ef-chat-messages{padding:14px!important}#app .ef-chat-main>.ef-chat-footer{padding:8px 10px 12px!important}#app .ef-chat-compose.sm69-composer{padding:13px 14px 11px!important}#app .ef-chat-compose.sm69-composer .sm69-composer-actions .smw-model-pill{gap:2px;padding:3px 4px!important;font-size:9px!important}#app .ef-chat-compose.sm69-composer .sm69-composer-actions .smw-model-pill select{max-width:78px!important;font-size:10px!important}#app .sm-classroom-steps{gap:4px;font-size:9px}#app .sm-classroom-steps span{padding:8px 7px}#app .sm-classroom-head{flex-direction:column}}
+
+/* v74 sidebar: Settings remains pinned; remove secondary footer clutter. */
+#app .sidebar-footer .sidebar-foot{display:none!important}
