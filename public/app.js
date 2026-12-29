@@ -61,6 +61,7 @@ function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app"
 function openSettings(){if(!auth.currentUser){openLogin();return;}tab="settings";openApp();render();}
 
 $("landingLogin").onclick=()=>auth.currentUser?openSettings():openLogin();
+if($("smMenuToggle")){const menu=$("smMenuToggle"),header=document.querySelector(".sm-ai-header");menu.onclick=()=>{const open=header?.classList.toggle("menu-open")||false;menu.setAttribute("aria-expanded",String(open));};document.querySelectorAll(".sm-ai-nav a").forEach(link=>link.addEventListener("click",()=>{header?.classList.remove("menu-open");menu.setAttribute("aria-expanded","false");}));}
 if($("landingNavStartFree"))$("landingNavStartFree").onclick=()=>auth.currentUser?openSettings():openLogin();
 if($("landingGuestAI"))$("landingGuestAI").onclick=()=>auth.currentUser?openSettings():openLogin();
 ["landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>auth.currentUser?openSettings():openLogin();});
