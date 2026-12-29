@@ -172,6 +172,7 @@ function closeWorkspaceMenu(){
   $("menuToggle").setAttribute("aria-expanded","false");
 }
 function render(){
+  if(tab!=="jack"&&window.jackTenTimer){clearInterval(window.jackTenTimer);window.jackTenTimer=null;}
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
