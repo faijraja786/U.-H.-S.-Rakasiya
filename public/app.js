@@ -299,8 +299,8 @@ async function studentCertificateHubPage(){
 }
 function enhanceChatComposer(){
  const root=document.querySelector(".ef-chat-compose");if(!root||root.dataset.sm69Enhanced==="1")return;
- const question=$("tutorQuestion"),attach=$("tutorAttach"),mic=$("tutorMic"),hand=$("smHandwritingPreset"),send=$("tutorSend");
- if(!question||!attach||!mic||!hand||!send)return;
+ const question=$("tutorQuestion"),attach=$("tutorAttach"),fileInput=$("tutorImage"),mic=$("tutorMic"),hand=$("smHandwritingPreset"),send=$("tutorSend");
+ if(!question||!attach||!fileInput||!mic||!hand||!send)return;
  root.dataset.sm69Enhanced="1";
  root.closest(".ef-chat-page")?.querySelector(".ef-chat-test-launch")?.remove();
  const menuWrap=document.createElement("div");menuWrap.className="sm69-plus-wrap";
@@ -308,8 +308,8 @@ function enhanceChatComposer(){
  const menu=document.createElement("div");menu.className="sm69-plus-menu";menu.hidden=true;
  const item=(label,action)=>{const b=document.createElement("button");b.type="button";b.className="sm69-plus-item";b.textContent=label;b.onclick=action;menu.append(b);};
  const close=()=>{menu.hidden=true;plus.setAttribute("aria-expanded","false");};
- item("📎 Add File / PDF",()=>{attach.setAttribute("accept","application/pdf,.pdf");attach.click();close();});
- item("🖼️ Upload Image",()=>{attach.setAttribute("accept","image/png,image/jpeg,image/webp");attach.click();close();});
+ item("📎 Add File / PDF",()=>{fileInput.setAttribute("accept","application/pdf,.pdf");attach.click();close();});
+ item("🖼️ Upload Image",()=>{fileInput.setAttribute("accept","image/png,image/jpeg,image/webp");attach.click();close();});
  item("🎤 Voice Input",()=>{mic.click();close();});
  item("✍️ Handwritten Check",()=>{hand.click();close();});
  item("📝 Create Private Test",()=>{close();tab="createquiz";render();});
