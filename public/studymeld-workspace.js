@@ -44,7 +44,7 @@ window.studyMeldWorkspacePage=async function(view){if(window.smwRankTimer)clearI
   const skills=["Web Development","Python for AI & Data","Prompt Engineering","Spoken English","AI Workflow Automation","AI Content & Media","AI Agents & Chatbots","RAG Systems","Machine Learning","Deep Learning","Data Science & Analytics","Computer Vision","Natural Language Processing","AI Ethics & Safety","Voice & Audio AI","Vector Databases","MLOps","AI App Development"];
   const stateBoards=["Bihar Board","UP Board","Jharkhand Board","Maharashtra Board"];
   const classes=Array.from({length:7},(_,i)=>"Class "+(i+6));
-  const state={step:"track",track:"",boardType:"",board:"",className:"",skill:"",level:"Beginner",language:localStorage.getItem("sm-ai-language")||"Hindi",course:null,courseTab:"overview",flashIndex:0,flashSubject:"Maths",flashFlipped:false};
+  const state={step:"track",track:"",boardType:"",board:"",className:"",skill:"",level:"Beginner",language:({HINDI:"Hindi",ENGLISH:"English",HINGLISH:"Hinglish"}[localStorage.getItem("sm-ai-language")]||localStorage.getItem("sm-ai-language")||"Hindi"),course:null,courseTab:"overview",flashIndex:0,flashSubject:"Maths",flashFlipped:false};
   window.smwBatchChangeHandler&&window.removeEventListener("studymeld:batchchange",window.smwBatchChangeHandler);
   window.smwBatchChangeHandler=event=>{const batch=event.detail?.batch;if(!batch||window.studyMeldCurrentTab!=="education")return;state.course=batch;state.track=batch.track||state.track;state.step="detail";state.courseTab="overview";renderDetail();};
   window.addEventListener("studymeld:batchchange",window.smwBatchChangeHandler);
