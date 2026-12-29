@@ -415,3 +415,41 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 @media(min-width:801px){#mobileBottomNav,.mobile-bottom-nav{display:none!important}}
 @media(max-width:800px){#mobileBottomNav,.mobile-bottom-nav{display:flex!important}#app.app-shell{display:block!important}#app .sidebar{position:fixed!important;z-index:80!important;left:0!important;top:0!important;bottom:0!important;height:100dvh!important;max-height:100dvh!important;transform:translateX(-105%);transition:transform .2s ease}#app.menu-open .sidebar{transform:translateX(0)}#app .ef-chat-toolbar{align-items:stretch!important}#app .ef-chat-history-panel .ef-history-list{max-height:180px!important}}
 @media(max-width:430px){#app .ef-chat-compose.sm69-composer{gap:6px!important;padding:7px 8px!important}#app .ef-chat-compose.sm69-composer #tutorQuestion{font-size:14px!important}}
+
+
+/* v73 — compact Claude-style chat composer and single-viewport layout */
+#app .ef-chat-compose #tutorMic,#app .ef-chat-compose #tutorAttach,#app .ef-chat-compose #smHandwritingPreset,#app .ef-chat-compose .sm69-menu-source{display:none!important}
+#app .ef-chat-compose.sm69-composer{box-sizing:border-box!important;max-width:760px!important;width:100%!important;margin:0 auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:14px 16px 12px!important;border:1px solid #d1fae5!important;border-radius:20px!important;background:#fff!important;box-shadow:0 10px 30px rgba(6,78,59,.08)!important;position:relative!important}
+#app .ef-chat-compose.sm69-composer #tutorQuestion{box-sizing:border-box!important;width:100%!important;min-height:44px!important;max-height:160px!important;flex:0 0 auto!important;border:0!important;padding:0!important;font-size:15px!important;line-height:1.5!important;resize:none!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:#123b2d!important}
+#app .ef-chat-compose.sm69-composer #tutorQuestion::placeholder{color:#82968c!important;opacity:1}
+#app .ef-chat-compose.sm69-composer .sm69-composer-bar{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;gap:12px!important}
+#app .ef-chat-compose.sm69-composer .sm69-composer-tools,#app .ef-chat-compose.sm69-composer .sm69-composer-actions{display:flex!important;align-items:center!important;gap:8px!important;min-width:0}
+#app .ef-chat-compose.sm69-composer .sm69-plus-wrap{position:relative!important;flex:0 0 34px!important;width:34px!important;height:34px!important}
+#app .ef-chat-compose.sm69-composer .sm69-plus{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#ecfdf5!important;color:#059669!important;font-size:24px!important;line-height:1!important;display:grid!important;place-items:center!important}
+#app .ef-chat-compose.sm69-composer .sm69-plus-menu{position:absolute!important;left:0!important;bottom:calc(100% + 10px)!important;z-index:100!important;width:min(290px,calc(100vw - 38px))!important;padding:7px!important;border:1px solid #d1fae5!important;border-radius:15px!important;background:#fff!important;box-shadow:0 18px 48px rgba(6,78,59,.16)!important;display:grid!important;gap:3px!important}
+#app .ef-chat-compose.sm69-composer .sm69-plus-menu[hidden]{display:none!important}
+#app .ef-chat-compose.sm69-composer .sm69-plus-menu>button{min-height:40px!important;padding:0 12px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#064e3b!important;text-align:left!important;font-size:13px!important;font-weight:650!important}
+#app .ef-chat-compose.sm69-composer .sm69-plus-menu>button:hover{background:#ecfdf5!important}
+#app .ef-chat-compose.sm69-composer #tutorSend{flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;border:0!important;border-radius:50%!important;background:linear-gradient(135deg,#059669,#0d9488)!important;color:#fff!important;font-size:21px!important;display:grid!important;place-items:center!important}
+#app .ef-chat-compose.sm69-composer #tutorStop{min-height:34px!important;padding:0 12px!important;border-radius:18px!important}
+#app .ef-chat-compose.sm69-composer #tutorMediaMode{max-width:130px!important;font-size:11px!important}
+#app .ef-chat-page{height:calc(100dvh - 64px)!important;min-height:0!important;max-height:calc(100dvh - 64px)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#app .ef-chat-page>.ef-chat-main{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important}
+#app .ef-chat-main>.ef-chat-toolbar{height:48px!important;min-height:48px!important;flex:0 0 48px!important;padding:0 20px!important;border-bottom:1px solid #e2f5ea!important;flex-wrap:nowrap!important}
+#app .ef-chat-main>.ef-chat-toolbar .ef-chat-toolbar-title{display:none!important}
+#app .ef-chat-main>.ef-chat-toolbar .smw-model-pill{width:auto!important;white-space:nowrap!important}
+#app .ef-chat-main>.ef-chat-toolbar .smw-model-pill select{max-width:150px!important}
+#app .ef-chat-main>.ef-chat-messages{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;flex-direction:column!important;justify-content:center!important;padding:8px 20px!important}
+#app .ef-chat-main>.ef-chat-messages .ef-welcome{box-sizing:border-box!important;width:min(100%,760px)!important;margin:auto!important;padding:16px 20px!important}
+#app .ef-chat-main>.ef-chat-messages .ef-welcome h1{font-size:clamp(24px,2.8vw,36px)!important;line-height:1.15!important;margin-bottom:9px!important}
+#app .ef-chat-main>.ef-chat-messages .ef-suggestions{gap:9px!important;margin-top:14px!important}
+#app .ef-chat-main>.ef-chat-messages .ef-suggestions button{padding:11px 13px!important}
+#app .ef-chat-main>.ef-chat-footer{flex:0 0 auto!important;padding:10px 18px 12px!important}
+#app .ef-chat-main>.ef-chat-footer .ef-chat-footnote{max-width:760px!important;margin:6px auto 0!important}
+#app #smChatHistory{margin:10px 12px 12px!important;padding:0 10px!important;border:1px solid #334155!important;border-radius:10px!important;color:#e2e8f0!important;font-size:12px!important}
+#app #smChatHistory summary{padding:10px 2px!important;cursor:pointer!important;font-weight:700!important}
+#app #smChatHistory .smw-chat-search{margin:4px 0 8px!important}
+#app #smChatHistory .ef-history-list{max-height:240px!important;overflow:auto!important}
+#app #smChatHistory .ef-history-list button{max-width:100%!important;color:#e2e8f0!important}
+@media(max-width:800px){#app .ef-chat-page{height:calc(100dvh - 64px)!important;max-height:calc(100dvh - 64px)!important}#app .ef-chat-main>.ef-chat-toolbar{padding:0 10px!important;gap:8px!important}#app .ef-chat-main>.ef-chat-toolbar .smw-model-pill{font-size:10px!important}#app .ef-chat-main>.ef-chat-toolbar .smw-model-pill select{max-width:112px!important;padding:6px!important}#app .ef-chat-main>.ef-chat-messages{padding:6px 10px!important}#app .ef-chat-main>.ef-chat-messages .ef-welcome{padding:10px 6px!important}#app .ef-chat-main>.ef-chat-messages .ef-suggestions{grid-template-columns:1fr!important}#app .ef-chat-main>.ef-chat-footer{padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important}#app .ef-chat-compose.sm69-composer{padding:12px 13px 10px!important}}
+@media(max-height:820px) and (min-width:801px){#app .ef-chat-main>.ef-chat-messages .ef-welcome{padding:8px 12px!important}#app .ef-chat-main>.ef-chat-messages .ef-welcome .ef-welcome-mark{margin-bottom:5px!important}#app .ef-chat-main>.ef-chat-messages .ef-welcome h1{font-size:clamp(22px,2.4vw,31px)!important}#app .ef-chat-main>.ef-chat-messages .ef-suggestions{margin-top:9px!important}#app .ef-chat-main>.ef-chat-messages .ef-suggestions button{padding:8px 10px!important}}
