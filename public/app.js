@@ -113,15 +113,20 @@ function setAuthMode(mode){
  $("authMessage").textContent="";
 }
 function openApp(){closeAuthModal();$("publicHome").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open")) }
-function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
-function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true }
+function openPublicHome(){closeAuthModal();$("publicHome").hidden=false;$("app").hidden=true}
+function openLogin(){openAuthModal("login");}
 function openSettings(){if(!auth.currentUser){openLogin();return;}tab="settings";openApp();render();}
 
 $("landingLogin").onclick=()=>auth.currentUser?openSettings():openLogin();
 if($("landingNavStartFree"))$("landingNavStartFree").onclick=()=>auth.currentUser?openApp():openAuthModal("signup");
 if($("landingGuestAI"))$("landingGuestAI").onclick=()=>auth.currentUser?openApp():openAuthModal("signup");
-["landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>auth.currentUser?openSettings():openLogin();});
-if($("loginBack"))$("loginBack").onclick=openPublicHome;
+["landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>auth.currentUser?openApp():openAuthModal("signup");});
+if($("loginBack"))$("loginBack").onclick=closeAuthModal;
+if($("authClose"))$("authClose").onclick=closeAuthModal;
+document.querySelectorAll("[data-auth-mode]").forEach(button=>button.addEventListener("click",()=>setAuthMode(button.dataset.authMode)));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("auth").hidden)closeAuthModal();});
+document.querySelectorAll("button").forEach(button=>{if(/^start free/i.test(button.textContent.trim()))button.classList.add("start-free-btn");});
+document.addEventListener("click",event=>{const trigger=event.target.closest("[data-open-auth],.start-free-btn,#landingNavStartFree,#landingGuestAI,#landingLoginBottom");if(!trigger)return;event.preventDefault();event.stopImmediatePropagation();openAuthModal(auth.currentUser?"login":"signup");},true);
 async function startGuest(target){
  const status=$("guestStatus");if(status)status.textContent="Opening guest learning…";
  try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",$("guestClass")?.value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
