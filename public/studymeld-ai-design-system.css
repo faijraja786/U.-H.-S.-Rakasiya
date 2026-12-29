@@ -60,3 +60,12 @@
 .sidebar-brand>span:last-child small{font-size:10px;color:var(--sm-muted,#64748b)}
 #app .premium-top-action{display:none!important}
 #publicHome .sm-ai-btn-primary,#publicHome .sm-ai-nav-cta,#publicHome #landingGuestAI{background:#2563eb!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #2563eb!important;box-shadow:0 8px 20px rgba(37,99,235,.22)!important}
+/* v58 — compact, wrap-safe authenticated chat header */
+#app .ef-chat-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;padding:12px clamp(12px,2vw,22px)!important;border-bottom:1px solid #e2e8f0!important;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(14px)}#app .ef-chat-top>div{min-width:140px;flex:1 1 165px}#app .ef-chat-top>div b{display:block;color:#0f172a;font-size:14px}#app .ef-chat-top>div small{display:block;color:#64748b;font-size:10px;line-height:1.4}#app .ef-chat-top .smw-model-pill{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 9px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;color:#475569;font-size:10px;font-weight:750;white-space:nowrap}#app .ef-chat-top .smw-model-pill select{max-width:145px;min-width:0;border:0;background:transparent;color:#0f172a;font-size:11px;font-weight:700}#app .ef-chat-top .ef-chat-test-launch{min-height:34px;padding:7px 11px;border:1px solid #c7d2fe;border-radius:9px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:750;white-space:nowrap}#app .ef-chat-top .ef-class-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;color:#475569;font-size:10px;white-space:nowrap}#app .ef-chat-top .ef-class-pill select{max-width:100px;min-width:0;border:0;background:transparent;color:#0f172a;font-size:10px}@media(max-width:760px){#app .ef-chat-top{gap:7px}#app .ef-chat-top>div{flex-basis:100%;order:2}#app .ef-chat-top>#toggleChatHistory{order:1}#app .ef-chat-top .smw-model-pill,#app .ef-chat-top .ef-chat-test-launch,#app .ef-chat-top .ef-class-pill{flex:1 1 auto;justify-content:center}#app .ef-chat-top .smw-model-pill select{max-width:115px}}
+
+/* v60 — global shell typography and overflow normalization */
+#app,#publicHome{font-size:14px;min-width:0}
+#app * ,#publicHome *{box-sizing:border-box;min-width:0;overflow-wrap:break-word}
+#publicHome button{min-height:40px;padding:10px 18px;border-radius:10px;line-height:1.25}
+#publicHome h2{font-size:20px}
+@media(max-width:760px){#publicHome button{max-width:100%}}
