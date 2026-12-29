@@ -60,3 +60,11 @@
 .sidebar-brand>span:last-child small{font-size:10px;color:var(--sm-muted,#64748b)}
 #app .premium-top-action{display:none!important}
 #publicHome .sm-ai-btn-primary,#publicHome .sm-ai-nav-cta,#publicHome #landingGuestAI{background:#2563eb!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #2563eb!important;box-shadow:0 8px 20px rgba(37,99,235,.22)!important}
+
+
+/* v62 — mint canvas and crisp white surfaces */
+:root{--sm-bg:#f2fbf6;--sm-surface:#ffffff;--sm-elevated:#ffffff;--sm-text:#0f172a;--sm-muted:#64748b;--sm-border:#d1fae5}
+body{background:#f2fbf6}
+#app{background:#f2fbf6}
+#publicHome{background:#f2fbf6;color:#0f172a}
+#publicHome .sm-ai-btn-primary,#publicHome .sm-ai-nav-cta,#publicHome #landingGuestAI{border-radius:999px!important;box-shadow:0 6px 16px rgba(5,150,105,.22)!important}
