@@ -121,7 +121,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileMenu").hidden=true;
     openApp();
     const requestedTab=new URLSearchParams(location.search).get("studymeldTab");
-    tab=["education","aichat","learning","settings","workspace"].includes(requestedTab)?requestedTab:"home";
+    tab=["education","aichat","learning","settings","workspace"].includes(requestedTab)?requestedTab:"aichat";
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
@@ -157,37 +157,17 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
-  let tabs=studentTabs.filter(x=>x[0]!=="premium");
-  if(role==="teacher")tabs=[["home","Dashboard"],["notices","Notices"],["teacher","Teacher Workspace"],["analytics","Performance Reports"]];
-  if(role==="admin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"]];
-  if(role==="superadmin")tabs=[["home","Dashboard"],["aichat","Chat"],["learning","Interactive Lab"],["studyplan","Personal Study Plan"],["ainotes","AI Notes PDF"],["notices","Notices"],["overview","Institution Report"],["teacher","Teacher Workspace"],["pyqdiscover","AI PYQ Finder"],["memberships","Premium Members"],["admin","Management"],["activity","Activity Log"],["super","System Control"]];
-  tabs.push(["workspace","AI Workspace"],["models","Model Control Center"],["agents","AI Agents"],["research","Research Workspace"],["projects","Projects"],["library","Library"],["education","StudyMeld Education · Class 6–12 & 18 Skills"],["settings","Settings"]);
-  if(!tabs.some(x=>x[0]==="jack"))tabs.push(["jack","3D Voice Coach (Jack)"]);
-  const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:()=>window.studyMeldWorkspacePage("settings"),education:()=>window.studyMeldWorkspacePage("education"),aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
-  // Internal workflow pages are intentionally not sidebar items. Keep them routable.
-  if(!tabs.some(x=>x[0]===tab)&&!pages[tab])tab=tabs[0][0];
-  tabs=tabs.filter(x=>x[0]!=="premium");
-  const navGroups = [
-    {title:"OVERVIEW", ids:["home","overview"]},
-    {title:"STUDYMELD AI", ids:["workspace","models","agents","research","projects","library"]},
-    {title:"LEARN", ids:["education","aichat","jack","adaptive","notesmaker","studyvault","learning","textbook","studyplan","ainotes","notes","pyq","notices"]},
-    {title:"PRACTICE", ids:["quiz","createquiz","aiquestions","objectivebuilder","subjectivebuilder","results","progress","leaderboard","doubts","tasks","planner","cards"]},
-    {title:"MANAGE", ids:["settings","teacher","analytics","pyqdiscover","memberships","admin","activity","super"]}
-  ];
-  const navIcon={workspace:"✦",models:"◉",agents:"⎇",research:"⌕",projects:"▦",library:"▤",education:"⚗",settings:"⚙",overview:"◈",home:"⌂",aichat:"✦",jack:"J",adaptive:"◎",notesmaker:"▤",studyvault:"▣",learning:"⚗",textbook:"⌕",studyplan:"▤",ainotes:"▤",notices:"◉",quiz:"▣",notes:"▧",pyq:"▤",leaderboard:"♛",results:"◷",doubts:"?",tasks:"✓",planner:"▦",cards:"▣",teacher:"▤",admin:"⚙",super:"♜",progress:"↗",analytics:"▥",memberships:"◇",activity:"◷",pyqdiscover:"⌕"};
-  $("nav").innerHTML=navGroups.map(group=>{
-    const items=tabs.filter(x=>group.ids.includes(x[0]));
-    return items.length?'<div class="nav-group"><div class="nav-section-label">'+group.title+'</div>'+items.map(x=>'<button data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+(navIcon[x[0]]||"•")+'</span><span>'+x[1]+'</span></button>').join("")+'</div>':"";
-  }).join("");
-  const bottomItems=role==="student"?[["home","Home","⌂"],["learning","Learn","⚗"],["quiz","Tests","▣"],["profile","Profile","●"]]:[["home","Home","⌂"],["teacher","Workspace","▤"],["admin","Manage","⚙"],["profile","Profile","●"]];
+  const tabs=[["aichat","Chat","✦"],["education","Courses","▤"],["learning","3D Learning Lab","◉"],["settings","Settings","⚙"]];
+  const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:()=>window.studyMeldWorkspacePage("settings"),education:()=>window.studyMeldWorkspacePage("education"),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
+  if(!pages[tab])tab="aichat";
+  $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+x[2]+'</span><span>'+x[1]+'</span></button>').join("");
   const bottom=$("mobileBottomNav");
   if(bottom){
-    bottom.hidden = ["aichat","quiz","jack","adaptive","notesmaker","studyvault"].includes(tab);
-    bottom.innerHTML=bottomItems.map(x=>'<button type="button" data-bottom="'+x[0]+'" class="'+((x[0]===tab)?"active":"")+'"><span>'+x[2]+'</span><small>'+x[1]+'</small></button>').join("");
-    bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const target=b.dataset.bottom;if(target==="profile"){$("profileMenu").hidden=false;$("profileToggle").setAttribute("aria-expanded","true");return}tab=target;render();});
+    bottom.hidden=false;
+    bottom.innerHTML=tabs.map(x=>'<button type="button" data-bottom="'+x[0]+'" class="'+(x[0]===tab?"active":"")+'"><span>'+x[2]+'</span><small>'+x[1]+'</small></button>').join("");
+    bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{tab=b.dataset.bottom;render();});
   }
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();closeWorkspaceMenu()});
-
   (pages[tab]||homePage)().catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
 }
 async function superOverviewPage(){
