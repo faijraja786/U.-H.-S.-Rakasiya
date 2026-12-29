@@ -205,3 +205,8 @@
 #app,#app .app-main,#app #view{min-height:100vh;height:auto;max-height:none;overflow:visible}
 #app .ef-chat-messages,#app .ef-chat-thread,#app .ef-chat-history{overflow-y:auto;-webkit-overflow-scrolling:touch}
 #app .smw-page,#app .smw-settings-hub,#app .smw-course-list{height:auto;max-height:none;overflow:visible}
+
+/* v68 — keep workspace sections aligned with the single persistent shell */
+#app .smw-page,#app .smw-settings-hub,#app .smw-course-list{background:transparent}
+#app .smw-panel,#app .smw-model-card,#app .smw-agent-card{background:#fff;border-color:#d1fae5;color:#0f172a}
+#app .smw-page button{border-radius:999px}
