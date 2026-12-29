@@ -104,7 +104,7 @@ window.aiChatPage=async function(){
  const languageSelect=$("smChatLanguage");if(languageSelect){languageSelect.value=localStorage.getItem("sm-ai-language")||"Hindi";languageSelect.addEventListener("change",()=>localStorage.setItem("sm-ai-language",languageSelect.value));}
  $("smHandwritingPreset")?.addEventListener("click",()=>{$("tutorQuestion").value="Check My Handwritten Answer / Diagram. Read the attached notebook photo, identify the question, evaluate my answer using the selected board's marking approach, point out missing steps or labels, and show a corrected step-by-step answer. Do not guess text that is unclear."; $("tutorQuestion").focus();});
 
- document.querySelectorAll("[data-chat-nav]").forEach(b=>b.onclick=()=>document.querySelector('[data-tab="'+b.dataset.chatNav+'"]')?.click());
+ document.querySelectorAll("[data-chat-nav]").forEach(b=>b.onclick=()=>window.studyMeldNavigate?window.studyMeldNavigate(b.dataset.chatNav):document.querySelector('[data-tab="'+b.dataset.chatNav+'"]')?.click());
  function renderChat(forceBottom=true){
   const keepBottom=forceBottom||(chat.scrollHeight-chat.scrollTop-chat.clientHeight<110),previousTop=chat.scrollTop;
   const c=chats.find(x=>x.id===activeId);chat.innerHTML="";
