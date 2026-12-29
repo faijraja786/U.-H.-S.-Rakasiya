@@ -90,7 +90,7 @@ body.sm-auth-open::before{content:"";position:fixed;inset:0;z-index:9998;backgro
   <script>
   (()=>{
     const openFallback=(event)=>{
-      if(typeof window.studyMeldOpenEnrollment==="function"){event?.preventDefault?.();window.studyMeldOpenEnrollment();return false;}
+      if(typeof window.studyMeldOpenEnrollment==="function"){event?.preventDefault?.();event?.stopImmediatePropagation?.();window.studyMeldOpenEnrollment();return false;}
       event?.preventDefault?.();
       const current=window.studymeldAuthUser;
       if(current&&!current.isAnonymous){const app=document.getElementById("app"),home=document.getElementById("publicHome"),auth=document.getElementById("auth");if(auth){auth.hidden=true;auth.style.display="none";auth.setAttribute("aria-hidden","true");}if(home)home.hidden=true;if(app)app.hidden=false;return false;}
