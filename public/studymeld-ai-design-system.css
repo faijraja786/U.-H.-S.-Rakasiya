@@ -46,3 +46,6 @@
 @media(max-width:1050px){#publicHome .sm-ai-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){#publicHome .sm-ai-studio-stages{padding:55px 19px 65px}#publicHome .sm-ai-stage-grid{grid-template-columns:1fr}#publicHome .sm-ai-stage-card{min-height:0}#publicHome .sm-ai-stage-card p{min-height:0}}
 @media(prefers-reduced-motion:reduce){#publicHome .sm-ai-reveal{opacity:1;transform:none;transition:none}}
+
+#publicHome .sm-ai-signin.is-signed-in{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--sm-border);border-radius:12px;background:var(--sm-surface);color:var(--sm-text)!important;font-weight:800}
+#publicHome .sm-ai-signin.is-signed-in::before{content:"●";color:#2563eb;font-size:13px}
