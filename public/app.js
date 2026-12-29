@@ -229,7 +229,7 @@ async function homePage(){
   const [quizSnap,resultData]=await Promise.all([getDocs(query(collection(db,"quizzes"),where("status","==","published"))),call("getMyResults").catch(()=>({results:[]}))]);
   const activeQuizCount=quizSnap.docs.filter(d=>{
     const q=d.data(),published=q.publishedAt?.toMillis?.()||0;
-    const release=q.resultsAt?.toMillis?.()||published+48*60*60*1000;
+    const release=q.resultsAt?.toMillis?.()||published+72*60*60*1000;
     return !release||Date.now()<release;
   }).length;
   const myResults=resultData.results||[];
@@ -260,7 +260,7 @@ async function quizPage(){
   const studentClass=String(profileSnap.exists()?profileSnap.data().className||"": "").toLowerCase().replace(/^(class|कक्षा)\s*/i,"").replace(/[^\p{L}\p{N}]/gu,"");
   const activeDocs=s.docs.filter(d=>{
     const q=d.data(), published=q.publishedAt?.toMillis?.()||0;
-    const release=q.resultsAt?.toMillis?.()||published+48*60*60*1000;
+    const release=q.resultsAt?.toMillis?.()||published+72*60*60*1000;
     const quizClass=String(q.className||"").trim();
     const generalClass=!quizClass||["all","general","All"].includes(quizClass.toLowerCase());
     const normalizedQuizClass=quizClass.toLowerCase().replace(/^(class|कक्षा)\s*/i,"").replace(/[^\p{L}\p{N}]/gu,"");
@@ -270,8 +270,8 @@ async function quizPage(){
   const cards=await Promise.all(activeDocs.map(async d=>{
     const q=d.data(), attemptSnap=await getDoc(doc(db,"quizzes",d.id,"attempts",user.uid));
     const attempt=attemptSnap.exists()?attemptSnap.data():null;
-    const closeMs=q.closesAt?.toMillis?.() || (q.publishedAt?.toMillis?.()||0)+48*60*60*1000;
-    const resultMs=q.resultsAt?.toMillis?.() || (q.publishedAt?.toMillis?.()||0)+48*60*60*1000;
+    const closeMs=q.closesAt?.toMillis?.() || (q.publishedAt?.toMillis?.()||0)+72*60*60*1000;
+    const resultMs=q.resultsAt?.toMillis?.() || (q.publishedAt?.toMillis?.()||0)+72*60*60*1000;
     let action="";
     if(attempt?.status==="submitted"){
       action='<div class="quiz-status submitted"><b>✓ Attempt जमा हो चुका है</b><p>Result और Rank जारी होने में <strong data-countdown="'+resultMs+'"></strong></p><small>जारी होने का समय: '+dateText(new Date(resultMs).toISOString())+'</small></div>';
@@ -284,7 +284,7 @@ async function quizPage(){
     }
     return '<article class="item quiz-window-card"><div class="question-meta"><span>'+esc(q.subject||"General")+'</span><span>'+(q.quizType==="subjective"?"SUBJECTIVE":q.quizType==="objective"?"OBJECTIVE":"MIXED TEST")+'</span><span>'+Number(q.questionCount||0)+' प्रश्न</span><span>'+Number(q.duration||0)+' मिनट</span></div><h3>'+esc(q.title)+'</h3>'+action+'</article>';
   }));
-  panel("Available Quizzes",'<div class="quiz-window-banner"><span class="eyebrow">StudyMeld AI • LIMITED ATTEMPT WINDOW</span><h2>हर प्रश्नपत्र के लिए 48 घंटे</h2><p>पहले 48 घंटे में attempt करें। Result और All की Rank प्रश्नपत्र upload होने के 72 घंटे बाद खुलेंगे।</p></div>'+(cards.length?cards.join(""):"<p>No quizzes are currently available. Quizzes past the 48-hour window have been archived. Previous results are saved in My Results.</p>"));
+  panel("Available Quizzes",'<div class="quiz-window-banner"><span class="eyebrow">StudyMeld AI • LIMITED ATTEMPT WINDOW</span><h2>हर प्रश्नपत्र के लिए 48 घंटे</h2><p>पहले 48 घंटे में attempt करें। Result और All की Rank प्रश्नपत्र upload होने के 72 घंटे बाद खुलेंगे।</p></div>'+(cards.length?cards.join(""):"<p>No quizzes are currently available. Quizzes past the 72-hour window have been archived. Previous results are saved in My Results.</p>"));
   const tick=()=>{$("view").querySelectorAll("[data-countdown]").forEach(el=>{const ms=Number(el.dataset.countdown)-Date.now();if(ms<=0){el.textContent="अब उपलब्ध है — पेज refresh करें";return}const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);el.textContent=h+"घं "+m+"मि "+sec+"से"});};
   tick();clearInterval(window.quizCountdownTimer);window.quizCountdownTimer=setInterval(tick,1000);
   $("view").querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>startQuiz(b.dataset.start));
