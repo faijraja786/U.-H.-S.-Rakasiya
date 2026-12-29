@@ -137,3 +137,24 @@
 .sm-workspace-wake-toast{position:fixed;top:12px;right:16px;z-index:9999;max-width:min(360px,calc(100vw - 28px));padding:10px 14px;border:1px solid #2563eb;border-radius:11px;background:#0f2747;color:#ffffff;box-shadow:0 10px 28px rgba(15,39,71,.24);font-size:12px;font-weight:700;line-height:1.4}
 .sm-workspace-wake-toast[hidden]{display:none!important}
 @media(max-width:600px){.sm-workspace-wake-toast{top:8px;right:8px;left:8px;max-width:none;text-align:center}}
+
+/* v63 — mint workspace, pill navigation and fixed composer actions */
+#app{background:linear-gradient(180deg,#f0fdf4 0%,#ecfdf5 50%,#f7fee7 100%);color:#064e3b}
+#app .sidebar{width:260px;flex:0 0 260px;background:#ecfdf5!important;border-right:1px solid #bbf7d0!important;color:#064e3b}
+#app .sidebar .nav{display:grid;gap:7px;padding:8px 10px}
+#app .sidebar .nav a,#app .sidebar .nav button,#app .sidebar .nav [role=button]{height:40px;min-height:40px;padding:0 16px!important;border-radius:999px!important;border:1px solid transparent!important;background:transparent!important;color:#064e3b!important;display:flex;align-items:center;gap:10px;text-decoration:none;box-shadow:none!important;font-weight:650}
+#app .sidebar .nav .active,#app .sidebar .nav a[aria-current=page],#app .sidebar .nav button.active{background:#059669!important;color:#fff!important;border-color:#059669!important}
+#app .sidebar .nav a:hover,#app .sidebar .nav button:hover{background:#d1fae5!important;color:#065f46!important}
+#app .topbar{background:rgba(240,253,244,.94)!important;border-bottom:1px solid #bbf7d0!important;color:#064e3b}
+#app .content{background:transparent!important}
+#app .panel,#app .card,#app .dashboard-card,#app .stat-card{background:#fff;border-color:#bbf7d0}
+#app button.primary,#app button.btn-primary,#app .primary-action,#app .send-button{border-radius:999px!important;background:linear-gradient(135deg,#059669,#0d9488)!important;color:#fff!important;border:1px solid #059669!important;box-shadow:0 7px 18px rgba(5,150,105,.16)!important}
+#app .smw-batch-switcher,#app .batch-switcher,#app .your-batch-card{background:linear-gradient(135deg,#065f46,#0d9488)!important;color:#fff!important;border:0!important;border-radius:20px!important}
+#app .smw-batch-switcher select,#app .batch-switcher select,#app .your-batch-card select{background:#fff!important;color:#065f46!important;border:1px solid rgba(255,255,255,.8)!important;border-radius:999px!important}
+#app #tutorMic,#app #tutorAttach,#app #smHandwritingPreset{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:7px 15px!important;border-radius:999px!important;background:#fff!important;border:1.5px solid #6ee7b7!important;color:#065f46!important;font-size:12px;font-weight:750;box-shadow:none!important}
+#app #tutorMic::before{content:"";width:15px;height:15px;display:inline-block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23065f46' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8'/%3E%3C/svg%3E")}
+#app #tutorAttach::before{content:"";width:15px;height:15px;display:inline-block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23065f46' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.4 11.1-8.5 8.5a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5'/%3E%3C/svg%3E")}
+#app #smHandwritingPreset::before{content:"";width:15px;height:15px;display:inline-block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23065f46' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 20 9-9-4-4-9 9-1 5zM15 7l4 4M3 21h6'/%3E%3C/svg%3E")}
+#app .sm-workspace-wake-toast{top:auto!important;bottom:16px!important;right:16px!important;left:auto!important;max-width:min(360px,calc(100vw - 32px));border:1px solid #6ee7b7!important;border-radius:999px!important;background:#065f46!important;color:#fff!important;box-shadow:0 12px 30px rgba(6,95,70,.2)!important;animation:smV63ToastFade 3s ease forwards}
+@keyframes smV63ToastFade{0%,72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(10px);visibility:hidden}}
+@media(max-width:760px){#app .sidebar{width:min(260px,84vw);flex-basis:min(260px,84vw)}#app .sm-workspace-wake-toast{right:12px!important;bottom:12px!important;left:auto!important}}
