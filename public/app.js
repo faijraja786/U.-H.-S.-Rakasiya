@@ -236,13 +236,89 @@ function closeWorkspaceMenu(){
   $("app").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
 }
+
+async function studentCertificateHubPage(){
+ const current=auth.currentUser;if(!current){openLogin();return;}
+ let profile=window.studymeldUserProfile||{};
+ try{const snap=await getDoc(doc(db,"roles",current.uid));if(snap.exists())profile={...profile,...snap.data()};}catch(e){console.warn("Settings profile read:",e);}
+ const arr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
+ const courses=arr(profile.enrolledCourses).concat(arr(profile.courses),arr(profile.courseProgress)).filter(x=>x&&typeof x==="object");
+ const certificates=arr(profile.skillCertificates).concat(arr(profile.certificates)).filter(x=>x&&typeof x==="object");
+ const badges=arr(profile.badges).filter(x=>x&&typeof x==="object"||typeof x==="string");
+ const safeUrl=v=>{const s=String(v||"");return /^(https:\/\/|\.\/|\/)/i.test(s)?s:"";};
+ const pct=c=>Math.max(0,Math.min(100,Number(c.progress??c.completionPercent??c.percent??(c.completed?100:0))||0));
+ const courseHtml=courses.length?courses.map((c,i)=>{const p=pct(c),done=p>=100||c.completed===true;const url=safeUrl(c.resumeUrl||c.url),notes=safeUrl(c.notesUrl||c.revisionNotesUrl);return '<article class="sm69-course-row"><div><b>'+esc(c.title||c.name||("Enrolled course "+(i+1)))+'</b><small>'+esc(c.batchName||c.board||c.category||"Enrolled learning")+'</small><div class="sm69-progress"><i style="width:'+p+'%"></i></div><small>'+p+'% complete · '+(done?"Completed":"In progress")+'</small></div><div><a class="sm69-action" href="'+(url||"./learn.html")+'">Continue Learning</a>'+(notes?'<a class="sm69-action secondary" href="'+notes+'" download>Download Notes</a>':'<button class="sm69-action secondary" type="button" data-sm69-notes="'+esc(c.title||c.name||"Course")+'">Download Notes</button>')+'</div></article>';}).join(""):'<p class="sm69-empty">No enrolled or completed course records were returned for this account yet.</p>';
+ const certHtml=certificates.length?certificates.map((c,i)=>{const status=String(c.status||c.approvalStatus||"pending").toLowerCase(),approved=["approved","admin-approved","verified"].includes(status),id=String(c.certificateId||c.verificationId||c.id||"Not assigned");return '<article class="sm69-cert-row"><div><b>'+esc(c.courseName||c.courseTitle||c.title||"Skill Course Certificate")+'</b><small>Certificate ID: '+esc(id)+'</small><small>'+esc(status)+'</small></div>'+(approved?'<button class="sm69-action" type="button" data-sm69-print="'+i+'">Print / Download</button>':'<span class="sm69-pending">Pending admin approval</span>')+'</article>';}).join(""):'<p class="sm69-empty">No certificate records have been returned yet. Eligibility is not the same as certificate approval.</p>';
+ const language=String(profile.motherTongue||profile.medium||localStorage.getItem("sm-ai-language")||"Hindi");
+ const tabMarkup='<div class="sm69-tabs" role="tablist"><button type="button" class="active" data-sm69-tab="certs">My Certificates & Badges</button><button type="button" data-sm69-tab="courses">Enrolled & Completed Courses</button><button type="button" data-sm69-tab="profile">Student & Parent Profile</button></div><section id="sm69SettingsPanel"></section>';
+ frame("Student & Certificate Hub","STUDENT SETTINGS · LEARNING RECORDS",'<div class="sm69-hub">'+tabMarkup+'<div class="sm69-account-bar"><div><b>Account</b><small>'+esc(current.email||"Signed in")+'</small></div><button type="button" id="sm69Logout">↪ Logout</button></div></div>');
+ const host=$("sm69SettingsPanel");
+ const show=tab=>{
+  document.querySelectorAll("[data-sm69-tab]").forEach(b=>b.classList.toggle("active",b.dataset.sm69Tab===tab));
+  if(tab==="certs"){
+   host.innerHTML='<div class="sm69-card"><h2>Earned badges</h2><div class="sm69-badges">'+(badges.length?badges.map(b=>'<span>✦ '+esc(typeof b==="string"?b:b.title||b.name||"Earned badge")+'</span>').join(""):'<p class="sm69-empty">No earned badges recorded yet.</p>')+'</div></div><div class="sm69-card"><h2>Skill certificate eligibility tracker</h2><p>Certificate pathway requirements — each item must be completed and reviewed.</p><ol class="sm69-checklist"><li>Lessons 100%</li><li>Practical assessment</li><li>Concept viva</li><li>50-MCQ exam: at least 75% (38/50)</li><li>Admin approval</li></ol><p class="sm69-note">Class 6–12 School Board courses are exam-preparation only and do not issue StudyMeld skill certificates.</p></div><div class="sm69-card"><h2>My certificates</h2>'+certHtml+'</div>';
+   host.querySelectorAll("[data-sm69-print]").forEach(b=>b.onclick=()=>{const c=certificates[Number(b.dataset.sm69Print)];const w=window.open("","_blank","width=900,height=700");if(!w)return;w.document.write('<!doctype html><title>StudyMeld Certificate</title><style>body{font-family:Arial;padding:50px;text-align:center;border:12px solid #a7f3d0}h1{color:#047857}p{line-height:1.7}</style><h1>StudyMeld AI</h1><h2>Certificate of Achievement</h2><p>This certificate record is marked approved in the learner profile.</p><h2>'+esc(c.courseName||c.courseTitle||c.title||"Skill Course")+'</h2><p>Certificate ID: '+esc(c.certificateId||c.verificationId||c.id||"")+'</p><p>Developed by Faij Raja</p><script>window.onload=()=>window.print()<\/script>');w.document.close();});
+  }else if(tab==="courses"){
+   host.innerHTML='<div class="sm69-card"><h2>All enrolled & completed courses</h2><p>Progress is displayed only when supplied by the learner record.</p><div class="sm69-course-list">'+courseHtml+'</div></div>';
+   host.querySelectorAll("[data-sm69-notes]").forEach(b=>b.onclick=()=>{sessionStorage.setItem("sm_ai_prefill","Create concise downloadable revision notes for my course: "+b.dataset.sm69Notes+". Use only the lesson content available in my learning workspace.");window.studyMeldNavigate("aichat");});
+  }else{
+   host.innerHTML='<div class="sm69-card"><h2>Student & Parent Profile</h2><div class="sm69-form"><label>Student Name<input id="sm69Student" maxlength="100"></label><label>Father’s Name<input id="sm69Father" maxlength="100"></label><label>Parent’s Mobile Number<input id="sm69Mobile" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}"></label><label>District / City<input id="sm69City" maxlength="100"></label><label>Mother-Tongue Preference<select id="sm69Tongue">'+["Hindi","English","Hinglish","Maithili","Bhojpuri","Magahi"].map(x=>'<option '+(language.toLowerCase()===x.toLowerCase()?"selected":"")+'>'+x+'</option>').join("")+'</select></label><label>Theme<select id="sm69Theme"><option value="light">Light Mint</option><option value="dark">Dark</option></select></label></div><button type="button" id="sm69SaveProfile">Save Profile</button><p id="sm69ProfileStatus" role="status"></p><p class="sm69-note">Profile save uses the existing profile API. If the server does not accept parent details, this device keeps a local copy and shows the save result.</p></div>';
+   const local=(()=>{try{return JSON.parse(localStorage.getItem("sm69-student-profile")||"{}")}catch{return {}}})();
+   $("sm69Student").value=local.studentName||profile.displayName||current.displayName||"";
+   $("sm69Father").value=local.fatherName||profile.fatherName||"";
+   $("sm69Mobile").value=local.parentMobile||profile.parentMobile||"";
+   $("sm69City").value=local.city||profile.city||profile.district||"";
+   $("sm69Theme").value=localStorage.getItem("sm-ai-theme")==="dark"?"dark":"light";
+   $("sm69Theme").onchange=()=>{localStorage.setItem("sm-ai-theme",$("sm69Theme").value);document.documentElement.dataset.theme=$("sm69Theme").value;};
+   $("sm69SaveProfile").onclick=async()=>{
+    const data={studentName:$("sm69Student").value.trim(),displayName:$("sm69Student").value.trim(),fatherName:$("sm69Father").value.trim(),parentMobile:$("sm69Mobile").value.trim(),city:$("sm69City").value.trim(),motherTongue:$("sm69Tongue").value};
+    if(data.studentName.length<2){$("sm69ProfileStatus").textContent="Enter the student name.";return;}
+    if(data.parentMobile&&!/^[6-9][0-9]{9}$/.test(data.parentMobile)){$("sm69ProfileStatus").textContent="Enter a valid 10-digit parent mobile number.";return;}
+    localStorage.setItem("sm69-student-profile",JSON.stringify(data));localStorage.setItem("sm-ai-language",data.motherTongue);
+    try{await call("saveStudentProfile",{displayName:data.displayName,motherTongue:data.motherTongue,fatherName:data.fatherName,parentMobile:data.parentMobile,city:data.city});$("sm69ProfileStatus").textContent="Profile sent to the existing profile service; local backup saved.";}
+    catch(e){$("sm69ProfileStatus").textContent="Local copy saved. Server update unavailable: "+e.message;}
+    const identity=$("identity");if(identity)identity.textContent=data.displayName;
+   };
+  }
+ };
+ document.querySelectorAll("[data-sm69-tab]").forEach(b=>b.onclick=()=>show(b.dataset.sm69Tab));
+ $("sm69Logout").onclick=()=>signOut(auth);
+ show("certs");
+}
+function enhanceChatComposer(){
+ const root=document.querySelector(".ef-chat-compose");if(!root||root.dataset.sm69Enhanced==="1")return;
+ const question=$("tutorQuestion"),attach=$("tutorAttach"),mic=$("tutorMic"),hand=$("smHandwritingPreset"),send=$("tutorSend");
+ if(!question||!attach||!mic||!hand||!send)return;
+ root.dataset.sm69Enhanced="1";
+ const menuWrap=document.createElement("div");menuWrap.className="sm69-plus-wrap";
+ const plus=document.createElement("button");plus.type="button";plus.className="sm69-plus";plus.textContent="+";plus.setAttribute("aria-label","Open attachments and media menu");plus.setAttribute("aria-expanded","false");
+ const menu=document.createElement("div");menu.className="sm69-plus-menu";menu.hidden=true;
+ const item=(label,action)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=action;menu.append(b);};
+ const close=()=>{menu.hidden=true;plus.setAttribute("aria-expanded","false");};
+ item("📎 Add File / PDF",()=>{attach.setAttribute("accept","application/pdf,.pdf,image/*");attach.click();close();});
+ item("🖼️ Upload Image",()=>{attach.setAttribute("accept","image/png,image/jpeg,image/webp");attach.click();close();});
+ item("🎥 Upload Video",()=>{$("tutorStatus").textContent="Video upload is not connected to the current chat backend yet.";close();});
+ item("🎤 Voice Input",()=>{mic.click();close();});
+ item("✍️ Check Handwritten Copy / Diagram",()=>{hand.click();close();});
+ [mic,attach,hand].forEach(el=>{el.classList.add("sm69-menu-source");menu.append(el);});
+ menuWrap.append(plus,menu);root.insertBefore(menuWrap,question);
+ plus.onclick=()=>{menu.hidden=!menu.hidden;plus.setAttribute("aria-expanded",String(!menu.hidden));};
+ document.addEventListener("click",e=>{if(!menuWrap.contains(e.target))close();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+ question.placeholder="Ask anything…";question.rows=1;
+ const resize=()=>{question.style.height="auto";question.style.height=Math.min(question.scrollHeight,180)+"px";};
+ question.addEventListener("input",resize);resize();
+ root.classList.add("sm69-composer");
+ send.textContent="↑";send.setAttribute("aria-label","Send message");
+}
+
 function render(){
   if(tab!=="jack"&&window.jackTenTimer){clearInterval(window.jackTenTimer);window.jackTenTimer=null;}
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
   const tabs=[["newchat","＋ New Chat","＋"],["aichat","Chat","✦"],["education","Courses","▤"],["learning","3D Learning Lab","◉"],["jack","Jack Spoken English","♫"],["planner","Study Planner","▦"],["leaderboard","Leaderboard","♛"],["settings","Settings","⚙"]];
-  const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:()=>window.studyMeldWorkspacePage("settings"),education:()=>window.studyMeldWorkspacePage("education"),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
+  const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:studentCertificateHubPage,education:()=>window.studyMeldWorkspacePage("education"),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
   if(!pages[tab])tab="aichat";
   $("app").classList.toggle("chat-focus",tab==="aichat");
   window.studyMeldCurrentTab=tab;
@@ -259,7 +335,7 @@ function render(){
     bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const next=b.dataset.bottom;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();});
   }
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{const next=b.dataset.tab;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();closeWorkspaceMenu()});
-  (pages[tab]||homePage)().catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
+  (pages[tab]||homePage)().then(()=>{if(tab==="aichat")enhanceChatComposer();}).catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
 }
 async function superOverviewPage(){
   const [quizSnap,admins,students]=await Promise.all([
