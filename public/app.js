@@ -8,7 +8,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.s
 
 const $ = id => document.getElementById(id);
 window.studyMeldBatchContext = window.studyMeldBatchContext || (() => {
-  const read = () => { try { const v=JSON.parse(localStorage.getItem("sm-ai-course-enrollments")||"[]"); return Array.isArray(v)?v.map(item=>{if(!item||typeof item!=="object")return item;const title=item.title||item.name||item.batchName||item.skill||"Enrolled Course";const spoken=/spoken\s*english/i.test(String(item.skill||item.title||item.name||item.batchName||""));return {...item,title,skill:item.skill||(item.type==="skill-course"&&spoken?"Spoken English":"")};}):[]; } catch { return []; } };
+  const read = () => { try { const v=JSON.parse(localStorage.getItem("sm-ai-course-enrollments")||"[]"); return Array.isArray(v)?v.filter(item=>item&&typeof item==="object").map(item=>{const title=item.title||item.name||item.batchName||item.skill||"Enrolled Course";const spoken=/spoken\s*english/i.test(String(item.skill||item.title||item.name||item.batchName||""));return {...item,title,skill:item.skill||(item.type==="skill-course"&&spoken?"Spoken English":"")};}):[]; } catch { return []; } };
   const safe = v => String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   return {
     list: read,
