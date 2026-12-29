@@ -5,7 +5,21 @@ import { firebaseConfig, API_BASE } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 if ("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
 const $ = id => document.getElementById(id);
+window.studyMeldBatchContext = window.studyMeldBatchContext || (() => {
+  const read = () => { try { const v=JSON.parse(localStorage.getItem("sm-ai-course-enrollments")||"[]"); return Array.isArray(v)?v:[]; } catch { return []; } };
+  const safe = v => String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  return {
+    list: read,
+    getActive(){const all=read(),key=localStorage.getItem("sm-ai-active-batch");return all.find(x=>x.key===key)||all[0]||null;},
+    set(key){const all=read(),batch=all.find(x=>x.key===key);if(!batch)return false;localStorage.setItem("sm-ai-active-batch",batch.key);window.dispatchEvent(new CustomEvent("studymeld:batchchange",{detail:{batch}}));return true;},
+    html(id="smBatchSwitcher"){const all=read(),active=this.getActive();return '<section class="sm-batch-switcher" id="'+safe(id)+'"><label for="'+safe(id)+'Select">YOUR BATCH</label><div><select id="'+safe(id)+'Select" '+(all.length?'':'disabled')+'>'+(all.length?all.map(x=>'<option value="'+safe(x.key)+'" '+(active?.key===x.key?'selected':'')+'>'+safe(x.title||x.name||x.skill||"Enrolled Course")+'</option>').join(""):'<option>No enrolled batches yet</option>')+'</select><span aria-hidden="true">▾</span></div><small>'+(all.length?'Lessons and AI context follow this batch.':'Enroll in a course to add your first batch.')+'</small></section>';},
+    mount(nav,id="smBatchSwitcher"){if(!nav)return;document.getElementById(id)?.remove();nav.insertAdjacentHTML("beforebegin",this.html(id));const select=document.getElementById(id+"Select");select?.addEventListener("change",()=>this.set(select.value));}
+  };
+})();
+window.studyMeldNavigate = next => { tab=next; render(); };
+
 const call = async (name, data = {}) => {
   const current = auth.currentUser;
   if (!current) throw new Error("Please sign in first.");
@@ -163,6 +177,7 @@ function render(){
   if(!pages[tab])tab="aichat";
   $("app").classList.toggle("chat-focus",tab==="aichat");
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+x[2]+'</span><span>'+x[1]+'</span></button>').join("");
+  window.studyMeldBatchContext.mount($("nav"));
   const bottom=$("mobileBottomNav");
   if(bottom){
     bottom.hidden=false;
