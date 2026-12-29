@@ -8,16 +8,16 @@ if ("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.s
 
 const $ = id => document.getElementById(id);
 window.studyMeldBatchContext = window.studyMeldBatchContext || (() => {
-  const read = () => { try { const v=JSON.parse(localStorage.getItem("sm-ai-course-enrollments")||"[]"); return Array.isArray(v)?v:[]; } catch { return []; } };
-  const safe = v => String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  return {
-    list: read,
-    getActive(){const all=read(),key=localStorage.getItem("sm-ai-active-batch");return all.find(x=>x.key===key)||all[0]||null;},
-    set(key){const all=read(),batch=all.find(x=>x.key===key);if(!batch)return false;localStorage.setItem("sm-ai-active-batch",batch.key);window.dispatchEvent(new CustomEvent("studymeld:batchchange",{detail:{batch}}));return true;},
-    html(id="smBatchSwitcher"){const all=read(),active=this.getActive();return '<section class="sm-batch-switcher" id="'+safe(id)+'"><label for="'+safe(id)+'Select">YOUR BATCH</label><div><select id="'+safe(id)+'Select" '+(all.length?'':'disabled')+'>'+(all.length?all.map(x=>'<option value="'+safe(x.key)+'" '+(active?.key===x.key?'selected':'')+'>'+safe(x.batchName||x.name||x.title||x.skill||"Enrolled Course")+'</option>').join(""):'<option>No enrolled batches yet</option>')+'</select><span aria-hidden="true">▾</span></div><small>'+(all.length?'Lessons and AI context follow this batch.':'Enroll in a course to add your first batch.')+'</small></section>';},
-    mount(nav,id="smBatchSwitcher"){if(!nav)return;document.getElementById(id)?.remove();nav.insertAdjacentHTML("beforebegin",this.html(id));const select=document.getElementById(id+"Select");select?.addEventListener("change",()=>this.set(select.value));}
-  };
-})();
+  const read=()=>{try{const v=JSON.parse(localStorage.getItem("sm-ai-course-enrollments")||"[]");return Array.isArray(v)?v:[];}catch{return [];}};
+  const safe=v=>String(v??"").replace(/[&<>"\']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\'":"&#39;"}[ch]));
+  const skills=["Web Development","Python for AI & Data","Prompt Engineering","Spoken English","AI Workflow Automation","AI Content & Media","AI Agents & Chatbots","RAG Systems","Machine Learning","Deep Learning","Data Science & Analytics","Computer Vision","Natural Language Processing","AI Ethics & Safety","Voice & Audio AI","Vector Databases","MLOps","AI App Development"];
+  const available=()=>{const built=[{key:"board-Class 10-Bihar Board",title:"Class 10 · Bihar Board",track:"Board Prep",className:"Class 10",board:"Bihar Board",pill:"CLASS 10",language:"HINDI",highlights:["Step-by-step board lessons","PDF notes and practice","Chapter revision"]},...skills.map(skill=>({key:"skill-"+skill+"-Beginner",title:skill+" · Beginner",track:"Skill",className:"General",skill,level:"Beginner",pill:"BEGINNER",language:"HINGLISH",highlights:["Guided lessons","Hands-on practice","Project-based learning"]}))];let drafts=[];try{drafts=JSON.parse(localStorage.getItem("sm-ai-admin-course-drafts")||"[]");}catch{}const custom=Array.isArray(drafts)?drafts.filter(x=>x&&x.kind==="batch").map((x,i)=>({...x,key:x.key||"admin-batch-"+i,track:x.track||"Skill",className:x.className||"General",pill:x.badge||x.level||"FEATURED",language:x.language||"HINGLISH",highlights:Array.isArray(x.highlights)?x.highlights:["Structured lessons","Guided practice","Learning roadmap"]})):[];return [...built,...custom];};
+  const getActive=()=>{const all=read(),key=localStorage.getItem("sm-ai-active-batch"),enrolled=all.find(x=>x.key===key)||all[0];if(enrolled)return enrolled;try{return JSON.parse(localStorage.getItem("sm-ai-active-batch-data")||"null");}catch{return null;}};
+  const set=key=>{const found=read().find(x=>x.key===key)||available().find(x=>x.key===key);if(!found)return false;localStorage.setItem("sm-ai-active-batch",found.key);localStorage.setItem("sm-ai-active-batch-data",JSON.stringify(found));window.dispatchEvent(new CustomEvent("studymeld:batchchange",{detail:{batch:found}}));return true;};
+  const html=(id="smBatchSwitcher")=>{const all=read(),active=getActive(),merged=[...all];for(const x of available())if(!merged.some(y=>y.key===x.key))merged.push(x);return '<section class="sm-batch-switcher" id="'+safe(id)+'"><label for="'+safe(id)+'Select">YOUR BATCH</label><div class="sm-batch-select-wrap"><select id="'+safe(id)+'Select"><option value="">Quick-pick a batch…</option>'+merged.map(x=>'<option value="'+safe(x.key)+'" '+(active?.key===x.key?'selected':'')+'>'+safe(x.batchName||x.title||x.skill||x.name||"Learning batch")+'</option>').join("")+'</select><span aria-hidden="true">▾</span></div><button type="button" class="sm-batch-explore" data-batch-explore>Explore / Switch Batch →</button><small>'+(all.length?"Your selected learning context is ready.":"Choose a learning path now, or explore all available courses.")+'</small></section>';};
+  const mount=(nav,id="smBatchSwitcher")=>{if(!nav)return;document.getElementById(id)?.remove();nav.insertAdjacentHTML("beforebegin",html(id));const host=document.getElementById(id);host?.querySelector("select")?.addEventListener("change",e=>{if(e.target.value)set(e.target.value);});host?.querySelector("[data-batch-explore]")?.addEventListener("click",()=>window.studyMeldNavigate?.("education"));};
+  return {list:read,available,getActive,set,html,mount};
+})();;
 window.studyMeldNavigate = next => { tab=next; render(); };
 
 const call = async (name, data = {}, options = {}) => {
@@ -65,9 +65,9 @@ async function uploadNoticeFile(id,file){
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("StudyMeld AI: browser persistence unavailable; continuing with default Firebase Auth persistence.",e)}
 let user=null, role="student", tab="home", activeQuiz=null, answers={}, timer=null, activeQrStop=null;
-let roleRetryTimer=null,roleRetryAttempt=0;
+let roleRetryTimer=null,roleRetryAttempt=0,workspaceToastTimer=null;
 function clearRoleRetry(){if(roleRetryTimer){clearTimeout(roleRetryTimer);roleRetryTimer=null;}roleRetryAttempt=0;}
-function workspaceToast(message){let toast=$("smWorkspaceWakeToast");if(!toast){toast=document.createElement("div");toast.id="smWorkspaceWakeToast";toast.className="sm-workspace-wake-toast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");$("app").append(toast);}toast.textContent=message;toast.hidden=false;return toast;}
+function workspaceToast(message){let toast=$("smWorkspaceWakeToast");if(!toast){toast=document.createElement("div");toast.id="smWorkspaceWakeToast";toast.className="sm-workspace-wake-toast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");document.body.append(toast);}if(workspaceToastTimer)clearTimeout(workspaceToastTimer);toast.textContent=message;toast.hidden=false;workspaceToastTimer=setTimeout(()=>{toast.hidden=true;workspaceToastTimer=null;},4000);return toast;}
 function hideWorkspaceToast(){const toast=$("smWorkspaceWakeToast");if(toast)toast.hidden=true;}
 function scheduleRoleRetry(current){
   if(!current||auth.currentUser?.uid!==current.uid||!window.studymeldRoleFallback)return;
