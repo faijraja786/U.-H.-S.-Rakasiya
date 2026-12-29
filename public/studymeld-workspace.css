@@ -137,3 +137,44 @@
 .sm-workspace-wake-toast{position:fixed;top:12px;right:16px;z-index:9999;max-width:min(360px,calc(100vw - 28px));padding:10px 14px;border:1px solid #2563eb;border-radius:11px;background:#0f2747;color:#ffffff;box-shadow:0 10px 28px rgba(15,39,71,.24);font-size:12px;font-weight:700;line-height:1.4}
 .sm-workspace-wake-toast[hidden]{display:none!important}
 @media(max-width:600px){.sm-workspace-wake-toast{top:8px;right:8px;left:8px;max-width:none;text-align:center}}
+
+
+/* v62 — light mint workspace, pill navigation and composer controls */
+#app{background:#f2fbf6!important;color:#0f172a!important}
+#app .app-main{background:#f2fbf6!important;color:#0f172a!important}
+#app .sidebar{background:#f2fbf6!important;color:#0f172a!important;border-right:1px solid #d1fae5!important}
+#app .sidebar-brand{color:#0f172a!important}
+#app .sidebar-brand small{color:#64748b!important}
+#app #nav{background:#f2fbf6!important;gap:6px!important}
+#app #nav .nav-link{height:40px!important;min-height:40px!important;flex-basis:40px!important;padding:0 16px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:#1e293b!important;font-weight:600!important;gap:10px!important}
+#app #nav .nav-link:hover{background:#ecfdf5!important;color:#065f46!important}
+#app #nav .nav-link.active{background:#d1fae5!important;color:#065f46!important;font-weight:600!important}
+#app #nav .nav-link.active .nav-icon{color:#047857!important}
+#app .sidebar-footer{background:#f2fbf6!important;border-top:1px solid #d1fae5!important;color:#64748b!important}
+#app .content{background:#f2fbf6!important;color:#0f172a!important}
+#app .topbar{background:#ffffff!important;border-bottom:1px solid #d1fae5!important}
+#app .mobile-bottom-nav{background:#ffffff!important;border-top:1px solid #d1fae5!important}
+#app .mobile-bottom-nav button{color:#334155!important}
+#app .mobile-bottom-nav button.active{color:#047857!important}
+#app .content :is(.card,.panel,.smw-panel,.ef-card,.ef-chat-panel){border-color:#d1fae5!important;background:#ffffff}
+.sm-batch-switcher{background:linear-gradient(135deg,#065f46,#0d9488)!important;border:1px solid #0f766e!important;border-radius:18px!important;color:#ffffff!important;padding:12px!important}
+.sm-batch-switcher>label,.sm-batch-switcher small{color:#d1fae5!important}
+.sm-batch-switcher select{border-radius:999px!important;background:#ffffff!important;color:#065f46!important;border:1px solid #a7f3d0!important;padding:8px 30px 8px 13px!important}
+#app button:not(.menu-toggle):not(.profile-menu-action):not(.nav-link){border-radius:999px}
+#app :is(#tutorSend,.sm-ai-btn-primary,.ef-chat-primary-nav button,.ef-side-bottom button,[data-action="new-chat"],#newChatButton){border-radius:999px!important;box-shadow:0 6px 16px rgba(5,150,105,.22)!important}
+#app :is(#tutorSend,.sm-ai-btn-primary){background:#059669!important;border-color:#059669!important;color:#ffffff!important}
+#app :is(#tutorSend,.sm-ai-btn-primary):hover{background:#047857!important}
+#app .ef-chat-compose{gap:8px}
+#app .ef-chat-compose #tutorMic,#app .ef-chat-compose #tutorAttach,#app .ef-chat-compose #smHandwritingPreset{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:36px!important;padding:6px 14px!important;border:1px solid #bbf7d0!important;border-radius:999px!important;background:#f0fdf4!important;color:#065f46!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;box-shadow:none!important;white-space:nowrap!important}
+#app .ef-chat-compose #tutorMic,#app .ef-chat-compose #tutorAttach{font-size:0!important}
+#app .ef-chat-compose #tutorMic::before,#app .ef-chat-compose #tutorAttach::before,#app .ef-chat-compose #smHandwritingPreset::before{content:"";display:inline-block;flex:0 0 16px;width:16px;height:16px;background-color:#047857;background-repeat:no-repeat;background-position:center;background-size:16px 16px}
+#app .ef-chat-compose #tutorMic::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23047857' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8'/%3E%3C/svg%3E")}
+#app .ef-chat-compose #tutorAttach::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23047857' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5'/%3E%3C/svg%3E")}
+#app .ef-chat-compose #tutorMic::after{content:"Voice";font-size:12px}
+#app .ef-chat-compose #tutorAttach::after{content:"File / Image";font-size:12px}
+#app .ef-chat-compose #smHandwritingPreset{font-size:0!important}
+#app .ef-chat-compose #smHandwritingPreset::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23047857' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19 7-7 3 3-7 7-4 1zM18 13l-3-3M2 22h20'/%3E%3C/svg%3E")}
+#app .ef-chat-compose #smHandwritingPreset::after{content:"Handwritten Check";font-size:12px}
+.sm-workspace-wake-toast{position:fixed!important;top:auto!important;right:18px!important;bottom:18px!important;left:auto!important;z-index:90!important;animation:smToastAutoHide 4s forwards!important}
+@keyframes smToastAutoHide{0%,88%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden;pointer-events:none}}
+@media(max-width:600px){.sm-workspace-wake-toast{right:12px!important;bottom:12px!important;left:12px!important;max-width:none!important}}
