@@ -241,13 +241,17 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
-  const tabs=[["newchat","New Chat","＋"],["aichat","Chat","✦"],["education","Courses","▤"],["learning","3D Learning Lab","◉"],["settings","Settings","⚙"]];
+  const tabs=[["newchat","＋ New Chat","＋"],["aichat","Chat","✦"],["education","Courses","▤"],["learning","3D Learning Lab","◉"],["jack","Jack Spoken English","♫"],["planner","Study Planner","▦"],["leaderboard","Leaderboard","♛"],["settings","Settings","⚙"]];
   const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:()=>window.studyMeldWorkspacePage("settings"),education:()=>window.studyMeldWorkspacePage("education"),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
   if(!pages[tab])tab="aichat";
   $("app").classList.toggle("chat-focus",tab==="aichat");
   window.studyMeldCurrentTab=tab;
+  const viewTitles={aichat:"Chat",education:"Courses",learning:"3D Learning Lab",jack:"Jack Spoken English",planner:"Study Planner",leaderboard:"Leaderboard",settings:"Settings"};
+  const activeTitle=viewTitles[tab]||"StudyMeld AI";
+  const topTitle=document.querySelector(".topbar-title strong");if(topTitle)topTitle.textContent=activeTitle;
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+x[2]+'</span><span>'+x[1]+'</span></button>').join("");
   window.studyMeldBatchContext.mount($("nav"));
+  if(!$("nav").querySelector(".sm-v68-explore-batches")){$("nav").insertAdjacentHTML("beforeend",'<a class="sm-v68-explore-batches" href="./#smPublicCatalog">↗ Switch / Explore Batches</a>');}
   const bottom=$("mobileBottomNav");
   if(bottom){
     bottom.hidden=false;
