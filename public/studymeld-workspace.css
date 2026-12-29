@@ -137,3 +137,51 @@
 .sm-workspace-wake-toast{position:fixed;top:12px;right:16px;z-index:9999;max-width:min(360px,calc(100vw - 28px));padding:10px 14px;border:1px solid #2563eb;border-radius:11px;background:#0f2747;color:#ffffff;box-shadow:0 10px 28px rgba(15,39,71,.24);font-size:12px;font-weight:700;line-height:1.4}
 .sm-workspace-wake-toast[hidden]{display:none!important}
 @media(max-width:600px){.sm-workspace-wake-toast{top:8px;right:8px;left:8px;max-width:none;text-align:center}}
+
+/* v59 — toolbar, toast, batch switcher, goal profile and vibrant course cards */
+.sm-workspace-wake-toast{position:fixed!important;top:auto!important;left:auto!important;right:20px!important;bottom:20px!important;z-index:90!important;max-width:min(360px,calc(100vw - 40px))!important}
+@media(max-width:600px){.sm-workspace-wake-toast{top:auto!important;left:auto!important;right:14px!important;bottom:14px!important;max-width:calc(100vw - 28px)!important}}
+.ef-chat-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;margin:0 0 10px}
+.ef-chat-toolbar button{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;width:auto!important;min-width:110px!important;max-width:100%;min-height:40px;padding:8px 14px!important;white-space:normal;line-height:1.25;flex:0 1 auto}
+.ef-chat-compose{min-width:0}.ef-chat-footer{min-width:0}
+.sm-batch-switcher{background:linear-gradient(135deg,#1e1b4b,#3730a3)!important;border:1px solid rgba(199,210,254,.45)!important;color:#fff!important;box-shadow:0 12px 28px rgba(30,27,75,.24)}
+.sm-batch-switcher>label{color:#c7d2fe!important}
+.sm-batch-switcher .sm-batch-select-wrap{position:relative;display:flex;align-items:center}
+.sm-batch-switcher select{width:100%;min-width:0;padding:10px 30px 10px 11px!important;border:1px solid rgba(224,231,255,.38)!important;border-radius:10px!important;background:rgba(15,23,42,.35)!important;color:#fff!important}
+.sm-batch-switcher select option{background:#1e1b4b;color:#fff}
+.sm-batch-switcher .sm-batch-select-wrap>span{position:absolute;right:11px;color:#fff;pointer-events:none}
+.sm-batch-switcher small{color:#e0e7ff!important}
+.sm-batch-explore{width:100%;margin-top:9px;padding:9px 11px;border:1px solid rgba(224,231,255,.55);border-radius:9px;background:#fff;color:#312e81;font-size:11px;font-weight:850;cursor:pointer}
+.smw-profile-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.smw-profile-form .smw-goal-primary{grid-column:1/-1}
+.smw-profile-form .smw-goal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-column:1/-1}
+.smw-profile-form .smw-goal-fields[hidden]{display:none!important}
+.smw-profile-form .smw-goal-fields label{display:grid;gap:7px}
+.smw-profile-form .smw-goal-fields input,.smw-profile-form .smw-goal-fields select{width:100%;min-height:43px;border:1px solid var(--sm-border,#e5eaf2);border-radius:10px;padding:9px 11px;background:var(--sm-bg,#f7f9fc);color:var(--sm-text,#111827)}
+.smw-visual-course{overflow:hidden;border:1px solid #dbeafe!important;border-radius:20px!important;background:#fff!important;box-shadow:0 14px 34px rgba(15,23,42,.12)!important;transition:transform .2s,box-shadow .2s}
+.smw-visual-course:hover{transform:translateY(-4px);box-shadow:0 20px 42px rgba(15,23,42,.18)!important}
+.smw-course-banner{position:relative;min-height:142px;overflow:hidden;background:linear-gradient(135deg,#1d4ed8,#06b6d4)!important;color:#fff}
+.smw-course-banner-1{background:linear-gradient(135deg,#047857,#14b8a6)!important}
+.smw-course-banner-2{background:linear-gradient(135deg,#b45309,#f59e0b)!important}
+.smw-course-banner-3{background:linear-gradient(135deg,#5b21b6,#8b5cf6)!important}
+.smw-course-banner-4{background:linear-gradient(135deg,#be123c,#fb7185)!important}
+.smw-course-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.smw-course-banner:has(img)::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,23,42,.45),transparent)}
+.smw-course-banner>strong,.smw-course-banner>small{position:relative;z-index:1;color:#fff!important}
+.smw-visual-course-body{padding:18px}
+.smw-course-badges span{display:inline-flex;align-items:center;padding:5px 9px;border-radius:30px;background:#e0f2fe;color:#075985;font-size:9px;font-weight:900;letter-spacing:.06em}
+.smw-course-badges span+span{background:#f1f5f9;color:#334155}
+.smw-course-price{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-top:1px solid #e2e8f0}
+.smw-course-price b{font-size:21px;color:#0f172a}.smw-course-price span{display:block;color:#047857;font-size:10px;font-weight:900}
+.smw-course-buttons{display:flex;gap:9px;flex-wrap:wrap}.smw-course-buttons button{flex:1;min-width:105px}
+.smw-featured-batches{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:24px}
+.smw-featured-batch{overflow:hidden;border:1px solid #dbeafe;border-radius:18px;background:#fff;box-shadow:0 12px 28px rgba(15,23,42,.1)}
+.smw-featured-batch .smw-course-banner{min-height:94px}
+.smw-featured-batch-body{padding:14px}.smw-featured-batch-body h3{margin:6px 0;font-size:15px;color:#0f172a}.smw-featured-batch-body p{font-size:11px;color:#475569;line-height:1.5}
+.smw-featured-batch-body button{width:100%;padding:9px 12px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:800}
+.smw-admin-theme-row{display:flex;flex-wrap:wrap;gap:9px}
+.smw-admin-theme{width:42px;height:34px;border:2px solid #fff;border-radius:9px;box-shadow:0 0 0 1px #cbd5e1;cursor:pointer}
+.smw-admin-theme[aria-pressed=true]{outline:3px solid #0f172a;outline-offset:2px}
+.smw-admin-preview{padding:15px;border-radius:14px;color:#fff;background:linear-gradient(135deg,#1d4ed8,#06b6d4)}
+.smw-admin-preview b{display:block;font-size:16px}.smw-admin-preview small{color:#eff6ff}
+@media(max-width:650px){.smw-profile-form,.smw-profile-form .smw-goal-fields{grid-template-columns:1fr}.smw-profile-form .smw-goal-primary,.smw-profile-form .smw-goal-fields{grid-column:1}.ef-chat-toolbar button{min-width:110px!important}.smw-featured-batches{grid-template-columns:1fr}}
