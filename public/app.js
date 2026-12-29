@@ -103,6 +103,7 @@ onAuthStateChanged(auth,async u=>{
     const roleSnap=await getDoc(doc(db,"roles",u.uid));
     if(roleSnap.exists()&&["student","teacher","admin","superadmin"].includes(roleSnap.data().role))role=roleSnap.data().role;
     if(!["student","teacher","admin","superadmin"].includes(role))role="student";
+    window.studymeldUserRole=role;
     let profileSnap=await getDoc(doc(db,"roles",u.uid));
     let profile=profileSnap.exists()?profileSnap.data():{};
     if(u.isAnonymous&&!profile.className){
