@@ -95,11 +95,13 @@ function msg(t,ok=false){$("authMessage").textContent=t;$("authMessage").classNa
 function alertMsg(t){window.alert(t)}
 function panel(title,body){$("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">Developed by Faij Raja • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+body+'</div></section>'}
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
-function closeAuthModal(){const modal=$("auth");if(modal)modal.hidden=true;document.body.classList.remove("sm-auth-open");}
+function closeAuthModal(){const modal=$("auth");if(modal){modal.hidden=true;modal.style.display="none";modal.setAttribute("aria-hidden","true");}document.body.classList.remove("sm-auth-open");}
 function isAuthenticated(){return Boolean(auth.currentUser&&!auth.currentUser.isAnonymous)}
-function openAuthModal(mode="login"){
- if(isAuthenticated()){closeAuthModal();$("publicHome").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open"));return;}
- $("app").hidden=true;$("publicHome").hidden=false;$("auth").hidden=false;document.body.classList.add("sm-auth-open");setAuthMode(mode);
+async function openAuthModal(mode="login"){
+ try{if(typeof auth.authStateReady==="function")await auth.authStateReady();}catch(error){console.warn("StudyMeld AI auth state check:",error);}
+ if(isAuthenticated()){openApp();return;}
+ const modal=$("auth");if(!modal)throw new Error("Authentication modal #auth is missing.");
+ $("app").hidden=true;$("publicHome").hidden=false;modal.hidden=false;modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.zIndex="9999";modal.setAttribute("aria-hidden","false");document.body.classList.add("sm-auth-open");setAuthMode(mode);
  const focusTarget=mode==="signup"?$("name"):$("email");setTimeout(()=>focusTarget?.focus(),0);
 }
 function setAuthMode(mode){
@@ -118,16 +120,16 @@ function openPublicHome(){closeAuthModal();$("publicHome").hidden=false;$("app")
 function openLogin(){openAuthModal("login");}
 function openSettings(){if(!auth.currentUser){openLogin();return;}tab="settings";openApp();render();}
 
-$("landingLogin").onclick=()=>auth.currentUser?openSettings():openLogin();
-if($("landingNavStartFree"))$("landingNavStartFree").onclick=()=>isAuthenticated()?openApp():openAuthModal("signup");
-if($("landingGuestAI"))$("landingGuestAI").onclick=()=>isAuthenticated()?openApp():openAuthModal("signup");
+if($("landingLogin"))$("landingLogin").onclick=()=>isAuthenticated()?openSettings():openLogin();
+if($("navStartFree"))$("navStartFree").onclick=()=>openAuthModal("signup");
+if($("heroStartFree"))$("heroStartFree").onclick=()=>openAuthModal("signup");
 ["landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>auth.currentUser?openApp():openAuthModal("signup");});
 if($("loginBack"))$("loginBack").onclick=closeAuthModal;
 if($("authClose"))$("authClose").onclick=closeAuthModal;
 document.querySelectorAll("[data-auth-mode]").forEach(button=>button.addEventListener("click",()=>setAuthMode(button.dataset.authMode)));
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("auth").hidden)closeAuthModal();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("auth")?.hidden)closeAuthModal();});
 document.querySelectorAll("button").forEach(button=>{if(/^start free/i.test(button.textContent.trim()))button.classList.add("start-free-btn");});
-document.addEventListener("click",event=>{const trigger=event.target.closest("[data-open-auth],.start-free-btn,#landingNavStartFree,#landingGuestAI,#landingLoginBottom");if(!trigger)return;event.preventDefault();event.stopImmediatePropagation();openAuthModal(isAuthenticated()?"login":"signup");},true);
+document.addEventListener("click",event=>{const trigger=event.target?.closest?.("#navStartFree,#heroStartFree,#landingLoginBottom,#landingNavStartFree,#landingGuestAI,.start-free-btn,[data-open-auth]");if(!trigger)return;event.preventDefault();event.stopImmediatePropagation();openAuthModal("signup").catch(error=>{console.error("StudyMeld AI could not open authentication modal:",error);const modal=$("auth");if(modal){modal.hidden=false;modal.style.display="flex";modal.style.zIndex="9999";modal.setAttribute("aria-hidden","false");document.body.classList.add("sm-auth-open");}});},true);
 async function startGuest(target){
  const status=$("guestStatus");if(status)status.textContent="Opening guest learning…";
  try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",$("guestClass")?.value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
@@ -153,8 +155,9 @@ if($("menuToggle"))$("menuToggle").onclick=()=>{
 if($("sidebarOverlay"))$("sidebarOverlay").onclick=closeWorkspaceMenu;
 if($("logout"))$("logout").onclick=()=>signOut(auth);
 
+window.studyMeldOpenAuthModal=openAuthModal;
 onAuthStateChanged(auth,async u=>{
-  user=u;if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
+  user=u;window.studymeldAuthUser=u;if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
   try{
     const roleInfo=await call("ensureStudentRole",{}, {signal:AbortSignal.timeout(12000)});
     role=roleInfo?.role||"student";
