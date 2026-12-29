@@ -96,8 +96,9 @@ function alertMsg(t){window.alert(t)}
 function panel(title,body){$("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">Developed by Faij Raja • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+body+'</div></section>'}
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
 function closeAuthModal(){const modal=$("auth");if(modal)modal.hidden=true;document.body.classList.remove("sm-auth-open");}
+function isAuthenticated(){return Boolean(auth.currentUser&&!auth.currentUser.isAnonymous)}
 function openAuthModal(mode="login"){
- if(auth.currentUser){closeAuthModal();$("publicHome").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open"));return;}
+ if(isAuthenticated()){closeAuthModal();$("publicHome").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open"));return;}
  $("app").hidden=true;$("publicHome").hidden=false;$("auth").hidden=false;document.body.classList.add("sm-auth-open");setAuthMode(mode);
  const focusTarget=mode==="signup"?$("name"):$("email");setTimeout(()=>focusTarget?.focus(),0);
 }
@@ -119,7 +120,7 @@ function openSettings(){if(!auth.currentUser){openLogin();return;}tab="settings"
 
 $("landingLogin").onclick=()=>auth.currentUser?openSettings():openLogin();
 if($("landingNavStartFree"))$("landingNavStartFree").onclick=()=>isAuthenticated()?openApp():openAuthModal("signup");
-if($("landingGuestAI"))$("landingGuestAI").onclick=()=>auth.currentUser?openApp():openAuthModal("signup");
+if($("landingGuestAI"))$("landingGuestAI").onclick=()=>isAuthenticated()?openApp():openAuthModal("signup");
 ["landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>auth.currentUser?openApp():openAuthModal("signup");});
 if($("loginBack"))$("loginBack").onclick=closeAuthModal;
 if($("authClose"))$("authClose").onclick=closeAuthModal;
