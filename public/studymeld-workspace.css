@@ -125,3 +125,15 @@
 .jack-streak-timer{font-size:42px;font-weight:900;letter-spacing:.08em;color:#1d4ed8;text-align:center;padding:10px}
 .jack-locked{border:1px solid #fcd34d;background:#fffbeb}
 @media(max-width:760px){#smHandwritingPreset{max-width:44px;overflow:hidden;font-size:0}#smHandwritingPreset::first-letter{font-size:14px}.sm-batch-switcher{margin:10px}.smw-flashcard b{font-size:19px}.smw-flash-actions button{flex:1}}
+
+
+/* v57 — reliable dark-surface contrast and non-blocking workspace wake-up toast */
+#app .sidebar-brand>span:last-child b{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
+#app .sidebar-brand>span:last-child small{color:#7dd3fc!important;-webkit-text-fill-color:#7dd3fc!important}
+#app .dashboard-hero,#app .admin-welcome,#app .leaderboard-banner,#app .quiz-window-banner,#app .ef-dashboard-hero,#app .alert-card,#app .ef-alert-card{background:linear-gradient(120deg,#0b1730 0%,#102b50 58%,#174b83 100%)!important;color:#ffffff!important;border-color:#244d79!important}
+#app .dashboard-hero h1,#app .dashboard-hero h2,#app .dashboard-hero h3,#app .admin-welcome h1,#app .admin-welcome h2,#app .admin-welcome h3,#app .leaderboard-banner h1,#app .leaderboard-banner h2,#app .quiz-window-banner h1,#app .quiz-window-banner h2,#app .ef-dashboard-hero h1,#app .ef-dashboard-hero h2,#app .ef-dashboard-hero h3,#app .ef-hero-copy h2,#app .alert-card h1,#app .alert-card h2,#app .alert-card h3,#app .ef-alert-card h1,#app .ef-alert-card h2,#app .ef-alert-card h3{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
+#app .dashboard-hero p,#app .admin-welcome p,#app .leaderboard-banner p,#app .quiz-window-banner p,#app .ef-dashboard-hero p,#app .alert-card p,#app .ef-alert-card p{color:#dbeafe!important}
+#app .dashboard-hero .eyebrow,#app .admin-welcome .eyebrow,#app .ef-dashboard-hero .eyebrow{color:#7dd3fc!important}
+.sm-workspace-wake-toast{position:fixed;top:12px;right:16px;z-index:9999;max-width:min(360px,calc(100vw - 28px));padding:10px 14px;border:1px solid #2563eb;border-radius:11px;background:#0f2747;color:#ffffff;box-shadow:0 10px 28px rgba(15,39,71,.24);font-size:12px;font-weight:700;line-height:1.4}
+.sm-workspace-wake-toast[hidden]{display:none!important}
+@media(max-width:600px){.sm-workspace-wake-toast{top:8px;right:8px;left:8px;max-width:none;text-align:center}}

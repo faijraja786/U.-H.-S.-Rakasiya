@@ -20,14 +20,15 @@ window.studyMeldBatchContext = window.studyMeldBatchContext || (() => {
 })();
 window.studyMeldNavigate = next => { tab=next; render(); };
 
-const call = async (name, data = {}) => {
+const call = async (name, data = {}, options = {}) => {
   const current = auth.currentUser;
   if (!current) throw new Error("Please sign in first.");
   const token = await current.getIdToken();
   const response = await fetch(API_BASE.replace(/\/+$/, "") + "/api/" + encodeURIComponent(name), {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-    body: JSON.stringify({ data })
+    body: JSON.stringify({ data }),
+    signal: options.signal
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error?.message || "Unable to connect to the server.");
@@ -64,6 +65,31 @@ async function uploadNoticeFile(id,file){
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("StudyMeld AI: browser persistence unavailable; continuing with default Firebase Auth persistence.",e)}
 let user=null, role="student", tab="home", activeQuiz=null, answers={}, timer=null, activeQrStop=null;
+let roleRetryTimer=null,roleRetryAttempt=0;
+function clearRoleRetry(){if(roleRetryTimer){clearTimeout(roleRetryTimer);roleRetryTimer=null;}roleRetryAttempt=0;}
+function workspaceToast(message){let toast=$("smWorkspaceWakeToast");if(!toast){toast=document.createElement("div");toast.id="smWorkspaceWakeToast";toast.className="sm-workspace-wake-toast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");$("app").append(toast);}toast.textContent=message;toast.hidden=false;return toast;}
+function hideWorkspaceToast(){const toast=$("smWorkspaceWakeToast");if(toast)toast.hidden=true;}
+function scheduleRoleRetry(current){
+  if(!current||auth.currentUser?.uid!==current.uid||!window.studymeldRoleFallback)return;
+  const delays=[5000,12000,25000,45000,60000],delay=delays[Math.min(roleRetryAttempt,delays.length-1)];
+  roleRetryTimer=setTimeout(async()=>{
+    roleRetryTimer=null;
+    if(auth.currentUser?.uid!==current.uid||!window.studymeldRoleFallback)return;
+    try{
+      await call("ensureStudentRole",{}, {signal:AbortSignal.timeout(12000)});
+      const snap=await getDoc(doc(db,"roles",current.uid));
+      if(!snap.exists())throw Error("Learner role record is not available yet.");
+      const verified=snap.data()||{},validRoles=["student","teacher","admin","superadmin"];
+      const verifiedRole=validRoles.includes(verified.role)?verified.role:"student";
+      role=verifiedRole;window.studymeldUserRole=verifiedRole;window.studymeldUserProfile=verified;window.studymeldRoleFallback=false;
+      const displayName=verified.displayName||current.displayName||current.email||"Learner";
+      $("identity").textContent=displayName;$("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");$("profileName").textContent=displayName;$("profileEmail").textContent=current.email||"";$("profileClass").textContent=[verified.className,verified.board,verified.medium].filter(Boolean).join(" • ");$("profileRole").textContent=verifiedRole==="superadmin"?"Head Teacher":verifiedRole==="admin"||verifiedRole==="teacher"?"Teacher":"Student";$("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
+      hideWorkspaceToast();clearRoleRetry();
+      if(verifiedRole==="student"&&!current.isAnonymous&&(!verified.displayName||!verified.className||!verified.board||!verified.medium)){await showStudentProfileSetup(current,verified);return;}
+      render();
+    }catch(error){console.warn("StudyMeld AI role verification retry:",error);roleRetryAttempt++;scheduleRoleRetry(current);}
+  },delay);
+}
 
 function msg(t,ok=false){$("authMessage").textContent=t;$("authMessage").className=ok?"success":"error"}
 function alertMsg(t){window.alert(t)}
@@ -105,9 +131,9 @@ if($("sidebarOverlay"))$("sidebarOverlay").onclick=closeWorkspaceMenu;
 if($("logout"))$("logout").onclick=()=>signOut(auth);
 
 onAuthStateChanged(auth,async u=>{
-  user=u;if(!u){if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
+  user=u;if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
   try{
-    const roleInfo=await call("ensureStudentRole");
+    const roleInfo=await call("ensureStudentRole",{}, {signal:AbortSignal.timeout(12000)});
     role=roleInfo?.role||"student";
     // The first configured bootstrap email is promoted automatically; all other students remain students.
     if(role==="student"&&!u.isAnonymous){
@@ -120,6 +146,7 @@ onAuthStateChanged(auth,async u=>{
     window.studymeldUserRole=role;
     let profileSnap=await getDoc(doc(db,"roles",u.uid));
     let profile=profileSnap.exists()?profileSnap.data():{};
+    window.studymeldUserProfile=profile;window.studymeldRoleFallback=false;
     if(u.isAnonymous&&!profile.className){
       await call("saveStudentProfile",{displayName:"Guest Learner",className:sessionStorage.getItem("ef_guest_class")||"Class 10",board:sessionStorage.getItem("ef_guest_board")||"Other State Board",medium:sessionStorage.getItem("ef_guest_medium")||"Hindi"});
       profileSnap=await getDoc(doc(db,"roles",u.uid));profile=profileSnap.exists()?profileSnap.data():{};
@@ -144,10 +171,22 @@ onAuthStateChanged(auth,async u=>{
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
   }catch(e){
-    console.error("StudyMeld AI role verification failed:",e);
-    openApp();
-    panel("Connection issue",'<p class="error">We could not verify your account right now. Your sign-in session has been kept safe. Check your internet connection and try again.</p><button id="retryRoleVerification" class="primary">Retry</button>');
-    $("retryRoleVerification").onclick=()=>window.location.reload();
+    console.warn("StudyMeld AI role verification is temporarily unavailable; opening the learner workspace:",e);
+    role="student";
+    const displayName=u.displayName||u.email||"Learner";
+    window.studymeldUserRole="student";
+    window.studymeldRoleFallback=true;
+    window.studymeldUserProfile={displayName,role:"student",className:"Class 10",medium:localStorage.getItem("sm-ai-language")||"Hindi"};
+    if($("landingLogin")){$("landingLogin").textContent="Hi, "+displayName+" • Settings";$("landingLogin").classList.add("is-signed-in");}
+    $("identity").textContent=displayName;
+    $("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");
+    $("profileName").textContent=displayName;$("profileEmail").textContent=u.email||"";
+    $("profileClass").textContent="Learner workspace · role verification pending";
+    $("profileRole").textContent="Student";$("roleBadge").textContent="✓ STUDENT";
+    $("profileMenu").hidden=true;
+    openApp();tab="aichat";render();
+    workspaceToast("Waking up StudyMeld AI server...");
+    scheduleRoleRetry(u);
   }
 });
 
@@ -176,7 +215,7 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
-  const tabs=[["aichat","Chat","✦"],["education","Courses","▤"],["learning","3D Learning Lab","◉"],["settings","Settings","⚙"]];
+  const tabs=[["newchat","New Chat","＋"],["aichat","Chat","✦"],["education","Courses","▤"],["learning","3D Learning Lab","◉"],["settings","Settings","⚙"]];
   const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:()=>window.studyMeldWorkspacePage("settings"),education:()=>window.studyMeldWorkspacePage("education"),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
   if(!pages[tab])tab="aichat";
   $("app").classList.toggle("chat-focus",tab==="aichat");
@@ -187,9 +226,9 @@ function render(){
   if(bottom){
     bottom.hidden=false;
     bottom.innerHTML=tabs.map(x=>'<button type="button" data-bottom="'+x[0]+'" class="'+(x[0]===tab?"active":"")+'"><span>'+x[2]+'</span><small>'+x[1]+'</small></button>').join("");
-    bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{tab=b.dataset.bottom;render();});
+    bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const next=b.dataset.bottom;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();});
   }
-  $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();closeWorkspaceMenu()});
+  $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{const next=b.dataset.tab;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();closeWorkspaceMenu()});
   (pages[tab]||homePage)().catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
 }
 async function superOverviewPage(){
