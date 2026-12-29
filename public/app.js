@@ -58,8 +58,11 @@ function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(
 function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open")) }
 function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
 function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true }
+function openSettings(){if(!auth.currentUser){openLogin();return;}tab="settings";openApp();render();}
 
-$("landingLogin").onclick=$("landingLoginBottom").onclick=$("landingLoginPlan").onclick=$("loginBack").onclick=()=>openLogin();
+$("landingLogin").onclick=()=>auth.currentUser?openSettings():openLogin();
+["landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>auth.currentUser?openSettings():openLogin();});
+if($("loginBack"))$("loginBack").onclick=openPublicHome;
 async function startGuest(target){
  const status=$("guestStatus");if(status)status.textContent="Opening guest learning…";
  try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",$("guestClass").value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
@@ -75,6 +78,7 @@ $("togglePassword").onclick=()=>{const field=$("password"),show=field.type==="pa
 $("google").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){msg(e.message)}};
 $("reset").onclick=async()=>{try{const email=$("email").value.trim();if(!email)throw Error("Enter your email first.");await sendPasswordResetEmail(auth,email);msg("Password reset link ईमेल पर भेज दिया गया है।",true)}catch(e){msg(e.message)}};
 $("profileToggle").onclick=()=>{const menu=$("profileMenu"),open=menu.hidden;menu.hidden=!open;$("profileToggle").setAttribute("aria-expanded",String(open))};
+if($("profileSettingsAction"))$("profileSettingsAction").onclick=()=>{ $("profileMenu").hidden=true;$("profileToggle").setAttribute("aria-expanded","false");openSettings();};
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")){$("profileMenu").hidden=true;$("profileToggle").setAttribute("aria-expanded","false")}});
 $("menuToggle").onclick=()=>{
   const mobile=window.matchMedia("(max-width: 800px)").matches;
@@ -82,10 +86,10 @@ $("menuToggle").onclick=()=>{
   else $("app").classList.toggle("sidebar-collapsed");
 };
 $("sidebarOverlay").onclick=closeWorkspaceMenu;
-$("logout").onclick=()=>signOut(auth);
+if($("logout"))$("logout").onclick=()=>signOut(auth);
 
 onAuthStateChanged(auth,async u=>{
-  user=u;if(!u){openPublicHome();return}
+  user=u;if(!u){if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
   try{
     const roleInfo=await call("ensureStudentRole");
     role=roleInfo?.role||"student";
@@ -104,6 +108,7 @@ onAuthStateChanged(auth,async u=>{
       profileSnap=await getDoc(doc(db,"roles",u.uid));profile=profileSnap.exists()?profileSnap.data():{};
     }
     const displayName=profile.displayName||u.displayName||u.email||"Guest Learner";
+    if($("landingLogin")){$("landingLogin").textContent="Hi, "+displayName+" • Settings";$("landingLogin").classList.add("is-signed-in");$("landingLogin").setAttribute("aria-label","Open settings for "+displayName);}
     $("identity").textContent=displayName;
     $("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");
     $("profileName").textContent=displayName;
