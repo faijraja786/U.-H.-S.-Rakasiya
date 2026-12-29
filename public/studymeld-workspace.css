@@ -453,3 +453,72 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 #app #smChatHistory .ef-history-list button{max-width:100%!important;color:#e2e8f0!important}
 @media(max-width:800px){#app .ef-chat-page{height:calc(100dvh - 64px)!important;max-height:calc(100dvh - 64px)!important}#app .ef-chat-main>.ef-chat-toolbar{padding:0 10px!important;gap:8px!important}#app .ef-chat-main>.ef-chat-toolbar .smw-model-pill{font-size:10px!important}#app .ef-chat-main>.ef-chat-toolbar .smw-model-pill select{max-width:112px!important;padding:6px!important}#app .ef-chat-main>.ef-chat-messages{padding:6px 10px!important}#app .ef-chat-main>.ef-chat-messages .ef-welcome{padding:10px 6px!important}#app .ef-chat-main>.ef-chat-messages .ef-suggestions{grid-template-columns:1fr!important}#app .ef-chat-main>.ef-chat-footer{padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important}#app .ef-chat-compose.sm69-composer{padding:12px 13px 10px!important}}
 @media(max-height:820px) and (min-width:801px){#app .ef-chat-main>.ef-chat-messages .ef-welcome{padding:8px 12px!important}#app .ef-chat-main>.ef-chat-messages .ef-welcome .ef-welcome-mark{margin-bottom:5px!important}#app .ef-chat-main>.ef-chat-messages .ef-welcome h1{font-size:clamp(22px,2.4vw,31px)!important}#app .ef-chat-main>.ef-chat-messages .ef-suggestions{margin-top:9px!important}#app .ef-chat-main>.ef-chat-messages .ef-suggestions button{padding:8px 10px!important}}
+
+
+/* v74 — minimal Claude-like chat home and active batch classroom */
+#app .ef-chat-main>.ef-chat-toolbar{display:none!important}
+#app .ef-chat-main>.ef-chat-messages{display:flex!important;align-items:center!important;justify-content:center!important;min-height:0!important;padding:20px!important}
+#app .ef-chat-main>.ef-chat-messages .ef-welcome{width:min(100%,720px)!important;margin:auto!important;padding:0!important;text-align:left!important}
+#app .ef-chat-main>.ef-chat-messages .ef-welcome h1{max-width:none!important;margin:0!important;font-size:clamp(25px,3.2vw,36px)!important;font-weight:550!important;letter-spacing:-.035em!important;line-height:1.2!important;color:#123b2d!important}
+#app .ef-chat-main>.ef-chat-messages .ef-welcome-mark,#app .ef-chat-main>.ef-chat-messages .ef-welcome-kicker,#app .ef-chat-main>.ef-chat-messages .ef-welcome p,#app .ef-chat-main>.ef-chat-messages .ef-suggestions{display:none!important}
+#app .ef-chat-compose.sm69-composer{max-width:720px!important;width:100%!important;margin:0 auto!important;padding:16px 18px 12px!important;border:1px solid #d1fae5!important;border-radius:22px!important;box-shadow:0 8px 28px rgba(6,78,59,.07)!important;gap:12px!important}
+#app .ef-chat-compose.sm69-composer .sm69-composer-bar{align-items:center!important}
+#app .ef-chat-compose.sm69-composer .sm69-composer-tools{flex:0 0 auto!important}
+#app .ef-chat-compose.sm69-composer .sm69-composer-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;flex:1 1 auto!important}
+#app .ef-chat-compose.sm69-composer .sm69-composer-actions .smw-model-pill{display:flex!important;align-items:center!important;gap:5px!important;padding:4px 7px!important;border:1px solid #e2f5ea!important;border-radius:12px!important;background:#f8fffb!important;color:#47705e!important;font-size:10px!important;white-space:nowrap!important}
+#app .ef-chat-compose.sm69-composer .sm69-composer-actions .smw-model-pill select{max-width:110px!important;min-width:0!important;border:0!important;background:transparent!important;color:#064e3b!important;font-size:11px!important;font-weight:650!important}
+#app .ef-chat-compose.sm69-composer .sm69-composer-actions #tutorSend{margin-left:2px!important}
+#app .ef-chat-main>.ef-chat-footer{padding:12px 18px 18px!important}
+#app .ef-chat-main>.ef-chat-footer .ef-chat-footnote{display:none!important}
+#app .sm-batch-open-classroom{display:block;width:100%;margin-top:10px;padding:8px 9px;border:1px solid #047857;border-radius:9px;background:#064e3b;color:#ecfdf5;font-size:10px;font-weight:750;text-align:left;cursor:pointer}
+#app .sm-batch-open-classroom:disabled{opacity:.45;cursor:not-allowed}
+#app #nav .nav-link[data-tab="batchclassroom"]{margin-top:2px;border:1px solid rgba(16,185,129,.28);background:rgba(16,185,129,.09);color:#d1fae5;font-weight:800}
+#app #nav .nav-link[data-tab="batchclassroom"].active{background:#065f46!important;color:#fff!important}
+#app .sm-classroom-page{max-width:1120px;margin:0 auto;padding:clamp(14px,3vw,30px);color:#0f2921}
+#app .sm-classroom-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:20px}
+#app .sm-classroom-eyebrow,#app .sm-classroom-kicker{display:block;color:#059669;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+#app .sm-classroom-head h2{margin:6px 0;font-size:clamp(23px,3vw,32px);color:#064e3b}
+#app .sm-classroom-head p{margin:0;color:#647b70;font-size:13px}
+#app .sm-classroom-batch{padding:7px 11px;border:1px solid #a7f3d0;border-radius:30px;background:#ecfdf5;color:#047857;font-size:10px;font-weight:850}
+#app .sm-classroom-steps{display:flex;align-items:center;gap:10px;margin:0 0 22px;color:#91a69b;font-size:11px;font-weight:800}
+#app .sm-classroom-steps span{padding:9px 12px;border:1px solid #e2eee7;border-radius:30px;background:#fff}
+#app .sm-classroom-steps span.is-active{border-color:#6ee7b7;background:#ecfdf5;color:#047857}
+#app .sm-classroom-steps span.is-done{border-color:#a7f3d0;color:#059669}
+#app .sm-classroom-steps i{height:1px;flex:1;background:#dcece3}
+#app .sm-classroom-body{max-width:900px;margin:0 auto}
+#app .sm-classroom-panel,#app .sm-classroom-lesson-card,#app .sm-classroom-gate{padding:clamp(16px,3vw,26px);border:1px solid #dcefe4;border-radius:18px;background:#fff;box-shadow:0 8px 26px rgba(6,78,59,.045)}
+#app .sm-classroom-panel h3,#app .sm-classroom-lesson-card h3,#app .sm-classroom-gate h3{margin:8px 0;color:#064e3b;font-size:22px}
+#app .sm-classroom-panel p,#app .sm-classroom-gate>p{color:#61776c;line-height:1.6}
+#app .sm-classroom-panel>label{display:block;margin:16px 0 6px;color:#234c3a;font-size:12px;font-weight:800}
+#app .sm-classroom-panel input[type="text"],#app .sm-classroom-panel select{box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;border:1px solid #cfe5d8;border-radius:10px;background:#fbfffc;color:#123b2d}
+#app .sm-classroom-primary,#app .sm-classroom-secondary{min-height:42px;margin-top:18px;padding:10px 16px;border:0;border-radius:11px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;font-weight:800;cursor:pointer}
+#app .sm-classroom-primary:disabled{opacity:.55;cursor:wait}
+#app .sm-classroom-secondary{border:1px solid #a7f3d0;background:#ecfdf5;color:#047857}
+#app .sm-classroom-hint,#app .sm-classroom-status{margin-top:9px;color:#688477;font-size:12px}
+#app .sm-classroom-status.is-error{color:#b91c1c}
+#app .sm-classroom-quiz{display:grid;gap:12px;margin-top:18px}
+#app .sm-classroom-question{margin:0;padding:15px;border:1px solid #e1eee6;border-radius:13px}
+#app .sm-classroom-question legend{padding:0 5px;color:#123b2d;font-weight:800}
+#app .sm-classroom-question label{display:flex;gap:9px;align-items:flex-start;margin:9px 0;color:#35584a;font-size:13px}
+#app .sm-classroom-question input{margin-top:3px;accent-color:#059669}
+#app .sm-classroom-score{text-align:center;padding:34px}
+#app .sm-classroom-score h3{font-size:30px}
+#app .sm-classroom-lesson-meta{display:flex;justify-content:space-between;margin-bottom:10px;color:#668074;font-size:10px;font-weight:850;letter-spacing:.08em}
+#app .sm-classroom-lesson-card{margin-bottom:12px}
+#app .sm-classroom-content{color:#244b3a;line-height:1.75}
+#app .sm-classroom-content h1,#app .sm-classroom-content h2,#app .sm-classroom-content h3{color:#075e45}
+#app .sm-classroom-diagram{margin:18px 0;padding:12px;border:1px solid #e2f5ea;border-radius:14px;background:#fbfffc;text-align:center;overflow:hidden}
+#app .sm-classroom-diagram svg{display:block;width:100%;height:auto}
+#app .sm-classroom-diagram p{margin:4px 0 0;color:#668074;font-size:11px}
+#app .sm-classroom-gate{margin-top:16px;background:#f9fffb}
+#app .sm-classroom-gate-q h4{margin:8px 0 14px;color:#123b2d;font-size:16px}
+#app .sm-classroom-option{display:block;width:100%;margin:7px 0;padding:11px 13px;border:1px solid #d6e9dd;border-radius:10px;background:#fff;color:#244b3a;text-align:left;cursor:pointer}
+#app .sm-classroom-option:hover{border-color:#6ee7b7;background:#f0fdf4}
+#app .sm-classroom-option:disabled{cursor:default}
+#app .sm-classroom-option.is-correct{border-color:#10b981;background:#ecfdf5}
+#app .sm-classroom-feedback{margin:12px 0;color:#35584a;font-size:13px;line-height:1.6}
+#app .sm-classroom-empty{max-width:600px;margin:10vh auto;padding:30px;text-align:center;border:1px solid #dcefe4;border-radius:20px;background:#fff}
+#app .sm-classroom-empty h2{color:#064e3b}
+#app .sm-classroom-empty p{color:#647b70}
+#app .sm-classroom-empty button{padding:11px 16px;border:0;border-radius:10px;background:#059669;color:#fff;font-weight:800}
+@media(max-width:700px){#app .ef-chat-main>.ef-chat-messages{padding:14px!important}#app .ef-chat-main>.ef-chat-footer{padding:8px 10px 12px!important}#app .ef-chat-compose.sm69-composer{padding:13px 14px 11px!important}#app .ef-chat-compose.sm69-composer .sm69-composer-actions .smw-model-pill{gap:2px;padding:3px 4px!important;font-size:9px!important}#app .ef-chat-compose.sm69-composer .sm69-composer-actions .smw-model-pill select{max-width:78px!important;font-size:10px!important}#app .sm-classroom-steps{gap:4px;font-size:9px}#app .sm-classroom-steps span{padding:8px 7px}#app .sm-classroom-head{flex-direction:column}}
