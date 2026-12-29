@@ -1,7 +1,7 @@
 {
-  "name": "StudyMeld AI • Learn, Build, Grow",
-  "short_name": "StudyMeld AI",
-  "description": "StudyMeld AI learning and creation ecosystem",
+  "name": "StudyMeld AI",
+  "short_name": "StudyMeld",
+  "description": "AI learning workspace, interactive 3D labs and practical skill pathways.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
