@@ -11,7 +11,7 @@ function fillerWords(actual){return (actual.toLowerCase().match(/\b(umm+|uh+|um+
 function compareWords(expected,actual){const a=expected.toLowerCase().replace(/[^a-z0-9' ]/g,"").split(/\s+/),b=actual.toLowerCase().replace(/[^a-z0-9' ]/g,"").split(/\s+/);let j=0;return a.map(w=>{const ok=b.slice(j,j+2).includes(w);if(ok)j=b.indexOf(w,j)+1;return {word:w,ok};});}
 window.jackSpokenPage=async function(){
  const page=$("view");page.innerHTML=`<section class="jack-page">
- <header class="jack-hero"><div><span class="jack-kicker">EDUFUTURE • SPOKEN ENGLISH STUDIO</span><h1>Meet <em>Jack</em></h1><p>Listen, speak, practise and build confidence—one small step at a time.</p></div><div class="jack-avatar" aria-label="Jack tutor avatar"><span>J</span><i></i></div></header>
+ <header class="jack-hero"><div><span class="jack-kicker">STUDYMELD AI • SPOKEN ENGLISH STUDIO</span><h1>Meet <em>Jack</em></h1><p>Listen, speak, practise and build confidence—one small step at a time.</p></div><div class="jack-avatar" aria-label="Jack tutor avatar"><span>J</span><i></i></div></header>
  <div class="jack-tabs"><button class="active" data-jtab="repeat">Listen & Repeat</button><button data-jtab="vocab">Daily Vocabulary</button><button data-jtab="interview">Mock Interview</button><button data-jtab="grammar">Grammar Coach</button><button data-jtab="challenge">Daily Challenge</button></div>
  <div id="jackPanel"></div><p id="jackStatus" class="jack-status" role="status" aria-live="polite">Choose a practice to begin.</p></section>`;
  const panel=$("jackPanel");
