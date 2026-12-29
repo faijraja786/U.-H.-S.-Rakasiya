@@ -95,14 +95,31 @@ function msg(t,ok=false){$("authMessage").textContent=t;$("authMessage").classNa
 function alertMsg(t){window.alert(t)}
 function panel(title,body){$("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">Developed by Faij Raja • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+body+'</div></section>'}
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
-function openApp(){ $("publicHome").hidden=true;$("auth").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open")) }
+function closeAuthModal(){const modal=$("auth");if(modal)modal.hidden=true;document.body.classList.remove("sm-auth-open");}
+function openAuthModal(mode="login"){
+ if(auth.currentUser){closeAuthModal();$("publicHome").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open"));return;}
+ $("app").hidden=true;$("publicHome").hidden=false;$("auth").hidden=false;document.body.classList.add("sm-auth-open");setAuthMode(mode);
+ const focusTarget=mode==="signup"?$("name"):$("email");setTimeout(()=>focusTarget?.focus(),0);
+}
+function setAuthMode(mode){
+ const signup=mode==="signup",name=$("name"),loginButton=$("login"),signupButton=$("signup");
+ const nameLabel=document.querySelector('label[for="name"]');
+ if(name){name.hidden=!signup;name.required=signup;}
+ if(nameLabel)nameLabel.hidden=!signup;
+ if(loginButton)loginButton.hidden=signup;
+ if(signupButton)signupButton.hidden=!signup;
+ document.querySelectorAll("[data-auth-mode]").forEach(button=>{const active=button.dataset.authMode===(signup?"signup":"login");button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
+ $("authTitle").textContent=signup?"Create your free account":"Welcome to StudyMeld AI";
+ $("authMessage").textContent="";
+}
+function openApp(){closeAuthModal();$("publicHome").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open")) }
 function openPublicHome(){ $("publicHome").hidden=false;$("auth").hidden=true;$("app").hidden=true }
 function openLogin(){ $("publicHome").hidden=true;$("auth").hidden=false;$("app").hidden=true }
 function openSettings(){if(!auth.currentUser){openLogin();return;}tab="settings";openApp();render();}
 
 $("landingLogin").onclick=()=>auth.currentUser?openSettings():openLogin();
-if($("landingNavStartFree"))$("landingNavStartFree").onclick=()=>auth.currentUser?openSettings():openLogin();
-if($("landingGuestAI"))$("landingGuestAI").onclick=()=>auth.currentUser?openSettings():openLogin();
+if($("landingNavStartFree"))$("landingNavStartFree").onclick=()=>auth.currentUser?openApp():openAuthModal("signup");
+if($("landingGuestAI"))$("landingGuestAI").onclick=()=>auth.currentUser?openApp():openAuthModal("signup");
 ["landingLoginBottom","landingLoginPlan"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>auth.currentUser?openSettings():openLogin();});
 if($("loginBack"))$("loginBack").onclick=openPublicHome;
 async function startGuest(target){
