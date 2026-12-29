@@ -49,3 +49,14 @@
 
 #publicHome .sm-ai-signin.is-signed-in{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--sm-border);border-radius:12px;background:var(--sm-surface);color:var(--sm-text)!important;font-weight:800}
 #publicHome .sm-ai-signin.is-signed-in::before{content:"●";color:#2563eb;font-size:13px}
+
+/* Emergency shell repair: keep the public page and authenticated workspace visibility deterministic. */
+#publicHome:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important}
+#app[hidden],#auth[hidden],#publicHome[hidden]{display:none!important}
+.studymeld-auth-logo{display:block;object-fit:contain;margin:0 auto 12px;max-width:min(190px,70vw);height:auto}
+.sidebar-logo-image{display:block;flex:0 0 34px;width:34px;height:34px;object-fit:contain}
+.sidebar-brand>span:last-child{display:grid;gap:3px}
+.sidebar-brand>span:last-child b{color:inherit;font-size:15px}
+.sidebar-brand>span:last-child small{font-size:10px;color:var(--sm-muted,#64748b)}
+#app .premium-top-action{display:none!important}
+#publicHome .sm-ai-btn-primary,#publicHome .sm-ai-nav-cta,#publicHome #landingGuestAI{background:#2563eb!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #2563eb!important;box-shadow:0 8px 20px rgba(37,99,235,.22)!important}
