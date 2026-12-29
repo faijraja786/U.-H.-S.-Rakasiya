@@ -352,7 +352,6 @@ function render(){
   const topTitle=document.querySelector(".topbar-title strong");if(topTitle)topTitle.textContent=activeTitle;
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+x[2]+'</span><span>'+x[1]+'</span></button>').join("");
   window.studyMeldBatchContext.mount($("nav"));
-  if(!$("nav").querySelector(".sm-v68-explore-batches")){$("nav").insertAdjacentHTML("beforeend",'<a class="sm-v68-explore-batches" href="./#smPublicCatalog">↗ Switch / Explore Batches</a>');}
   const sidebarSettings=$("sidebarSettings");if(sidebarSettings){sidebarSettings.classList.toggle("active",tab==="settings");sidebarSettings.onclick=()=>{tab="settings";render();closeWorkspaceMenu();};}
   const bottom=$("mobileBottomNav");
   if(bottom){
