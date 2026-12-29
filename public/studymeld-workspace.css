@@ -158,3 +158,45 @@
 #app .sm-workspace-wake-toast{top:auto!important;bottom:16px!important;right:16px!important;left:auto!important;max-width:min(360px,calc(100vw - 32px));border:1px solid #6ee7b7!important;border-radius:999px!important;background:#065f46!important;color:#fff!important;box-shadow:0 12px 30px rgba(6,95,70,.2)!important;animation:smV63ToastFade 3s ease forwards}
 @keyframes smV63ToastFade{0%,72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(10px);visibility:hidden}}
 @media(max-width:760px){#app .sidebar{width:min(260px,84vw);flex-basis:min(260px,84vw)}#app .sm-workspace-wake-toast{right:12px!important;bottom:12px!important;left:auto!important}}
+
+
+/* v66 — restore mint-green pill workspace and keep the full navigation reachable */
+#app,.app-shell,#app .app-main,#app .content{background:#f0fdf4!important;color:#064e3b!important}
+#app .sidebar{width:260px!important;flex:0 0 260px!important;min-width:260px!important;height:100vh!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;background:#ecfdf5!important;border-right:1px solid #bbf7d0!important;color:#064e3b!important}
+#app .sidebar-brand{flex:0 0 auto;color:#064e3b!important;padding:16px 16px 10px!important}
+#app .sidebar-brand b{color:#064e3b!important;-webkit-text-fill-color:#064e3b!important}
+#app .sidebar-brand small{color:#047857!important;-webkit-text-fill-color:#047857!important}
+#app #nav{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;gap:4px!important;padding:8px 12px 12px!important;scrollbar-width:thin;scrollbar-color:#86efac transparent}
+#app #nav .nav-link,#app #nav a,#app #nav button,#app #nav [role=button]{width:100%!important;min-height:38px!important;height:38px!important;flex:0 0 38px!important;display:flex!important;align-items:center!important;gap:10px!important;padding:0 16px!important;border:1px solid transparent!important;border-radius:999px!important;background:transparent!important;color:#064e3b!important;box-shadow:none!important;text-align:left!important;text-decoration:none!important;font-size:13px!important;font-weight:600!important;white-space:nowrap!important}
+#app #nav .nav-link:hover,#app #nav a:hover,#app #nav button:hover,#app #nav [role=button]:hover{background:#d1fae5!important;color:#065f46!important;text-decoration:none!important}
+#app #nav .nav-link.active,#app #nav a.active,#app #nav button.active,#app #nav [aria-current=page]{background:#059669!important;color:#fff!important;border-color:#059669!important;font-weight:600!important}
+#app #nav .nav-link.active *,#app #nav a.active *,#app #nav button.active *{color:#fff!important}
+#app .sidebar-footer{flex:0 0 auto;margin-top:0!important;padding:10px 12px 12px!important;border-top:1px solid #bbf7d0!important;background:#ecfdf5!important;color:#065f46!important}
+#app .sidebar-foot{color:#065f46!important}
+#app .sm-batch-switcher,#app .sidebar .sm-batch-switcher,#app .batch-switcher,#app .your-batch-card{margin:8px 12px!important;padding:12px!important;border:1px solid #6ee7b7!important;border-radius:16px!important;background:linear-gradient(135deg,#059669,#0d9488)!important;color:#fff!important}
+#app .sm-batch-switcher>label{color:#d1fae5!important;margin-bottom:6px!important}
+#app .sm-batch-switcher small{color:#d1fae5!important}
+#app .sm-batch-switcher select,#app .batch-switcher select,#app .your-batch-card select{background:#fff!important;color:#065f46!important;border:1px solid #a7f3d0!important;border-radius:999px!important}
+#app .topbar{background:#f0fdf4!important;border-bottom:1px solid #bbf7d0!important;color:#064e3b!important}
+#app .mobile-bottom-nav{background:#ecfdf5!important;border-top:1px solid #bbf7d0!important}
+#app .mobile-bottom-nav button{color:#065f46!important}
+#app .mobile-bottom-nav button.active{color:#059669!important}
+#app .panel,#app .card,#app .dashboard-card,#app .stat-card{background:#fff!important;border-color:#bbf7d0!important}
+#app .ef-chat-primary-nav,#app .ef-side-bottom{display:flex!important;flex-wrap:wrap!important;gap:4px!important}
+#app .ef-chat-primary-nav button,#app .ef-side-bottom button{border:1px solid #a7f3d0!important;border-radius:999px!important;background:#fff!important;color:#065f46!important}
+#app .ef-chat-primary-nav button:hover,#app .ef-side-bottom button:hover{background:#d1fae5!important;color:#064e3b!important}
+
+/* v66 — visible three-button composer toolbar */
+#app .ef-chat-compose{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+#app .ef-chat-compose #tutorMic,#app .ef-chat-compose #tutorAttach,#app .ef-chat-compose #smHandwritingPreset{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:34px!important;height:auto!important;padding:6px 14px!important;margin:0!important;border:1.5px solid #6ee7b7!important;border-radius:999px!important;background:#fff!important;color:#065f46!important;font-size:13px!important;font-weight:650!important;line-height:1.35!important;white-space:nowrap!important;box-shadow:none!important;text-decoration:none!important;order:0!important}
+#app .ef-chat-compose #tutorMic::before,#app .ef-chat-compose #tutorAttach::before,#app .ef-chat-compose #smHandwritingPreset::before,#app .ef-chat-compose #tutorMic::after,#app .ef-chat-compose #tutorAttach::after,#app .ef-chat-compose #smHandwritingPreset::after{content:none!important;display:none!important}
+#app .ef-chat-compose #tutorMic::after{content:" Voice"!important;display:inline!important}
+#app .ef-chat-compose #tutorAttach::after{content:" File / Image"!important;display:inline!important}
+#app .ef-chat-compose #smHandwritingPreset{font-size:0!important}
+#app .ef-chat-compose #smHandwritingPreset::after{content:"✍️ Handwritten Check"!important;display:inline!important;font-size:13px!important}
+#app .ef-chat-compose textarea#tutorQuestion{order:2!important;flex:1 1 100%!important;width:100%!important;min-width:0!important}
+#app .ef-chat-compose #tutorStop,#app .ef-chat-compose #tutorSend{order:3!important}
+#app .ef-chat-compose #tutorMic:hover,#app .ef-chat-compose #tutorAttach:hover,#app .ef-chat-compose #smHandwritingPreset:hover{background:#ecfdf5!important;border-color:#34d399!important;color:#064e3b!important}
+#app .ef-chat-compose #smHandwritingPreset{position:relative!important;overflow:visible!important}
+#app .ef-chat-compose #smHandwritingPreset:focus-visible,#app .ef-chat-compose #tutorMic:focus-visible,#app .ef-chat-compose #tutorAttach:focus-visible{outline:2px solid #059669!important;outline-offset:2px!important}
+@media(max-width:760px){#app .sidebar{width:min(260px,84vw)!important;min-width:min(260px,84vw)!important;flex-basis:min(260px,84vw)!important}#app .ef-chat-compose #tutorMic,#app .ef-chat-compose #tutorAttach,#app .ef-chat-compose #smHandwritingPreset{max-width:100%;white-space:normal!important}}
