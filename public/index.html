@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./studymeld-ai-symbol.svg?v=66" type="image/svg+xml">
+  <link rel="icon" href="./studymeld-ai-symbol.svg?v=67" type="image/svg+xml">
   <meta name="description" content="StudyMeld AI — an intelligent learning and creation ecosystem to help you learn, create, research and solve problems.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="googlebot" content="index, follow">
@@ -18,12 +18,12 @@
   <meta property="og:description" content="StudyMeld AI — learn, create, explore interactive 3D models and build practical skills.">
   <meta property="og:url" content="https://edufuture-1c3dd.web.app/">
   <title>StudyMeld AI — Intelligence for the Next Generation</title>
-  <link rel="stylesheet" href="./style.css?v=66">
-  <link rel="stylesheet" href="./redesign.css?v=66">
-  <link rel="stylesheet" href="./landing.css?v=66">
-  <link rel="stylesheet" href="./learning-lab.css?v=66">
-  <link rel="stylesheet" href="./studymeld-theme.css?v=66">
-<link rel="stylesheet" href="./studymeld-ai-design-system.css?v=66"><link rel="stylesheet" href="./studymeld-workspace.css?v=66"><style>
+  <link rel="stylesheet" href="./style.css?v=67">
+  <link rel="stylesheet" href="./redesign.css?v=67">
+  <link rel="stylesheet" href="./landing.css?v=67">
+  <link rel="stylesheet" href="./learning-lab.css?v=67">
+  <link rel="stylesheet" href="./studymeld-theme.css?v=67">
+<link rel="stylesheet" href="./studymeld-ai-design-system.css?v=67"><link rel="stylesheet" href="./studymeld-workspace.css?v=67"><style>
 /* v65 — fail-safe Firebase authentication modal */
 body.sm-auth-open{overflow:hidden}
 body.sm-auth-open::before{content:"";position:fixed;inset:0;z-index:9998;background:rgba(4,20,16,.62);backdrop-filter:blur(7px)}
@@ -36,7 +36,7 @@ body.sm-auth-open::before{content:"";position:fixed;inset:0;z-index:9998;backgro
 #auth .studymeld-auth-logo{margin:0 auto 8px}
 @media(max-width:520px){#auth.auth-card{padding:22px 18px 18px;width:calc(100vw - 24px);max-height:94vh}#auth .sm-auth-tabs{margin-right:32px}}
 </style></head><body><main id="publicHome" class="sm-ai-home">
-<header class="sm-ai-header"><a class="sm-ai-brand" href="./" aria-label="StudyMeld home"><img src="./studymeld-ai-logo-light.svg?v=66" alt="StudyMeld AI" width="174" height="44"></a><nav class="sm-ai-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#models">3D Lab</a><a href="#education">Education</a></nav><div class="sm-ai-actions"><button class="sm-ai-icon-btn" id="smThemeToggle" type="button" aria-label="Change theme">◐</button><button id="navStartFree" data-open-auth class="start-free-btn sm-ai-btn sm-ai-btn-primary sm-ai-nav-cta" onclick="return window.studyMeldStartFree(event)" type="button">Start Free ↗</button><button class="sm-ai-menu" id="smMenuToggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button></div></header>
+<header class="sm-ai-header"><a class="sm-ai-brand" href="./" aria-label="StudyMeld home"><img src="./studymeld-ai-logo-light.svg?v=67" alt="StudyMeld AI" width="174" height="44"></a><nav class="sm-ai-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#models">3D Lab</a><a href="#smPublicCatalog">Explore Batches</a><a href="#education">Education</a></nav><div class="sm-ai-actions"><button class="sm-ai-icon-btn" id="smThemeToggle" type="button" aria-label="Change theme">◐</button><button id="navStartFree" data-open-auth class="start-free-btn sm-ai-btn sm-ai-btn-primary sm-ai-nav-cta" onclick="return window.studyMeldStartFree(event)" type="button">Start Free ↗</button><button class="sm-ai-menu" id="smMenuToggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button></div></header>
 <section class="sm-ai-hero"><div class="sm-ai-hero-copy"><div class="sm-ai-eyebrow">✦ ONE ECOSYSTEM · MANY POSSIBILITIES</div><h1>Intelligence Without Limits.<br><span>Learning Without Boundaries.</span></h1><p>Meet StudyMeld AI — an intelligent AI ecosystem built to help you learn, create, research and solve problems.</p><div class="sm-ai-hero-ctas"><button id="heroStartFree" data-open-auth class="start-free-btn sm-ai-btn sm-ai-btn-primary" onclick="return window.studyMeldStartFree(event)" type="button">Start Free →</button><a class="sm-ai-btn sm-ai-btn-quiet" href="#models">Explore 3D Lab ↗</a></div><div class="sm-ai-proof"><span>Learning-first by design</span><span>Transparent capabilities</span><span>Built to grow responsibly</span></div></div><div class="sm-ai-core-wrap"><div class="sm-ai-core-halo"></div><div id="smAiNeuralCore" class="sm-ai-neural-core" role="img" aria-label="Interactive 3D neural core"></div><div class="sm-ai-core-caption"><span class="sm-ai-live-dot"></span><span><b>STUDYMELD CORE</b><small>Connected intelligence · Interactive 3D</small></span><span class="sm-ai-core-mark">SM</span></div></div><div class="sm-ai-scroll">SCROLL TO EXPLORE ↓</div></section>
 
 <section class="sm-v63-showcase" aria-label="StudyMeld learning pathways">
@@ -56,16 +56,16 @@ body.sm-auth-open::before{content:"";position:fixed;inset:0;z-index:9998;backgro
 <section class="sm-ai-section sm-ai-models" id="models"><div class="sm-ai-section-head"><span class="sm-ai-eyebrow">EXPLORE THE EXPERIENCE</span><h2>See how <span>StudyMeld AI responds.</span></h2><p>Illustrative product preview — not a claim of live model performance.</p></div><div class="sm-ai-demo"><div class="sm-ai-demo-top"><h3>Interactive AI preview</h3><label>Preview mode <select id="smAiModelSelect"><option value="assistant">StudyMeld Assistant</option><option value="reasoning">Reasoning Preview</option><option value="coach">Learning Coach Preview</option></select></label></div><div class="sm-ai-demo-tabs" role="tablist"><button class="active" data-demo-tab="reasoning" role="tab" aria-selected="true">Reasoning</button><button data-demo-tab="code" role="tab" aria-selected="false">Code</button><button data-demo-tab="education" role="tab" aria-selected="false">Education</button></div><div class="sm-ai-demo-content"><div class="sm-ai-demo-prompt"><b>EXAMPLE PROMPT</b><p id="smAiPrompt">Explain why the seasons change on Earth.</p></div><div class="sm-ai-demo-response"><b id="smAiResponseTitle">StudyMeld Assistant · Reasoning example</b><span class="sm-ai-sample-pill">SAMPLE</span><p id="smAiResponse">Earth's axis is tilted as it travels around the Sun. Each hemisphere receives sunlight at different angles and for different lengths of time during the year. That change creates the seasons.</p><small>Illustrative sample output · Not a live model response</small></div></div><div class="sm-ai-demo-bottom"><span>Live availability depends on the connected workspace.</span><button class="sm-ai-btn sm-ai-btn-primary" data-guest-target="aichat" type="button">Launch AI workspace ↗</button></div></div></section>
 <section class="sm-ai-section" id="universe"><div class="sm-ai-section-head"><span class="sm-ai-eyebrow">LEARN BY EXPLORING</span><h2>Step inside the <span>Learning Universe.</span></h2><p>Open the interactive learning lab and explore ideas through visual models.</p></div><div class="sm-ai-universe-grid"><a class="sm-ai-universe-card" href="./learn.html?model=solar"><span>◎</span><b>Solar System</b><small>Orbits, planets and motion</small><em>Explore lab ↗</em></a><a class="sm-ai-universe-card" href="./learn.html?model=molecule"><span>⌬</span><b>Molecular Structures</b><small>Atoms, bonds and molecules</small><em>Explore lab ↗</em></a><a class="sm-ai-universe-card" href="./learn.html?model=geometry"><span>△</span><b>Geometry</b><small>Shapes, space and formulas</small><em>Explore lab ↗</em></a><a class="sm-ai-universe-card" href="./learn.html?model=neural"><span>✣</span><b>Neural Connections</b><small>Patterns and connected systems</small><em>Explore lab ↗</em></a><a class="sm-ai-universe-card" href="./learn.html?model=waves"><span>∿</span><b>Physics Waves</b><small>Frequency, motion and energy</small><em>Explore lab ↗</em></a></div></section>
 <section class="sm-ai-section sm-ai-why"><div class="sm-ai-why-visual"><div class="sm-ai-why-orbit orbit-one"></div><div class="sm-ai-why-orbit orbit-two"></div><div class="sm-ai-why-core">SM<span>AI</span></div><i class="node-one">Learn</i><i class="node-two">Create</i><i class="node-three">Research</i></div><div><span class="sm-ai-eyebrow">BUILT WITH PURPOSE</span><h2>Useful intelligence.<br><span>Honest by design.</span></h2><p>StudyMeld AI is designed around clarity, learning and responsible capability. It should distinguish facts from assumptions, acknowledge uncertainty and avoid presenting previews as completed features.</p><ul><li>Clear distinction between available and planned capabilities</li><li>Learning experiences designed for different levels</li><li>Human oversight for important actions</li><li>Privacy and security treated as core requirements</li></ul></div></section>
-<section class="sm-ai-section sm-ai-education" id="education"><div class="sm-ai-section-head"><span class="sm-ai-eyebrow">THE STUDYMELD LEARNING ECOSYSTEM</span><h2>From school foundations to <span>future-ready skills.</span></h2><p>A learning journey that connects school study with practical skill development.</p></div><div class="sm-ai-edu-grid"><article><strong>06—12</strong><small>BOARD PREPARATION</small><h3>Classes 6–12</h3><p>Board-aware learning support for CBSE, Bihar and other state-board pathways, with English and Hindi learning support.</p><a href="./learn.html">Explore learning ↗</a></article><article><strong>18</strong><small>SKILL DEVELOPMENT</small><h3>Certified Skills Path</h3><p>Explore 18 skill-course pathways. Certificates are subject to course requirements, practical assessment and administrative review.</p><a href="./learn.html">Open learning workspace ↗</a></article></div></section>
+<div id="smPublicCatalog"></div><section class="sm-ai-section sm-ai-education" id="education"><div class="sm-ai-section-head"><span class="sm-ai-eyebrow">THE STUDYMELD LEARNING ECOSYSTEM</span><h2>From school foundations to <span>future-ready skills.</span></h2><p>A learning journey that connects school study with practical skill development.</p></div><div class="sm-ai-edu-grid"><article><strong>06—12</strong><small>BOARD PREPARATION</small><h3>Classes 6–12</h3><p>Board-aware learning support for CBSE, Bihar and other state-board pathways, with English and Hindi learning support.</p><a href="./learn.html">Explore learning ↗</a></article><article><strong>18</strong><small>SKILL DEVELOPMENT</small><h3>Certified Skills Path</h3><p>Explore 18 skill-course pathways. Certificates are subject to course requirements, practical assessment and administrative review.</p><a href="./learn.html">Open learning workspace ↗</a></article></div></section>
 <section class="sm-ai-section" id="docs"><div class="sm-ai-section-head"><span class="sm-ai-eyebrow">A TRANSPARENT ROADMAP</span><h2>Progress you can <span>understand.</span></h2><p>Capabilities are labelled honestly so you can see what is available now and what is still in development.</p></div><div class="sm-ai-roadmap-grid"><article><b class="status-available">AVAILABLE</b><h3>Learning workspace</h3><p>Accounts, learning dashboards, school pathways and interactive learning experiences.</p></article><article><b class="status-progress">IN DEVELOPMENT</b><h3>Expanded AI experiences</h3><p>More integrated assistant workflows, richer model previews and connected creation tools.</p></article><article><b class="status-planned">PLANNED</b><h3>Advanced multimodal ecosystem</h3><p>Broader model families, voice and vision experiences, research tools and governed agents.</p></article></div></section>
 <section class="sm-ai-docs" id="research-docs"><div><span class="sm-ai-eyebrow">START WITH A QUESTION</span><h2>Make your next idea <span>something real.</span></h2><p>Explore the learning workspace and build your next step with StudyMeld.</p></div><div><button id="landingGuestLab" data-guest-target="learning" class="sm-ai-btn sm-ai-btn-quiet" type="button">Explore Learning Lab ↗</button><button id="landingLoginBottom" data-open-auth class="start-free-btn sm-ai-btn sm-ai-btn-primary" onclick="return window.studyMeldStartFree(event)" type="button">Start Free →</button></div></section>
-<footer class="sm-ai-footer"><img src="./studymeld-ai-logo-dark.svg?v=66" alt="StudyMeld AI" width="174" height="44"><p>Intelligence for the Next Generation.</p><nav><a href="#features">Features</a><a href="#models">Models</a><a href="#education">Education</a><a href="#research">Research</a><a href="#docs">Docs</a><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a></nav><button id="smLiteViewToggle" class="sm-ai-lite-toggle" type="button" aria-pressed="false">Lite View (Low Motion): Off</button><small>© 2026 StudyMeld. Developed by Faij Raja.</small></footer><p id="guestStatus" class="sm-ai-status" role="status" aria-live="polite"></p></main>
-<script type="module" src="./studymeld-ai-demo.js?v=66"></script><script type="module" src="./studymeld-ai-core.js?v=66"></script>
+<footer class="sm-ai-footer"><img src="./studymeld-ai-logo-dark.svg?v=67" alt="StudyMeld AI" width="174" height="44"><p>Intelligence for the Next Generation.</p><nav><a href="#features">Features</a><a href="#models">Models</a><a href="#education">Education</a><a href="#research">Research</a><a href="#docs">Docs</a><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a></nav><button id="smLiteViewToggle" class="sm-ai-lite-toggle" type="button" aria-pressed="false">Lite View (Low Motion): Off</button><small>© 2026 StudyMeld. Developed by Faij Raja.</small></footer><p id="guestStatus" class="sm-ai-status" role="status" aria-live="polite"></p></main>
+<script type="module" src="./studymeld-ai-demo.js?v=67"></script><script type="module" src="./studymeld-ai-core.js?v=67"></script>
   <section id="auth" class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
     <button id="authClose" class="sm-auth-close" type="button" aria-label="Close sign in">×</button>
     <div class="sm-auth-tabs" role="tablist" aria-label="Account access"><button type="button" class="active" data-auth-mode="login" role="tab" aria-selected="true">Sign In</button><button type="button" data-auth-mode="signup" role="tab" aria-selected="false">Create Free Account</button></div>
     <button id="loginBack" class="ef-login-back" type="button">← Back to Home</button>
-    <img class="brand-mark studymeld-auth-logo" src="./studymeld-ai-logo-light.svg?v=66" alt="StudyMeld AI" width="190" height="48">
+    <img class="brand-mark studymeld-auth-logo" src="./studymeld-ai-logo-light.svg?v=67" alt="StudyMeld AI" width="190" height="48">
     <h1 id="authTitle">StudyMeld AI</h1>
     <p class="muted center">Developed by Faij Raja</p>
     <div class="login-mode-note"><b>One Login • The Right Dashboard</b><span>Your account role securely opens the correct Student, Teacher or Admin workspace.</span></div>
@@ -108,7 +108,7 @@ body.sm-auth-open::before{content:"";position:fixed;inset:0;z-index:9998;backgro
   <div id="app" class="app-shell" hidden>
     <button id="sidebarOverlay" class="sidebar-overlay" type="button" aria-label="Close menu"></button>
     <aside class="sidebar">
-      <a class="sidebar-brand" href="./"><img class="sidebar-logo-image" src="./studymeld-ai-symbol.svg?v=66" alt="" width="34" height="34"><span><b>StudyMeld AI</b><small>Developed by Faij Raja</small></span></a>
+      <a class="sidebar-brand" href="./"><img class="sidebar-logo-image" src="./studymeld-ai-symbol.svg?v=67" alt="" width="34" height="34"><span><b>StudyMeld AI</b><small>Developed by Faij Raja</small></span></a>
       <nav id="nav" class="nav"></nav>
       <div class="sidebar-footer">
         <div class="sidebar-foot"><span class="online-dot"></span> Learning Portal <small>Secure Workspace</small></div>
@@ -138,13 +138,14 @@ body.sm-auth-open::before{content:"";position:fixed;inset:0;z-index:9998;backgro
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=66"></script>
-  <script type="module" src="./question-bank-tools.js?v=66"></script>
-  <script type="module" src="./ai-learning.js?v=66"></script>
-  <script type="module" src="./learning-lab.js?v=66"></script>
-  <script type="module" src="./jack-spoken.js?v=66"></script>
-  <script type="module" src="./adaptive-learning.js?v=66"></script>
-  <script type="module" src="./study-vault.js?v=66"></script><script type="module" src="./studymeld-workspace.js?v=66"></script>
+  <script type="module" src="./app.js?v=67"></script>
+  <script type="module" src="./studymeld-v67-journey.js?v=67"></script>
+  <script type="module" src="./question-bank-tools.js?v=67"></script>
+  <script type="module" src="./ai-learning.js?v=67"></script>
+  <script type="module" src="./learning-lab.js?v=67"></script>
+  <script type="module" src="./jack-spoken.js?v=67"></script>
+  <script type="module" src="./adaptive-learning.js?v=67"></script>
+  <script type="module" src="./study-vault.js?v=67"></script><script type="module" src="./studymeld-workspace.js?v=67"></script>
   <script type="module">
     const openGyan = event => { event.preventDefault(); event.stopImmediatePropagation(); window.location.href = "./learn.html"; };
     document.addEventListener("click", event => {
