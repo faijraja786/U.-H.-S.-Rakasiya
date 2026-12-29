@@ -1,4 +1,4 @@
-const CACHE="studymeld-ai-static-v66";
+const CACHE="studymeld-ai-static-v67";
 const STATIC=[
  "./","./index.html","./index.html?v=66","./study.html","./batches.html","./courses.html","./learn.html?v=66",
  "./style.css?v=66","./redesign.css?v=66","./landing.css?v=66","./studymeld-theme.css?v=66",
