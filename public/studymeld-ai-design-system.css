@@ -175,3 +175,48 @@ body.sm-v67-modal-open{overflow:hidden}
 .sm-enrol-student-fields{display:grid;gap:12px}
 .sm-enrol-student-fields[hidden],.sm-enrol-account[hidden]{display:none!important}
 .sm-enrol-back{justify-self:start;border:0;background:transparent;color:#047857;font-size:11px;font-weight:800;cursor:pointer;padding:5px 0}
+
+/* v68 — one persistent mint workspace shell and consistent pill navigation */
+:root{color-scheme:light;--sm-bg:#f5fcf8;--sm-surface:#fff;--sm-elevated:#effaf4;--sm-text:#0f172a;--sm-muted:#64748b;--sm-border:#d1fae5;--sm-blue:#059669}
+html,body{background:#f5fcf8!important;color:#0f172a!important}
+#app.app-shell{background:#f5fcf8!important;grid-template-columns:260px minmax(0,1fr)!important;min-height:100vh}
+#app .sidebar{width:260px;min-width:260px;max-width:260px;box-sizing:border-box;background:#f5fcf8!important;color:#0f172a!important;border-right:1px solid #d1fae5;position:sticky;top:0;height:100vh;max-height:100vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 13px 16px;gap:12px}
+#app .sidebar-brand{color:#0f172a!important;padding:5px 9px 12px;flex:0 0 auto}
+#app .sidebar-brand b{color:#0f172a!important}
+#app .sidebar-brand small{color:#059669!important;font-weight:700}
+#app .sidebar .nav{display:flex;flex-direction:column;gap:4px;overflow:visible;max-height:none;padding:4px 0;background:transparent;border:0;box-shadow:none}
+#app .sidebar .nav-link{display:flex;align-items:center;gap:11px;width:100%;height:40px;min-height:40px;padding:0 16px;border:0!important;border-radius:999px!important;background:transparent!important;color:#1e293b!important;box-shadow:none!important;font-size:13px;font-weight:600;white-space:normal;text-align:left}
+#app .sidebar .nav-link:hover{background:#e7f8ee!important;color:#065f46!important}
+#app .sidebar .nav-link.active{background:#059669!important;color:#fff!important;border:0!important;box-shadow:0 6px 16px rgba(5,150,105,.2)!important;font-weight:600}
+#app .sidebar .nav-link .nav-icon{color:inherit!important;flex:0 0 20px}
+#app .sm-v68-explore-batches{display:flex;align-items:center;justify-content:center;min-height:38px;margin:7px 4px 2px;padding:0 12px;border:1px solid #a7f3d0;border-radius:999px;background:#fff;color:#047857;text-decoration:none;font-size:11px;font-weight:800}
+#app .sidebar-footer{margin-top:auto;padding-top:10px;border-top:1px solid #d1fae5}
+#app .sidebar-foot{color:#334155;border-color:#d1fae5}
+#app .sidebar-foot small{color:#64748b}
+#app .app-main{min-width:0;background:#f5fcf8}
+#app .topbar{position:sticky;top:0;z-index:30;min-height:64px;height:auto;padding:8px clamp(12px,2vw,28px);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94)!important;border-bottom:1px solid #d1fae5;backdrop-filter:blur(12px)}
+#app .topbar-title{min-width:0;flex:1}
+#app .topbar-title strong{color:#0f172a}
+#app .topbar-kicker{color:#059669}
+#app .account{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;max-width:100%}
+#app .profile-trigger{border:1px solid #d1fae5!important;border-radius:999px!important;background:#fff!important;color:#0f172a!important;box-shadow:none!important}
+#app .content{background:#f5fcf8;min-width:0}
+#app .content>section,#app .content .smw-panel,#app .content .smw-model-card{border-color:#d1fae5}
+#app button:not(.nav-link):not(.menu-toggle):not(.sidebar-overlay){border-radius:999px}
+#app .content button:not(.nav-link){box-shadow:0 6px 16px rgba(5,150,105,.12)}
+#app .ef-chat-footer{background:#f5fcf8!important}
+#app .ef-chat-compose{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:12px;border:1px solid #d1fae5;border-radius:20px;background:#fff;overflow:visible}
+#app .ef-chat-compose #tutorMic,#app .ef-chat-compose #tutorAttach,#app .ef-chat-compose #smHandwritingPreset{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-width:0;height:36px;padding:6px 14px;border:1.5px solid #6ee7b7!important;border-radius:999px!important;background:#fff!important;color:#065f46!important;box-shadow:none!important;font-size:12px!important;line-height:1.25;white-space:nowrap}
+#app .ef-chat-compose #tutorMic{font-size:0!important}
+#app .ef-chat-compose #tutorMic:after{content:"🎤 Voice";font-size:12px}
+#app .ef-chat-compose #tutorAttach{font-size:0!important}
+#app .ef-chat-compose #tutorAttach:after{content:"📎 File / Image";font-size:12px}
+#app .ef-chat-compose #smHandwritingPreset{font-size:12px!important}
+#app .ef-chat-compose #tutorQuestion{flex:1 1 100%;order:5;min-height:48px;width:100%;padding:10px 12px;border:1px solid #d1fae5!important;border-radius:14px;background:#f8fffa}
+#app .ef-chat-compose #tutorSend{margin-left:auto;order:7;width:44px;height:44px;flex:0 0 44px;border-radius:999px!important;background:#059669!important;color:#fff!important}
+#app .ef-chat-compose #tutorStop{order:6}
+#app .ef-chat-compose #tutorMediaMode{max-width:160px}
+#app .ef-chat-messages{scroll-behavior:smooth}
+#app .ef-chat-welcome,#app .ef-chat-empty,#app .chat-welcome{position:relative;z-index:1;margin-bottom:24px;padding-bottom:8px}
+@media(max-width:800px){#app.app-shell{display:block!important}#app .sidebar{position:fixed;z-index:80;left:0;top:0;bottom:0;height:100dvh;max-height:100dvh;transform:translateX(-105%);transition:transform .2s ease}#app.menu-open .sidebar{transform:translateX(0)}#app .topbar{padding-right:12px}#app .account{gap:6px}#app .profile-identity{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .content{padding-bottom:calc(90px + env(safe-area-inset-bottom))}}
+@media(min-width:801px){#app .sidebar{transform:none!important}}
