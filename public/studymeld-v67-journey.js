@@ -101,4 +101,5 @@ async function submitEmail(event){event.preventDefault();const error=document.ge
 async function submitGoogle(){const error=document.getElementById("smEnrollError"),button=document.getElementById("smEnrollGoogle");error.textContent="";try{const profile=profileValues();button.disabled=true;const credential=await signInWithPopup(auth,new GoogleAuthProvider());await saveEnrollment(credential.user,profile);}catch(e){error.textContent=e.message||"Google sign-in was not completed.";}finally{button.disabled=false;}}
 function interceptStartFree(event){const target=event.target?.closest?.("#navStartFree,#heroStartFree,#landingLoginBottom,.start-free-btn,[data-open-auth]");if(!target)return;event.preventDefault();event.stopImmediatePropagation();openEnrollment(null);}
 document.addEventListener("click",interceptStartFree,true);
+window.studyMeldOpenEnrollment=()=>openEnrollment(null);
 renderCatalog();
