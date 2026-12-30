@@ -6,12 +6,18 @@ const auth=getAuth(),db=getFirestore();
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(name,data={},options={}){
- const user=auth.currentUser;if(!user)throw Error("Please sign in first.");
+ const user=auth.currentUser;if(!user)throw Error("Guest session is not ready. Reopen Chat from the guest workspace and try again.");
  const token=await user.getIdToken();
- const response=await fetch(API_BASE.replace(/\/+$/,"")+"/api/"+encodeURIComponent(name),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({data}),signal:options.signal});
- const payload=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(payload.error?.message||"Unable to connect to the server.");
- return payload.data;
+ let lastError;
+ for(let attempt=0;attempt<(user.isAnonymous?3:1);attempt++){
+  try{
+   const response=await fetch(API_BASE.replace(/\/+$/,"")+"/api/"+encodeURIComponent(name),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({data}),signal:options.signal});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok){const e=Error(payload.error?.message||("AI service returned HTTP "+response.status));if(user.isAnonymous&&[502,503,504].includes(response.status)&&attempt<2){lastError=e;await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));continue;}throw e;}
+   return payload.data;
+  }catch(error){if(error.name==="AbortError")throw error;lastError=error;if(!user.isAnonymous||attempt>=2)throw error;await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));}
+ }
+ throw Error("Guest AI is temporarily unavailable after retrying. The server may be waking up; please wait a moment and send again. "+(lastError?.message||""));
 }
 async function extractStudyPdfText(file){
  if(!window.pdfjsLib){
