@@ -541,7 +541,7 @@ async function startQuiz(id){
   if(user?.isAnonymous){openLogin();msg("Sign in or create an account to take an official Quiz and receive a ranking.");return;}
   try{
     const d=await call("startQuiz",{id});
-    activeQuiz={id:id,...d};answers={};
+    const activeBatch=(window.studyMeldBatchContext?.list?.()||[]).find(batch=>batch.quizId===id);activeQuiz={id:id,...d,batchId:activeBatch?.key||null};answers={};
     const deadline=new Date(d.expiresAt).getTime();
     let currentQuestion=0;
     const questions=activeQuiz.questions||[];
@@ -582,6 +582,12 @@ async function submitQuiz(){
   if(!activeQuiz||activeQuiz.submitting)return;
   clearInterval(timer);const q=activeQuiz;q.submitting=true;
   try{
+    if(q.batchId){
+      const result=await window.studyMeldBatchApi.submitExam({batchId:q.batchId,quizId:q.id,answers:answers});
+      activeQuiz=null;
+      panel("Batch Final Exam Submitted",'<div class="success-box"><h3>Your server-verified attempt has been saved.</h3><p>Score: <b>'+result.score+'/'+result.totalMarks+' ('+result.percentage+'%)</b></p><p>Attempt: <b>'+result.attemptCount+'/2</b> · Remaining: '+result.attemptsRemaining+'</p><p>Best percentage: '+result.bestPercentage+'%</p>'+(result.certificateRequestId?'<p>🎓 Certificate request sent to Admin approval queue.</p>':'')+'</div>');
+      return;
+    }
     const r=await call("submitQuiz",{id:q.id,attemptId:q.attemptId,answers:answers});
     activeQuiz=null;
     panel("Quiz Submitted",'<div class="success-box"><h3>Your attempt has been saved.</h3><p>Result और Rank प्रश्नपत्र upload होने के 72 घंटे बाद खुलेंगे।</p><p>खुलने का समय: <b>'+dateText(r.releaseAt)+'</b></p></div>');
@@ -592,7 +598,12 @@ window.studyMeldOpenResults=()=>{tab="results";render()};
 window.studyMeldOpenLeaderboard=()=>{tab="leaderboard";render()};
 async function leaderboardPage(){
   const s=await getDocs(query(collection(db,"quizzes"),where("status","==","published")));
-  panel("Objective & Subjective Rankings",'<div class="leaderboard-banner"><span class="eyebrow">StudyMeld AI • HALL OF FAME</span><h2>आपकी मेहनत, आपकी पहचान</h2><p>हर Quiz में अपनी रैंक और कुल प्रतिभागियों की संख्या देखें।</p></div>'+(s.empty?"<p>अभी कोई quiz नहीं है।</p>":s.docs.map(d=>'<article class="leaderboard-quiz"><div><h3>'+esc(d.data().title)+'</h3><p class="hint">'+(d.data().quizType==="subjective"?"Subjective Written Test":d.data().quizType==="objective"?"Objective MCQ Test":"Objective + Subjective Test")+'</p></div><div class="rank-actions"><button data-rank="'+d.id+'" data-rank-type="objective">Objective Rank</button><button class="secondary" data-rank="'+d.id+'" data-rank-type="subjective">Subjective Rank</button></div><div class="leaderboard-output" id="rank-'+d.id+'-objective"></div><div class="leaderboard-output" id="rank-'+d.id+'-subjective"></div></article>').join("")));
+  const batchRows=(window.studyMeldBatchContext?.list?.()||[]);
+  panel("Objective & Subjective Rankings",'<section class="leaderboard-banner"><span class="eyebrow">STUDYMELD AI · BATCH RANKINGS</span><h2>Unified Batch Leaderboard</h2><p>Server-backed best scores across enrolled learners.</p></section>'+(batchRows.length?batchRows.map(b=>'<article class="leaderboard-quiz"><h3>'+esc(b.batchName||b.title||"Batch")+'</h3><button type="button" data-batch-rank="'+esc(b.key)+'">View Batch Rank</button><div class="leaderboard-output" id="batch-rank-'+esc(b.key)+'"></div></article>').join(""):'<p>Enroll in a batch to see its leaderboard.</p>')+'<hr><h2>Quiz Rankings</h2>'+'<div class="leaderboard-banner"><span class="eyebrow">StudyMeld AI • HALL OF FAME</span><h2>आपकी मेहनत, आपकी पहचान</h2><p>हर Quiz में अपनी रैंक और कुल प्रतिभागियों की संख्या देखें।</p></div>'+(s.empty?"<p>अभी कोई quiz नहीं है।</p>":s.docs.map(d=>'<article class="leaderboard-quiz"><div><h3>'+esc(d.data().title)+'</h3><p class="hint">'+(d.data().quizType==="subjective"?"Subjective Written Test":d.data().quizType==="objective"?"Objective MCQ Test":"Objective + Subjective Test")+'</p></div><div class="rank-actions"><button data-rank="'+d.id+'" data-rank-type="objective">Objective Rank</button><button class="secondary" data-rank="'+d.id+'" data-rank-type="subjective">Subjective Rank</button></div><div class="leaderboard-output" id="rank-'+d.id+'-objective"></div><div class="leaderboard-output" id="rank-'+d.id+'-subjective"></div></article>').join("")));
+  $("view").querySelectorAll("[data-batch-rank]").forEach(button=>button.onclick=async()=>{
+    const out=$("batch-rank-"+button.dataset.batchRank);out.textContent="Loading unified rank…";
+    try{const result=await window.studyMeldBatchApi.leaderboard(button.dataset.batchRank);out.innerHTML=(result.rows||[]).length?'<div class="rank-table">'+result.rows.map(row=>'<div class="rank-row '+(row.uid===user.uid?'my-rank':'')+'"><b class="rank-number">#'+row.rank+'</b><span class="rank-name">'+esc(row.studentName)+(row.uid===user.uid?' <em>YOU</em>':'')+'</span><strong>'+row.score+'</strong><span class="rank-percent">'+row.percentage+'%</span></div>').join("")+'</div>':'<p>No final exam results yet.</p>';}catch(error){out.textContent=error.message;}
+  });
   $("view").querySelectorAll("[data-rank]").forEach(b=>b.onclick=async()=>{
     const id=b.dataset.rank,type=b.dataset.rankType,out=$("rank-"+id+"-"+type);
     $("view").querySelectorAll("#rank-"+id+"-objective,#rank-"+id+"-subjective").forEach(x=>{if(x!==out)x.innerHTML=""});
