@@ -24,7 +24,7 @@ app.use(cors({
     if (!origin || allowedOrigins.has(origin) || (process.env.EXTRA_ALLOWED_ORIGIN && origin === process.env.EXTRA_ALLOWED_ORIGIN)) return callback(null, true);
     return callback(new Error("Origin is not allowed by EduFuture API."));
   },
-  methods: ["POST", "OPTIONS"],
+  methods: ["GET", "POST", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "X-File-Name", "X-File-Type"]
 }));
 app.use(express.json({ limit: "20mb" }));
@@ -1765,6 +1765,293 @@ app.post("/api/notice-upload/:id", express.raw({type:"application/octet-stream",
     return res.status(status).json({error:{code,message:status>=500&&status!==503?"Notice media upload नहीं हो सका।":error.message}});
   }
 });
+
+function launchBatches() {
+  const boards = ["Bihar Board", "CBSE"];
+  const classes = Array.from({ length: 7 }, (_, i) => "Class " + (i + 6));
+  const skills = [
+    "Full-Stack Web Development", "Mobile App Development", "AI & Machine Learning",
+    "Prompt Engineering", "Data Analysis", "Cybersecurity", "UI/UX Designing",
+    "Cloud Computing", "Digital Marketing", "SEO", "Content & Copywriting",
+    "Video Editing", "Graphic Designing", "Social Media Management",
+    "Podcasting & Audio Editing", "Sales & Negotiation", "Project Management",
+    "Personal Finance & Investing", "E-Commerce & Dropshipping", "Advanced Excel"
+  ];
+  const base = { startDate: "2027-02-01", startAt: "2027-02-01T00:00:00.000Z", price: 0,
+    medium: "Hindi", language: "Hindi", batchMode: "subject", adminCreated: true, published: true,
+    createdAt: "2026-12-30T00:00:00.000Z" };
+  const exam = boards.flatMap(board => classes.map(className => {
+    const key = "launch-" + board.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + className.toLowerCase().replace(" ", "-");
+    return { ...base, key, type: "school-board", track: "Exam Preparation", board, className,
+      level: className, subject: "All Subjects", batchName: board + " · " + className,
+      title: board + " · " + className, description: "Free structured school board preparation batch. Starts 1 February 2027.",
+      certificateEligible: false, certificateStatus: "exam-prep-only" };
+  }));
+  const skill = skills.map((name, i) => ({ ...base, key: "launch-skill-" + String(i + 1).padStart(2, "0"),
+    type: "skill-course", track: "Skill Course", subject: name, skill: name,
+    level: "Basic → Intermediate → Advance Pro", batchName: name, title: name,
+    description: "Free skill course from Basic to Intermediate and Advance Pro. Starts 1 February 2027.",
+    certificateEligible: true, certificateStatus: "eligible",
+    certificateCriteria: "Complete required lessons and practical work, pass the final exam with at least 75% within at most 2 attempts, then receive admin approval." }));
+  return [...exam, ...skill];
+}
+async function ensureLaunchBatches() {
+  const lockRef = db.doc("system/batchCatalogSeedV81");
+  await db.runTransaction(async tx => {
+    const lock = await tx.get(lockRef);
+    if (lock.exists && lock.data().completed) return;
+    const existing = await tx.get(db.collection("batches").limit(1));
+    if (!existing.empty) { tx.set(lockRef, { completed: true, skipped: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true }); return; }
+    for (const batch of launchBatches()) {
+      const { key, ...data } = batch;
+      tx.set(db.collection("batches").doc(key), { ...data, key, createdAt: FieldValue.serverTimestamp(), seededBy: "system-v81" });
+    }
+    tx.set(lockRef, { completed: true, count: 34, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  });
+}
+function batchSafeId(value) {
+  const id = String(value || "").trim();
+  if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) fail("invalid-argument", "Batch ID मान्य नहीं है।");
+  return id;
+}
+function publicBatch(docSnap) { return { ...docSnap.data(), key: docSnap.id }; }
+function cleanBatch(input, uid) {
+  const key = batchSafeId(input.key || input.id);
+  const title = String(input.batchName || input.title || "").trim().slice(0, 160);
+  if (!title) fail("invalid-argument", "Batch title जरूरी है।");
+  const price = Number(input.price || 0);
+  if (!Number.isFinite(price) || price < 0 || price > 10000000) fail("invalid-argument", "Price मान्य नहीं है।");
+  const startDate = String(input.startDate || "").slice(0, 10);
+  const startAt = input.startAt ? new Date(input.startAt) : null;
+  const quizStartAt = input.quizStartAt == null || input.quizStartAt === "" ? null : Number(input.quizStartAt);
+  if (startAt && Number.isNaN(startAt.getTime())) fail("invalid-argument", "Start date/time मान्य नहीं है।");
+  if (quizStartAt !== null && !Number.isFinite(quizStartAt)) fail("invalid-argument", "Quiz schedule मान्य नहीं है।");
+  const syllabus = input.syllabus && typeof input.syllabus === "object" ? input.syllabus : null;
+  if (syllabus && JSON.stringify(syllabus).length > 500000) fail("invalid-argument", "Syllabus बहुत बड़ा है।");
+  return {
+    key, type: input.type === "school-board" ? "school-board" : "skill-course",
+    track: String(input.track || "").slice(0, 80), board: String(input.board || "").slice(0, 80),
+    className: String(input.className || "").slice(0, 40), level: String(input.level || "").slice(0, 80),
+    subject: String(input.subject || "").slice(0, 120), skill: String(input.skill || "").slice(0, 120),
+    batchMode: input.batchMode === "scheduled-quiz" ? "scheduled-quiz" : "subject",
+    quizStartAt, quizCloseAt: quizStartAt === null ? null : Number(input.quizCloseAt || quizStartAt + 48 * 60 * 60 * 1000),
+    quizDuration: Math.max(1, Math.min(600, Number(input.quizDuration) || 30)),
+    quizId: String(input.quizId || "").slice(0, 140), startDate,
+    startAt: startAt ? Timestamp.fromDate(startAt) : null,
+    thumbnailUrl: String(input.thumbnailUrl || "").slice(0, 2000),
+    description: String(input.description || "").slice(0, 5000), price,
+    medium: String(input.medium || input.language || "Hindi").slice(0, 30),
+    language: String(input.language || input.medium || "Hindi").slice(0, 30),
+    certificateEligible: input.certificateEligible === true,
+    certificateCriteria: String(input.certificateCriteria || "").slice(0, 3000),
+    certificateStatus: input.certificateEligible === true ? "eligible" : "exam-prep-only",
+    syllabus, adminCreated: true, published: input.published !== false,
+    updatedBy: uid, updatedAt: FieldValue.serverTimestamp()
+  };
+}
+async function requireBatchEnrollment(uid, batchId) {
+  const ref = db.collection("batchEnrollments").doc(uid + "_" + batchId);
+  const snap = await ref.get();
+  if (!snap.exists) fail("permission-denied", "इस batch में enrollment जरूरी है।");
+  return { ref, data: snap.data() };
+}
+
+app.get("/api/batches", async (_req, res) => {
+  try {
+    await ensureLaunchBatches();
+    const snap = await db.collection("batches").where("published", "==", true).get();
+    const batches = snap.docs.map(publicBatch).sort((a, b) =>
+      String(a.startDate || "").localeCompare(String(b.startDate || "")) ||
+      String(a.batchName || a.title || "").localeCompare(String(b.batchName || b.title || "")));
+    return res.json({ data: { batches } });
+  } catch (error) {
+    console.error("Public batch catalog error:", error);
+    return res.status(503).json({ error: { code: "unavailable", message: "Batch catalog अभी उपलब्ध नहीं है।" } });
+  }
+});
+app.post("/api/admin/batches", authenticate, async (req, res) => {
+  try {
+    const uid = await requireAdmin(req);
+    const input = req.body?.data && typeof req.body.data === "object" ? req.body.data : req.body || {};
+    const batch = cleanBatch(input, uid);
+    const ref = db.collection("batches").doc(batch.key);
+    const previous = await ref.get();
+    await ref.set({ ...batch, ...(previous.exists ? {} : { createdBy: uid, createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
+    await recordAdminActivity(uid, previous.exists ? "update" : "create", "batch", batch.key, { title: batch.batchName || batch.title });
+    return res.json({ data: { batch: { ...batch, key: batch.key } } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : code === "invalid-argument" ? 400 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
+app.delete("/api/admin/batches/:batchId", authenticate, async (req, res) => {
+  try {
+    const uid = await requireAdmin(req), id = batchSafeId(req.params.batchId);
+    await db.collection("batches").doc(id).delete();
+    await recordAdminActivity(uid, "delete", "batch", id);
+    return res.json({ data: { ok: true, batchId: id } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : code === "invalid-argument" ? 400 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
+app.post("/api/batches/enroll", authenticate, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    requireRegisteredStudent(req);
+    const d = req.body?.data || req.body || {}, batchId = batchSafeId(d.batchId);
+    const batchSnap = await db.collection("batches").doc(batchId).get();
+    if (!batchSnap.exists || batchSnap.data().published !== true) fail("not-found", "यह batch अब उपलब्ध नहीं है।");
+    const studentName = String(d.studentName || req.user.name || "").trim().slice(0, 100);
+    if (studentName.length < 2) fail("invalid-argument", "Student name जरूरी है।");
+    const enrollment = {
+      uid, batchId, batchTitle: String(batchSnap.data().batchName || batchSnap.data().title || "").slice(0, 160),
+      studentName, fatherName: String(d.fatherName || "").trim().slice(0, 100),
+      parentMobile: String(d.parentMobile || "").replace(/\D/g, "").slice(0, 15),
+      city: String(d.city || "").trim().slice(0, 100),
+      enrolledAt: FieldValue.serverTimestamp(), status: "active"
+    };
+    const ref = db.collection("batchEnrollments").doc(uid + "_" + batchId);
+    await ref.set(enrollment, { merge: true });
+    return res.json({ data: { enrollment: { ...enrollment, enrolledAt: new Date().toISOString() } } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
+app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    requireRegisteredStudent(req);
+    const d = req.body?.data || req.body || {}, batchId = batchSafeId(d.batchId);
+    const { data: enrollment } = await requireBatchEnrollment(uid, batchId);
+    const batchSnap = await db.collection("batches").doc(batchId).get();
+    if (!batchSnap.exists || batchSnap.data().published !== true) fail("not-found", "Batch उपलब्ध नहीं है।");
+    const batch = batchSnap.data(), quizId = String(d.quizId || batch.quizId || "").trim();
+    if (!quizId) fail("failed-precondition", "इस batch के साथ published final exam link नहीं है।");
+    const quizRef = db.collection("quizzes").doc(quizId), quizSnap = await quizRef.get();
+    if (!quizSnap.exists || quizSnap.data().status !== "published") fail("not-found", "Published final exam नहीं मिला।");
+    const answerMap = d.answers && typeof d.answers === "object" ? d.answers : {};
+    const questionsSnap = await quizRef.collection("privateAnswers").get();
+    const questionDocs = questionsSnap.docs.sort((a, b) => Number(a.id) - Number(b.id));
+    if (!questionDocs.length) fail("failed-precondition", "Exam answer key उपलब्ध नहीं है।");
+    let totalMarks = 0, earnedMarks = 0;
+    const mistakes = [];
+    questionDocs.forEach((qDoc, i) => {
+      const q = qDoc.data(), marks = Number(q.marks || 1);
+      totalMarks += marks;
+      const supplied = answerMap[qDoc.id] ?? answerMap[i];
+      const correct = q.type === "objective" && Number.isInteger(Number(supplied)) && Number(supplied) === Number(q.answer);
+      if (correct) earnedMarks += marks;
+      else mistakes.push({ questionIndex: Number(qDoc.id), selectedAnswer: supplied ?? null, correctAnswer: q.type === "objective" ? q.answer : null, topic: String(q.topic || "").slice(0, 160), marks });
+    });
+    if (Object.keys(answerMap).length > questionDocs.length) fail("invalid-argument", "Answer payload मान्य नहीं है।");
+    const percentage = totalMarks ? Math.round(earnedMarks / totalMarks * 10000) / 100 : 0;
+    const resultRef = db.collection("batchExamResults").doc(uid + "_" + batchId);
+    let attemptCount = 0, bestScore = 0;
+    await db.runTransaction(async tx => {
+      const prior = await tx.get(resultRef);
+      const old = prior.exists ? prior.data() : {};
+      const attempts = Number(old.attemptCount || 0);
+      if (attempts >= 2) fail("resource-exhausted", "आपके दोनों exam attempts पूरे हो चुके हैं। तीसरा attempt स्वीकार नहीं होगा।");
+      attemptCount = attempts + 1;
+      bestScore = Math.max(Number(old.bestScore || 0), earnedMarks);
+      tx.set(resultRef, {
+        uid, batchId, batchTitle: String(batch.batchName || batch.title || "").slice(0, 160),
+        studentName: String(enrollment.studentName || req.user.name || "Student").slice(0, 100),
+        fatherName: String(enrollment.fatherName || "").slice(0, 100),
+        quizId, attemptCount, score: earnedMarks, totalMarks, percentage,
+        bestScore, bestPercentage: Math.max(Number(old.bestPercentage || 0), percentage),
+        mistakes, lastAttemptAt: FieldValue.serverTimestamp(),
+        attempts: [...(Array.isArray(old.attempts) ? old.attempts : []), { attempt: attempts + 1, score: earnedMarks, totalMarks, percentage, submittedAt: new Date().toISOString() }]
+      }, { merge: true });
+    });
+    const bestPercentage = Math.max(percentage, Number((await resultRef.get()).data()?.bestPercentage || percentage));
+    let certificateRequestId = null;
+    if (batch.certificateEligible === true && bestPercentage >= 75) {
+      certificateRequestId = uid + "_" + batchId;
+      await db.collection("certificateRequests").doc(certificateRequestId).set({
+        uid, batchId, batchTitle: String(batch.batchName || batch.title || "").slice(0, 160),
+        studentName: String(enrollment.studentName || req.user.name || "Student").slice(0, 100),
+        fatherName: String(enrollment.fatherName || "").slice(0, 100),
+        score: earnedMarks, totalMarks, percentage: bestPercentage, attempt: attemptCount + "/2",
+        status: "pending", updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+    }
+    return res.json({ data: { attemptCount, attemptsRemaining: 2 - attemptCount, score: earnedMarks, totalMarks, percentage, bestPercentage, mistakes, certificateRequestId } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
+app.get("/api/batches/:batchId/leaderboard", async (req, res) => {
+  try {
+    const batchId = batchSafeId(req.params.batchId);
+    const snap = await db.collection("batchExamResults").where("batchId", "==", batchId).get();
+    const rows = snap.docs.map(docSnap => {
+      const x = docSnap.data();
+      return { uid: x.uid, studentName: x.studentName || "Student", score: Number(x.bestScore ?? x.score ?? 0),
+        percentage: Number(x.bestPercentage ?? x.percentage ?? 0), attemptCount: Number(x.attemptCount || 0) };
+    }).sort((a, b) => b.percentage - a.percentage || b.score - a.score || a.studentName.localeCompare(b.studentName))
+      .slice(0, 100).map((x, i) => ({ ...x, rank: i + 1 }));
+    return res.json({ data: { batchId, rows } });
+  } catch (error) { return res.status(400).json({ error: { code: error.code || "invalid-argument", message: error.message } }); }
+});
+app.get("/api/admin/certificate-requests", authenticate, async (req, res) => {
+  try {
+    await requireAdmin(req);
+    const snap = await db.collection("certificateRequests").get();
+    const requests = snap.docs.map(x => ({ id: x.id, ...x.data() }))
+      .sort((a, b) => String(b.updatedAt?.toDate?.() || "").localeCompare(String(a.updatedAt?.toDate?.() || "")));
+    const template = await db.doc("system/certificateTemplate").get();
+    return res.json({ data: { requests, template: template.exists ? template.data() : null } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
+app.post("/api/admin/certificate-template", authenticate, async (req, res) => {
+  try {
+    const uid = await requireAdmin(req), d = req.body?.data || req.body || {};
+    const template = { name: String(d.name || "").slice(0, 160), imageUrl: String(d.imageUrl || "").slice(0, 2000),
+      storagePath: String(d.storagePath || "").slice(0, 500), updatedBy: uid, updatedAt: FieldValue.serverTimestamp() };
+    if (!template.name || (!template.imageUrl && !template.storagePath)) fail("invalid-argument", "Certificate template metadata जरूरी है।");
+    await db.doc("system/certificateTemplate").set(template, { merge: true });
+    return res.json({ data: { ok: true, template: { ...template, updatedAt: new Date().toISOString() } } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : code === "invalid-argument" ? 400 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
+app.post("/api/admin/certificate-requests/:requestId/decision", authenticate, async (req, res) => {
+  try {
+    const uid = await requireAdmin(req), id = String(req.params.requestId || "");
+    if (!/^[A-Za-z0-9_-]{1,250}$/.test(id)) fail("invalid-argument", "Request ID मान्य नहीं है।");
+    const decision = String(req.body?.data?.decision || req.body?.decision || "");
+    if (!["approved", "declined"].includes(decision)) fail("invalid-argument", "Decision approved या declined होना चाहिए।");
+    const ref = db.collection("certificateRequests").doc(id), snap = await ref.get();
+    if (!snap.exists) fail("not-found", "Certificate request नहीं मिला।");
+    const request = snap.data();
+    const templateSnap = await db.doc("system/certificateTemplate").get();
+    if (decision === "approved" && !templateSnap.exists) fail("failed-precondition", "पहले Certificate Template save करें।");
+    let verificationId = request.verificationId || null;
+    if (decision === "approved" && !verificationId) verificationId = "SM-" + new Date().getFullYear() + "-" + require("crypto").randomBytes(3).toString("hex").toUpperCase();
+    const issued = { status: decision, reviewedBy: uid, reviewedAt: FieldValue.serverTimestamp(),
+      ...(decision === "approved" ? { verificationId, certificateTemplate: templateSnap.data(), issuedAt: FieldValue.serverTimestamp() } : {}) };
+    await ref.set(issued, { merge: true });
+    if (decision === "approved") await db.collection("issuedCertificates").doc(verificationId).set({
+      verificationId, uid: request.uid, batchId: request.batchId, batchTitle: request.batchTitle,
+      studentName: request.studentName, fatherName: request.fatherName || "", percentage: request.percentage,
+      template: templateSnap.data(), status: "issued", issuedAt: FieldValue.serverTimestamp(), issuedBy: uid
+    });
+    await recordAdminActivity(uid, decision, "certificate", id, { verificationId });
+    return res.json({ data: { ok: true, status: decision, verificationId } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
+
 app.post("/api/:name", authenticate, async (req, res) => {
   if (["generateQuestionDraft","generatePracticeFromAnswer"].includes(req.params.name)) { req.setTimeout(180000); res.setTimeout(180000); }
   if (req.params.name === "generateAiNotes") { req.setTimeout(300000); res.setTimeout(300000); }
