@@ -47,7 +47,7 @@ window.studyMeldBatchApi = {
       method, headers, ...(data === null ? {} : { body: JSON.stringify({ data }) })
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error?.message || "StudyMeld server is temporarily unavailable.");
+    if (!response.ok) { const error = new Error(result.error?.message || "StudyMeld server is temporarily unavailable."); error.status = response.status; throw error; }
     return result.data || {};
   },
   list: async () => (await window.studyMeldBatchApi.request("/api/batches", "GET", null, false)).batches || [],
@@ -100,7 +100,7 @@ window.studyMeldBatchStore=window.studyMeldBatchStore||(()=>{
  return {
   list:localRead,
   async refresh(){try{const remote=await window.studyMeldBatchApi.list();write(remote);return remote;}catch(error){console.warn("Central batch API unavailable; showing cached catalog:",error.message);return localRead();}},
-  async save(item){const next={...item,adminCreated:true,published:true,updatedAt:new Date().toISOString()};try{const result=await window.studyMeldBatchApi.saveBatch(next);const saved=result.batch||next;const all=localRead(),i=all.findIndex(x=>x.key===saved.key);if(i<0)all.push(saved);else all[i]=saved;write(all);return saved;}catch(error){const all=localRead(),i=all.findIndex(x=>x.key===next.key);if(i<0)all.push(next);else all[i]=next;write(all);next.localOnly=true;console.warn("Batch saved to local fallback only:",error.message);return next;}},
+  async save(item){const next={...item,adminCreated:true,published:true,updatedAt:new Date().toISOString()};try{const result=await window.studyMeldBatchApi.saveBatch(next);const saved=result.batch||next;const all=localRead(),i=all.findIndex(x=>x.key===saved.key);if(i<0)all.push(saved);else all[i]=saved;write(all);return saved;}catch(error){if(error.status&&![502,503,504].includes(error.status))throw error;const all=localRead(),i=all.findIndex(x=>x.key===next.key);if(i<0)all.push(next);else all[i]=next;write(all);next.localOnly=true;console.warn("Batch saved to local fallback only:",error.message);return next;}},
   async remove(key){try{await window.studyMeldBatchApi.deleteBatch(key);write(localRead().filter(x=>x.key!==key));return true;}catch(error){console.warn("Central delete failed; local cache retained:",error.message);throw error;}}
  };
 })();
