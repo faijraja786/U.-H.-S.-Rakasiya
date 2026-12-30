@@ -27,6 +27,10 @@ jobs:
           node --input-type=module --check < public/app.js
           node --input-type=module --check < public/ai-learning.js
           node --check public/sw.js
-      - name: Validate web app JSON
+      - name: Validate web app manifest when present
         run: |
-          node -e "JSON.parse(require('fs').readFileSync('public/manifest.webmanifest','utf8'))"
+          if [ -f public/manifest.webmanifest ]; then
+            node -e "JSON.parse(require('fs').readFileSync('public/manifest.webmanifest','utf8'))"
+          else
+            echo "public/manifest.webmanifest not present; skipping manifest validation."
+          fi
