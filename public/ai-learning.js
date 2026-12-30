@@ -180,6 +180,13 @@ window.studyMeldOpenAddBatch=function(){
  };
  modal.addEventListener("click",event=>{if(event.target===modal)close();});
 };
+window.studyMeldRenderPublicCatalog=()=>{
+ const root=document.querySelector("#smPublicCatalog .sm-v76-public-grid");if(!root)return;
+ const items=window.studyMeldBatchCatalog?.list?.()||[];if(!items.length)return;
+ const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ root.innerHTML=items.map(b=>'<article><span>'+(b.type==="school-board"?"🎯 EXAM PREPARATION":"🚀 SKILL COURSE")+'</span><h3>'+safe(b.batchName||b.title)+'</h3><p>'+safe([b.board,b.className||b.level,b.subject||b.skill].filter(Boolean).join(" · "))+'</p><p>'+safe(b.description||"Explore this StudyMeld learning batch.")+'</p><button type="button" data-public-enroll>Enroll / Start Free →</button></article>').join("");
+};
+window.studyMeldRenderPublicCatalog();
 window.batchesHubPage=async function(){
  const view=document.getElementById("view");let filter="all";
  const escHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
