@@ -429,6 +429,8 @@ async function run(name, req) {
       const quizRef = db.doc("quizzes/" + quizId);
       const quizSnap = await quizRef.get();
       if (!quizSnap.exists || quizSnap.data().status !== "published") fail("not-found", "Quiz उपलब्ध नहीं है।");
+      const linkedBatch = await db.collection("batches").where("quizId", "==", quizId).limit(1).get();
+      if (!linkedBatch.empty) fail("failed-precondition", "यह batch final exam है। इसे batch exam flow से submit करें ताकि 2-attempt limit सुरक्षित रहे।");
       const quizData = quizSnap.data();
       const profileSnap = await db.doc("roles/" + uid).get();
       const studentClass = profileSnap.exists ? profileSnap.data().className : "";
