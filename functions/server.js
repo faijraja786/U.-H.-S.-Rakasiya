@@ -1816,7 +1816,32 @@ function batchSafeId(value) {
   if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) fail("invalid-argument", "Batch ID मान्य नहीं है।");
   return id;
 }
-function publicBatch(docSnap) { const data = docSnap.data(); return { ...data, startAt: data.startAt?.toDate ? data.startAt.toDate().toISOString() : (data.startAt || null), key: docSnap.id }; }
+function defaultBatchThumbnail(batch = {}) {
+  const board = String(batch.board || "").toLowerCase(), school = batch.type === "school-board" || /bihar|cbse/.test(board), bihar = /bihar/.test(board);
+  const title = String(batch.subject || batch.skill || batch.batchName || batch.title || "StudyMeld").slice(0, 34);
+  const themes = [
+    [/web|coding|program|developer/i,"#071b4b","#087e8b","</>","WEB DEVELOPMENT"],
+    [/mobile|app/i,"#16245d","#0b9b9a","▣","MOBILE APP"],
+    [/ai|machine|ml|prompt/i,"#25105d","#087e9b","✦","AI & INTELLIGENCE"],
+    [/data|excel|finance/i,"#063d50","#0b9b75","▥","DATA & ANALYTICS"],
+    [/cyber|security/i,"#101d43","#087e87","⬡","CYBER SECURITY"],
+    [/ui|ux|graphic|design/i,"#541c75","#d34b83","◈","CREATIVE DESIGN"],
+    [/cloud/i,"#104078","#08a2aa","☁","CLOUD"],
+    [/market|seo|social|sales|e-commerce|commerce/i,"#6b2454","#db713b","↗","DIGITAL GROWTH"],
+    [/video|editing|podcast|copy|content/i,"#602b26","#bc4e66","▶","MEDIA STUDIO"],
+    [/project|management/i,"#17475c","#4c9a78","◇","PROJECT MANAGEMENT"]
+  ];
+  const theme = school ? {a:bihar?"#064e3b":"#082f68",b:bihar?"#b58a26":"#087e83",icon:bihar?"✦":"∑",tag:bihar?"BIHAR BOARD":"CBSE BOARD"} : (themes.find(x=>x[0].test(title)) ? {a:themes.find(x=>x[0].test(title))[1],b:themes.find(x=>x[0].test(title))[2],icon:themes.find(x=>x[0].test(title))[3],tag:themes.find(x=>x[0].test(title))[4]} : {a:"#25105d",b:"#087e9b",icon:"✦",tag:"SKILL COURSE"});
+  const safe = value => String(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const sub = school ? String(batch.className || batch.level || "Class 6–12") + " • " + (bihar?"BSEB":"CBSE") : "BASIC → ADVANCE PRO";
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+theme.a+'"/><stop offset="1" stop-color="'+theme.b+'"/></linearGradient><radialGradient id="gl"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="960" height="540" rx="28" fill="url(#g)"/><circle cx="760" cy="230" r="260" fill="url(#gl)"/><g fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"><circle cx="770" cy="250" r="170"/><circle cx="770" cy="250" r="125"/><path d="M590 250H950M770 70V430M645 125L895 375M895 125L645 375"/></g><rect x="48" y="42" width="230" height="42" rx="21" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".28"/><text x="70" y="70" fill="#fff" font-size="18" font-weight="800" letter-spacing="2">STUDYMELD AI</text><text x="52" y="185" fill="#fff" font-size="48" font-weight="900">'+safe(title)+'</text><text x="54" y="230" fill="#d9fff6" font-size="23" font-weight="700">'+safe(sub)+'</text><g transform="translate(770 250)"><circle r="100" fill="#fff" fill-opacity=".13" stroke="#fff" stroke-opacity=".65" stroke-width="4"/><circle r="78" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/><text text-anchor="middle" y="25" font-size="82" font-weight="900" fill="#fff">'+safe(theme.icon)+'</text></g><rect x="52" y="365" width="285" height="58" rx="14" fill="#f8d46a"/><text x="72" y="402" fill="#142d39" font-size="20" font-weight="900">'+safe(theme.tag)+'</text><rect x="52" y="452" width="856" height="2" fill="#fff" opacity=".3"/><text x="54" y="493" fill="#fff" font-size="19" font-weight="800">LAUNCH • 1 FEB 2027</text><text x="906" y="493" text-anchor="end" fill="#fff" font-size="16" font-weight="700">LEARN • BUILD • GROW</text></svg>';
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
+function publicBatch(docSnap) {
+  const data = docSnap.data(), custom = String(data.thumbnail || data.thumbnailUrl || "").trim();
+  const thumbnail = custom || defaultBatchThumbnail({ ...data, key: docSnap.id });
+  return { ...data, thumbnail, thumbnailUrl: thumbnail, startAt: data.startAt?.toDate ? data.startAt.toDate().toISOString() : (data.startAt || null), key: docSnap.id };
+}
 function cleanBatch(input, uid) {
   const key = batchSafeId(input.key || input.id);
   const title = String(input.batchName || input.title || "").trim().slice(0, 160);
@@ -1828,6 +1853,9 @@ function cleanBatch(input, uid) {
   const quizStartAt = input.quizStartAt == null || input.quizStartAt === "" ? null : Number(input.quizStartAt);
   if (startAt && Number.isNaN(startAt.getTime())) fail("invalid-argument", "Start date/time मान्य नहीं है।");
   if (quizStartAt !== null && !Number.isFinite(quizStartAt)) fail("invalid-argument", "Quiz schedule मान्य नहीं है।");
+  const thumbnail = String(input.thumbnail || input.thumbnailUrl || "").trim();
+  if (thumbnail && !/^(https:\/\/|data:image\/(webp|jpeg|png);base64,)/i.test(thumbnail)) fail("invalid-argument", "Thumbnail must be a valid HTTPS image or compressed image data.");
+  if (thumbnail.length > 850000) fail("invalid-argument", "Thumbnail image is too large; please compress it and try again.");
   const syllabus = input.syllabus && typeof input.syllabus === "object" ? input.syllabus : null;
   if (syllabus && JSON.stringify(syllabus).length > 500000) fail("invalid-argument", "Syllabus बहुत बड़ा है।");
   return {
@@ -1840,7 +1868,8 @@ function cleanBatch(input, uid) {
     quizDuration: Math.max(1, Math.min(600, Number(input.quizDuration) || 30)),
     quizId: String(input.quizId || "").slice(0, 140), startDate,
     startAt: startAt ? Timestamp.fromDate(startAt) : null,
-    thumbnailUrl: String(input.thumbnailUrl || "").slice(0, 2000),
+    thumbnail: String(input.thumbnail || input.thumbnailUrl || "").slice(0, 850000),
+    thumbnailUrl: String(input.thumbnail || input.thumbnailUrl || "").slice(0, 850000),
     description: String(input.description || "").slice(0, 5000), price,
     medium: String(input.medium || input.language || "Hindi").slice(0, 30),
     language: String(input.language || input.medium || "Hindi").slice(0, 30),
