@@ -144,7 +144,6 @@ window.aiChatPage=async function(){
  if(!window.studyMeldBatchContext?.getActive())$("tutorStatus").textContent="General Chat is ready. Enroll in a batch to add its class, board and subject context.";
  if(!guestMode)try{const cloud=await api("listAiTutorChats");const local=new Map(chats.map(c=>[c.id,c]));(cloud.chats||[]).forEach(c=>{if(!local.has(c.id))local.set(c.id,{...c,updatedAt:Date.now()})});chats=Array.from(local.values()).slice(0,60);if(!activeId)activeId=chats[0]?.id||null;}catch(e){console.warn("Cloud history load:",e.message)}
  renderHistory();renderChat();
- const conversationSearch=$("smConversationSearch");if(conversationSearch)conversationSearch.oninput=renderHistory;
 
  $("clearTutorHistory").onclick=()=>{if(!confirm("Clear all AI chat history on this device?"))return;chats=[];activeId=null;save();renderHistory();renderChat();$("tutorStatus").textContent="Chat history cleared."};
  async function send(){
