@@ -104,6 +104,7 @@ function panel(title,body){$("view").innerHTML='<section class="panel ef-page-pa
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
 function closeAuthModal(){const modal=$("auth");if(modal){modal.hidden=true;modal.style.display="none";modal.setAttribute("aria-hidden","true");}document.body.classList.remove("sm-auth-open");}
 function isAuthenticated(){return Boolean(auth.currentUser&&!auth.currentUser.isAnonymous)}
+function isStudyMeldOwner(current=auth.currentUser){return String(current?.email||"").trim().toLowerCase()==="faijraja28@gmail.com";}
 async function openAuthModal(mode="login"){
  try{if(typeof auth.authStateReady==="function")await auth.authStateReady();}catch(error){console.warn("StudyMeld AI auth state check:",error);}
  if(isAuthenticated()){openApp();return;}
@@ -175,6 +176,7 @@ onAuthStateChanged(auth,async u=>{
     const roleSnap=await getDoc(doc(db,"roles",u.uid));
     if(roleSnap.exists()&&["student","teacher","admin","superadmin"].includes(roleSnap.data().role))role=roleSnap.data().role;
     if(!["student","teacher","admin","superadmin"].includes(role))role="student";
+    if(role==="student"&&isStudyMeldOwner(u))role="superadmin";
     window.studymeldUserRole=role;
     let profileSnap=await getDoc(doc(db,"roles",u.uid));
     let profile=profileSnap.exists()?profileSnap.data():{};
@@ -199,15 +201,15 @@ onAuthStateChanged(auth,async u=>{
     const sharedChallenge=new URLSearchParams(location.search).get("challenge");
     if(sharedChallenge){try{const challenge=JSON.parse(sharedChallenge);sessionStorage.setItem("sm_ai_prefill","Create a 10-question practice quiz on "+challenge.topic+" for "+(challenge.courseTitle||"my course")+". Context: "+(challenge.className||"")+", "+(challenge.board||"")+", "+(challenge.skill||"")+" "+(challenge.level||"")+". Ask one question at a time, record my answers and give a final score. This is a topic-based challenge link; shared score comparison is not connected yet.");tab="aichat";}catch{console.warn("Invalid StudyMeld challenge link.");}}
 
-    tab=["batches","education","batchclassroom","settings","workspace","quiz","createquiz"].includes(requestedTab)?requestedTab:"batches";
+    tab=["home","batches","aichat","quiz","notes","pyq","progress","leaderboard","planner","cards","doubts","jack","admin","batchclassroom","settings","workspace","createquiz"].includes(requestedTab)?requestedTab:"batches";
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["batches"].includes(target))tab=target;}
     render();
   }catch(e){
     console.warn("StudyMeld AI role verification is temporarily unavailable; opening the learner workspace:",e);
-    role="student";
+    role=isStudyMeldOwner(u)?"superadmin":"student";
     const displayName=u.displayName||u.email||"Learner";
-    window.studymeldUserRole="student";
+    window.studymeldUserRole=role;
     window.studymeldRoleFallback=true;
     window.studymeldUserProfile={displayName,role:"student",className:"Class 10",medium:localStorage.getItem("sm-ai-language")||"Hindi"};
     if($("landingLogin")){$("landingLogin").textContent="Hi, "+displayName+" • Settings";$("landingLogin").classList.add("is-signed-in");}
@@ -215,7 +217,7 @@ onAuthStateChanged(auth,async u=>{
     $("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");
     $("profileName").textContent=displayName;$("profileEmail").textContent=u.email||"";
     $("profileClass").textContent="Learner workspace · role verification pending";
-    $("profileRole").textContent="Student";$("roleBadge").textContent="✓ STUDENT";
+    $("profileRole").textContent=role==="superadmin"?"Head Teacher":"Student";$("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
     openApp();tab="batches";render();
     workspaceToast("Waking up StudyMeld AI server...");
@@ -349,13 +351,13 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
-  const jackEnrolled=window.studyMeldBatchContext.list().some(x=>/spoken\s*english/i.test(String(x.skill||x.title||x.name||x.batchName||"")));const tabs=[["batches","📚 Batches","▤"]];if(jackEnrolled)tabs.push(["jack","♫ Jack Spoken English","♫"]);if(role==="admin"||role==="superadmin")tabs.push(["admin","⚙ Admin Control Center","⚙"]);const mobileTabs=[...tabs,["settings","Settings","⚙"]];
+  const jackEnrolled=window.studyMeldBatchContext.list().some(x=>/spoken\s*english/i.test(String(x.skill||x.title||x.name||x.batchName||"")));const isAdminNav=["admin","superadmin"].includes(role)||isStudyMeldOwner(user);const tabs=[["home","🏠 Dashboard","⌂"],["batches","📚 Batches & Classrooms","▤"],["aichat","✦ AI Study Tutor","✦"],["quiz","📝 Online Tests","▣"],["notes","📖 Study Notes","▤"],["pyq","📄 Previous Year Papers","▤"],["progress","📊 My Progress","▥"],["leaderboard","🏆 Leaderboard","★"],["planner","📅 Study Planner","▦"],["cards","🗂 Flashcards","▧"],["doubts","❓ Ask a Doubt","?"]];if(jackEnrolled)tabs.push(["jack","♫ Jack Spoken English","♫"]);if(isAdminNav)tabs.push(["admin","⚙ Admin Control Center","⚙"]);const mobileTabs=[...tabs,["settings","⚙ Settings","⚙"]];
   const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:studentCertificateHubPage,education:()=>window.studyMeldWorkspacePage("education"),batches:()=>window.batchesHubPage(),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),batchclassroom:()=>window.batchClassroomPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
-  if(!pages[tab]||tab==="aichat"||tab==="newchat"||tab==="batchclassroom"||tab==="education"||tab==="learning")tab="batches";
+  if(!pages[tab]||tab==="learning")tab="batches";
   /* v72: persistent app shell stays visible on every tab. */
   window.studyMeldCurrentTab=tab;
   if(tab==="batches")window.studyMeldBatchStore?.refresh?.().then(()=>window.studyMeldRenderPublicCatalog?.()).catch(()=>{});
-  const viewTitles={batches:"Batches & Classrooms",batchclassroom:"Batch Classroom",education:"Courses",jack:"Jack Spoken English",planner:"Study Planner",leaderboard:"Leaderboard",settings:"Settings",admin:"Admin Control Center"};
+  const viewTitles={home:"Dashboard",batches:"Batches & Classrooms",aichat:"AI Study Tutor",quiz:"Online Tests",notes:"Study Notes",pyq:"Previous Year Papers",progress:"My Progress",leaderboard:"Leaderboard",planner:"Study Planner",cards:"Flashcards",doubts:"Ask a Doubt",batchclassroom:"Batch Classroom",jack:"Jack Spoken English",settings:"Settings",admin:"Admin Control Center"};
   const activeTitle=viewTitles[tab]||"StudyMeld AI";
   const topTitle=document.querySelector(".topbar-title strong");if(topTitle)topTitle.textContent=activeTitle;
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+x[2]+'</span><span>'+x[1]+'</span></button>').join("");
