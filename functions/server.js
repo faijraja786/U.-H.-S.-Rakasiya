@@ -1895,6 +1895,16 @@ app.delete("/api/admin/batches/:batchId", authenticate, async (req, res) => {
     return res.status(status).json({ error: { code, message: error.message } });
   }
 });
+app.get("/api/batches/my-enrollments", authenticate, async (req, res) => {
+  try {
+    requireRegisteredStudent(req);
+    const snap = await db.collection("batchEnrollments").where("uid", "==", req.user.uid).get();
+    return res.json({ data: { enrollments: snap.docs.map(x => ({ ...x.data(), key: x.data().batchId })) } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
 app.post("/api/batches/enroll", authenticate, async (req, res) => {
   try {
     const uid = req.user.uid;
