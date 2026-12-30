@@ -122,7 +122,7 @@ window.aiChatPage=async function(){
  function renderHistory(){
   const search=($("#smConversationSearch")?.value||"").toLowerCase();const visible=chats.filter(c=>(c.title||"").toLowerCase().includes(search));
   list.innerHTML=visible.length?visible.map(c=>'<div class="ef-history-row '+(c.id===activeId?"active":"")+'"><button class="ef-history-open" data-open-chat="'+esc(c.id)+'">'+esc(c.title||"New Chat")+'</button><button class="ef-history-delete" data-delete-chat="'+esc(c.id)+'" aria-label="बातचीत हटाएँ">×</button></div>').join(""):'<p class="ef-history-empty">No previous chats yet.</p>';
-  list.querySelectorAll("[data-open-chat]").forEach(x=>x.onclick=()=>{activeId=x.dataset.openChat;renderHistory();renderChat();$("smChatHistory")?.removeAttribute("open")});
+  list.querySelectorAll("[data-open-chat]").forEach(x=>x.onclick=()=>{activeId=x.dataset.openChat;renderHistory();renderChat()});
   list.querySelectorAll("[data-delete-chat]").forEach(x=>x.onclick=async()=>{if(!confirm("Delete this chat from history on all devices?"))return;const id=x.dataset.deleteChat;chats=chats.filter(c=>c.id!==id);if(activeId===id)activeId=chats[0]?.id||null;save();if(!guestMode)try{await api("deleteAiTutorChat",{id})}catch(e){console.warn("Cloud history delete:",e.message)}renderHistory();renderChat()});
  }
  if(isStudent&&!window.studyMeldBatchContext?.getActive())$("tutorStatus").textContent="Select an enrolled batch from YOUR BATCH before starting a lesson or AI chat.";
