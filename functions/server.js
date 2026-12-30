@@ -1842,7 +1842,7 @@ function cleanBatch(input, uid) {
     description: String(input.description || "").slice(0, 5000), price,
     medium: String(input.medium || input.language || "Hindi").slice(0, 30),
     language: String(input.language || input.medium || "Hindi").slice(0, 30),
-    certificateEligible: input.certificateEligible === true,
+    certificateEligible: input.type === "school-board" ? false : input.certificateEligible === true,
     certificateCriteria: String(input.certificateCriteria || "").slice(0, 3000),
     certificateStatus: input.certificateEligible === true ? "eligible" : "exam-prep-only",
     syllabus, adminCreated: true, published: input.published !== false,
@@ -1937,8 +1937,9 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     const { data: enrollment } = await requireBatchEnrollment(uid, batchId);
     const batchSnap = await db.collection("batches").doc(batchId).get();
     if (!batchSnap.exists || batchSnap.data().published !== true) fail("not-found", "Batch उपलब्ध नहीं है।");
-    const batch = batchSnap.data(), quizId = String(d.quizId || batch.quizId || "").trim();
+    const batch = batchSnap.data(), quizId = String(batch.quizId || "").trim();
     if (!quizId) fail("failed-precondition", "इस batch के साथ published final exam link नहीं है।");
+    if (d.quizId && String(d.quizId) !== quizId) fail("permission-denied", "यह Quiz इस batch का configured final exam नहीं है।");
     const quizRef = db.collection("quizzes").doc(quizId), quizSnap = await quizRef.get();
     if (!quizSnap.exists || quizSnap.data().status !== "published") fail("not-found", "Published final exam नहीं मिला।");
     const answerMap = d.answers && typeof d.answers === "object" ? d.answers : {};
@@ -1959,37 +1960,46 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     if (Object.keys(answerMap).length > questionDocs.length) fail("invalid-argument", "Answer payload मान्य नहीं है।");
     const percentage = totalMarks ? Math.round(earnedMarks / totalMarks * 10000) / 100 : 0;
     const resultRef = db.collection("batchExamResults").doc(uid + "_" + batchId);
-    let attemptCount = 0, bestScore = 0;
+    let attemptCount = 0, bestScore = 0, bestTotalMarks = 0, bestPercentage = 0, bestAttemptNumber = 0;
     await db.runTransaction(async tx => {
       const prior = await tx.get(resultRef);
       const old = prior.exists ? prior.data() : {};
       const attempts = Number(old.attemptCount || 0);
       if (attempts >= 2) fail("resource-exhausted", "आपके दोनों exam attempts पूरे हो चुके हैं। तीसरा attempt स्वीकार नहीं होगा।");
       attemptCount = attempts + 1;
-      bestScore = Math.max(Number(old.bestScore || 0), earnedMarks);
+      const previousBest = Number(old.bestPercentage || 0);
+      const isBest = !prior.exists || percentage > previousBest;
+      bestPercentage = Math.max(previousBest, percentage);
+      bestScore = isBest ? earnedMarks : Number(old.bestScore ?? old.score ?? earnedMarks);
+      bestTotalMarks = isBest ? totalMarks : Number(old.bestTotalMarks ?? old.totalMarks ?? totalMarks);
+      bestAttemptNumber = isBest ? attemptCount : Number(old.bestAttemptNumber || attempts || 1);
       tx.set(resultRef, {
         uid, batchId, batchTitle: String(batch.batchName || batch.title || "").slice(0, 160),
         studentName: String(enrollment.studentName || req.user.name || "Student").slice(0, 100),
         fatherName: String(enrollment.fatherName || "").slice(0, 100),
         quizId, attemptCount, score: earnedMarks, totalMarks, percentage,
-        bestScore, bestPercentage: Math.max(Number(old.bestPercentage || 0), percentage),
+        bestScore, bestTotalMarks, bestPercentage, bestAttemptNumber,
         mistakes, lastAttemptAt: FieldValue.serverTimestamp(),
         attempts: [...(Array.isArray(old.attempts) ? old.attempts : []), { attempt: attempts + 1, score: earnedMarks, totalMarks, percentage, submittedAt: new Date().toISOString() }]
       }, { merge: true });
     });
-    const bestPercentage = Math.max(percentage, Number((await resultRef.get()).data()?.bestPercentage || percentage));
     let certificateRequestId = null;
     if (batch.certificateEligible === true && bestPercentage >= 75) {
       certificateRequestId = uid + "_" + batchId;
-      await db.collection("certificateRequests").doc(certificateRequestId).set({
-        uid, batchId, batchTitle: String(batch.batchName || batch.title || "").slice(0, 160),
-        studentName: String(enrollment.studentName || req.user.name || "Student").slice(0, 100),
-        fatherName: String(enrollment.fatherName || "").slice(0, 100),
-        score: earnedMarks, totalMarks, percentage: bestPercentage, attempt: attemptCount + "/2", attemptCount,
-        status: "pending", approvalState: "pending_admin_approval", updatedAt: FieldValue.serverTimestamp()
-      }, { merge: true });
+      const requestRef = db.collection("certificateRequests").doc(certificateRequestId);
+      const existingRequest = await requestRef.get();
+      if (!existingRequest.exists || !["approved", "declined"].includes(existingRequest.data().status)) {
+        await requestRef.set({
+          uid, batchId, batchTitle: String(batch.batchName || batch.title || "").slice(0, 160),
+          studentName: String(enrollment.studentName || req.user.name || "Student").slice(0, 100),
+          fatherName: String(enrollment.fatherName || "").slice(0, 100),
+          score: bestScore, totalMarks: bestTotalMarks, percentage: bestPercentage,
+          attempt: bestAttemptNumber + "/2", attemptCount: bestAttemptNumber,
+          status: "pending", approvalState: "pending_admin_approval", updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
     }
-    return res.json({ data: { attemptCount, attemptsRemaining: 2 - attemptCount, score: earnedMarks, totalMarks, percentage, bestPercentage, mistakes, certificateRequestId } });
+    return res.json({ data: { attemptCount, attemptsRemaining: 2 - attemptCount, score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
