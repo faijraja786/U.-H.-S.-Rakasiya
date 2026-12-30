@@ -158,6 +158,7 @@ if($("logout"))$("logout").onclick=()=>signOut(auth);
 
 window.studyMeldOpenAuthModal=openAuthModal;
 window.studyMeldRequestAuth=mode=>openAuthModal(mode||"signup");
+window.studyMeldIsAuthenticated=()=>isAuthenticated();
 onAuthStateChanged(auth,async u=>{
   user=u;window.studymeldAuthUser=u;if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
   try{
@@ -532,7 +533,7 @@ async function submitQuiz(){
     panel("Quiz Submitted",'<div class="success-box"><h3>Your attempt has been saved.</h3><p>Result और Rank प्रश्नपत्र upload होने के 72 घंटे बाद खुलेंगे।</p><p>खुलने का समय: <b>'+dateText(r.releaseAt)+'</b></p></div>');
   }catch(e){q.submitting=false;alertMsg(e.message)}
 }
-async window.studyMeldStartQuiz=id=>startQuiz(id);
+window.studyMeldStartQuiz=id=>startQuiz(id);
 window.studyMeldOpenResults=()=>{tab="results";render()};
 window.studyMeldOpenLeaderboard=()=>{tab="leaderboard";render()};
 function leaderboardPage(){
