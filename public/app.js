@@ -54,7 +54,7 @@ window.studyMeldBatchApi = {
   enroll: data => window.studyMeldBatchApi.request("/api/batches/enroll", "POST", data),
   myEnrollments: async () => (await window.studyMeldBatchApi.request("/api/batches/my-enrollments")).enrollments || [],
   submitExam: data => window.studyMeldBatchApi.request("/api/batches/submit-exam", "POST", data),
-  leaderboard: batchId => window.studyMeldBatchApi.request("/api/batches/" + encodeURIComponent(batchId) + "/leaderboard", "GET", null, false),
+  leaderboard: batchId => window.studyMeldBatchApi.request("/api/batches/" + encodeURIComponent(batchId) + "/leaderboard"),
   myCertificates: async () => (await window.studyMeldBatchApi.request("/api/batches/my-certificates")).certificates || [],
   saveBatch: data => window.studyMeldBatchApi.request("/api/admin/batches", "POST", data),
   deleteBatch: batchId => window.studyMeldBatchApi.request("/api/admin/batches/" + encodeURIComponent(batchId), "DELETE"),
@@ -230,7 +230,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"?"Teacher":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
-    if(!u.isAnonymous){try{const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){const batch=catalog.find(x=>x.key===pendingEnroll);if(batch&&!hydrated.some(x=>x.key===pendingEnroll)){await window.studyMeldBatchApi.enroll({batchId:pendingEnroll,studentName:u.displayName||u.email||"Student"});hydrated.push(batch);localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));}localStorage.setItem("sm-ai-active-batch",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
+    if(!u.isAnonymous){try{const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,batchName:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){const batch=catalog.find(x=>x.key===pendingEnroll);if(batch&&!hydrated.some(x=>x.key===pendingEnroll)){await window.studyMeldBatchApi.enroll({batchId:pendingEnroll,studentName:u.displayName||u.email||"Student"});hydrated.push(batch);localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));}localStorage.setItem("sm-ai-active-batch",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
     openApp();
     const requestedTab=new URLSearchParams(location.search).get("studymeldTab");
     const sharedChallenge=new URLSearchParams(location.search).get("challenge");
@@ -298,7 +298,7 @@ async function studentCertificateHubPage(){
  const arr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
  const courses=arr(profile.enrolledCourses).concat(arr(profile.courses),arr(profile.courseProgress)).filter(x=>x&&typeof x==="object");
  let certificates=arr(profile.skillCertificates).concat(arr(profile.certificates)).filter(x=>x&&typeof x==="object");
- if(!current.isAnonymous){try{const issued=await window.studyMeldBatchApi.myCertificates();certificates=certificates.concat(issued.map(c=>({...c,courseName:c.batchTitle||"StudyMeld Skill Batch",status:c.status,certificateId:c.verificationId})));}catch(error){console.warn("Issued certificate sync unavailable:",error.message);}}
+ if(!current.isAnonymous){try{const issued=await window.studyMeldBatchApi.myCertificates();certificates=certificates.concat(issued.map(c=>({...c,courseName:c.batchTitle||"StudyMeld Skill Batch",status:c.status==="issued"?"approved":c.status,certificateId:c.verificationId})));}catch(error){console.warn("Issued certificate sync unavailable:",error.message);}}
  const badges=arr(profile.badges).filter(x=>x&&typeof x==="object"||typeof x==="string");
  const safeUrl=v=>{const s=String(v||"");return /^(https:\/\/|\.\/|\/)/i.test(s)?s:"";};
  const pct=c=>Math.max(0,Math.min(100,Number(c.progress??c.completionPercent??c.percent??(c.completed?100:0))||0));
