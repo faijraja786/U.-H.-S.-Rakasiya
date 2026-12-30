@@ -594,3 +594,12 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 
 /* v77: clean real published batch catalog */
 .sm-v77-empty{grid-column:1/-1;padding:34px 24px;border:1px dashed #cbd5e1;border-radius:16px;background:#fff;text-align:center;color:#475569}.sm-v77-empty h2{margin:0 0 8px;color:#0f172a;font-size:19px}.sm-v77-empty p{margin:0 auto 14px;max-width:620px;line-height:1.6}.sm-v77-certificate-preview{margin:12px 0;padding:18px;border:5px double #0f766e;border-radius:10px;text-align:center;background:linear-gradient(135deg,#f0fdfa,#fff)}.sm-v77-certificate-preview h3{margin:8px 0;color:#0f766e}
+
+/* v78: restored complete student study navigation */
+#app #nav{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;gap:4px!important;padding:7px 3px!important}
+#app #nav .nav-link{height:35px!important;min-height:35px!important;max-height:35px!important;flex:0 0 35px!important;padding:0 10px!important;border-radius:999px!important;background:transparent!important;color:#065f46!important;font-size:11.5px!important;font-weight:700!important;white-space:nowrap!important}
+#app #nav .nav-link:hover{background:#d1fae5!important;color:#064e3b!important}
+#app #nav .nav-link.active{background:#059669!important;color:#fff!important;border-color:#059669!important}
+#app .sidebar-footer{flex:0 0 auto!important;margin-top:auto!important}
+#app #sidebarSettings{height:35px!important;min-height:35px!important;border-radius:999px!important}
+@media(max-width:800px){#app .mobile-bottom-nav{display:flex!important;justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important}#app .mobile-bottom-nav button{flex:0 0 auto!important;min-width:74px!important;height:58px!important;padding:5px 8px!important}#app .mobile-bottom-nav button small{white-space:nowrap!important;font-size:9px!important}}
