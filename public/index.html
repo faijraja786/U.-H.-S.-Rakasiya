@@ -104,7 +104,7 @@ body.sm-auth-open::before{content:"";position:fixed;inset:0;z-index:9998;backgro
     };
     window.studyMeldStartFree=openFallback;
     document.addEventListener("click",event=>{
-      const target=event.target?.closest?.('#navStartFree,#heroStartFree,#landingLoginBottom,#landingNavStartFree,#landingGuestAI,.start-free-btn,[data-open-auth]');
+      const target=event.target?.closest?.('#navStartFree,#heroStartFree,#landingLoginBottom,#landingNavStartFree,.start-free-btn,[data-open-auth]');
       if(target)openFallback(event);
     },true);
     window.addEventListener("load",()=>{
