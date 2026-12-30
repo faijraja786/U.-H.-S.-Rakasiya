@@ -88,9 +88,9 @@ function scheduleRoleRetry(current){
       if(!snap.exists())throw Error("Learner role record is not available yet.");
       const verified=snap.data()||{},validRoles=["student","teacher","admin","superadmin"];
       const verifiedRole=validRoles.includes(verified.role)?verified.role:"student";
-      role=verifiedRole;window.studymeldUserRole=verifiedRole;window.studymeldUserProfile=verified;window.studymeldRoleFallback=false;
+      role=verifiedRole==="student"&&isStudyMeldOwner(current)?"superadmin":verifiedRole;window.studymeldUserRole=role;window.studymeldUserProfile=verified;window.studymeldRoleFallback=false;
       const displayName=verified.displayName||current.displayName||current.email||"Learner";
-      $("identity").textContent=displayName;$("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");$("profileName").textContent=displayName;$("profileEmail").textContent=current.email||"";$("profileClass").textContent=[verified.className,verified.board,verified.medium].filter(Boolean).join(" • ");$("profileRole").textContent=verifiedRole==="superadmin"?"Head Teacher":verifiedRole==="admin"||verifiedRole==="teacher"?"Teacher":"Student";$("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
+      $("identity").textContent=displayName;$("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");$("profileName").textContent=displayName;$("profileEmail").textContent=current.email||"";$("profileClass").textContent=[verified.className,verified.board,verified.medium].filter(Boolean).join(" • ");$("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"||role==="teacher"?"Teacher":"Student";$("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
       hideWorkspaceToast();clearRoleRetry();
       if(verifiedRole==="student"&&!current.isAnonymous&&(!verified.displayName||!verified.className||!verified.board||!verified.medium)){await showStudentProfileSetup(current,verified);return;}
       render();
