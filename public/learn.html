@@ -14,7 +14,7 @@
       const next = new URL("./", window.location.href);
       next.searchParams.set("studymeldTab", allowedModels.includes(model) ? "batches" : "batchclassroom");
       if (allowedModels.includes(model)) next.searchParams.set("model", model);
-      next.searchParams.set("openAuth", "1");
+      next.searchParams.delete("openAuth");
       next.searchParams.set("v", "75");
       window.location.replace(next.pathname + next.search);
     })();
