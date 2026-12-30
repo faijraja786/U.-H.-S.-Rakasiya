@@ -1,11 +1,11 @@
-const CACHE="studymeld-ai-static-v81";
+const CACHE="studymeld-ai-static-v82";
 const STATIC=[
- "./","./index.html","./index.html?v=81","./study.html","./batches.html","./courses.html","./learn.html?v=81",
- "./style.css?v=81","./landing.css?v=81","./studymeld-ai-design-system.css?v=81","./studymeld-workspace.css?v=81",
- "./app.js?v=81","./firebase-config.js?v=81","./question-bank-tools.js?v=81","./ai-learning.js?v=81",
- "./jack-spoken.js?v=81","./adaptive-learning.js?v=81","./study-vault.js?v=81","./studymeld-workspace.js?v=81","./studymeld-v67-journey.js?v=81",
- "./studymeld-ai-core.js?v=81","./studymeld-ai-demo.js?v=81",
- "./studymeld-ai-logo-light.svg?v=81","./studymeld-ai-logo-dark.svg?v=81","./studymeld-ai-symbol.svg?v=81",
+ "./","./index.html","./index.html?v=82","./study.html","./batches.html","./courses.html","./learn.html?v=82",
+ "./style.css?v=82","./landing.css?v=82","./studymeld-ai-design-system.css?v=82","./studymeld-workspace.css?v=82",
+ "./app.js?v=82","./firebase-config.js?v=82","./question-bank-tools.js?v=82","./ai-learning.js?v=82",
+ "./jack-spoken.js?v=82","./adaptive-learning.js?v=82","./study-vault.js?v=82","./studymeld-workspace.js?v=82","./studymeld-v67-journey.js?v=82",
+ "./studymeld-ai-core.js?v=82","./studymeld-ai-demo.js?v=82",
+ "./studymeld-ai-logo-light.svg?v=82","./studymeld-ai-logo-dark.svg?v=82","./studymeld-ai-symbol.svg?v=82",
  "./manifest.webmanifest","./icon.svg"
 ];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).then(()=>self.skipWaiting())));

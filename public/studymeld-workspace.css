@@ -625,3 +625,11 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 .sm-v80-approval-placeholder{margin-top:16px;padding:16px;border:1px solid #cbd5e1;border-radius:12px;background:#fff}
 .sm-v80-approval-placeholder ul{padding-left:20px;color:#334155;line-height:1.8}
 .sm-guest-account-card{border-color:#a7f3d0;background:#f0fdfa}
+
+/* v82 — illustrated batch poster and custom device thumbnail upload */
+.sm-v76-batch-thumb,.sm-v76-thumb{background-size:cover;background-position:center;aspect-ratio:16/9;overflow:hidden;position:relative}
+.sm-v76-batch-thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(2,6,23,.28));pointer-events:none}
+.sm-v76-batch-thumb>span{position:absolute;z-index:1;left:12px;bottom:12px}
+.sm-v76-thumb[data-thumb-preview]{width:100%;max-width:480px;border-radius:14px;background-size:cover;background-position:center;background-color:#0f766e}
+.sm-batch-upload-status{min-height:1.2em;color:#0f766e;font-size:12px;font-weight:700}
+[data-batch-thumbnail-file],#smNewThumbnailFile{max-width:100%;padding:10px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc}
