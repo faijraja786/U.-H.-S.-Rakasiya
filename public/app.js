@@ -255,7 +255,8 @@ function learningLabPage(){
  let paused=false;rotate.onclick=()=>{paused=!paused;stage.classList.toggle("is-paused",paused);rotate.textContent=paused?"Resume rotation":"Pause rotation";};
  $("sm3dChat").onclick=()=>{sessionStorage.setItem("sm_ai_prefill","Explain the "+models[select.value][0]+" model step by step in simple language, including what the visual represents and its limitations.");window.studyMeldNavigate?.("aichat");};
 }
-\nasync function studentCertificateHubPage(){
+
+async function studentCertificateHubPage(){
  const current=auth.currentUser;if(!current){openLogin();return;}
  let profile=window.studymeldUserProfile||{};
  try{const snap=await getDoc(doc(db,"roles",current.uid));if(snap.exists())profile={...profile,...snap.data()};}catch(e){console.warn("Settings profile read:",e);}
