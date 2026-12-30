@@ -154,11 +154,11 @@ function scheduleRoleRetry(current){
       await call("ensureStudentRole",{}, {signal:AbortSignal.timeout(12000)});
       const snap=await getDoc(doc(db,"roles",current.uid));
       if(!snap.exists())throw Error("Learner role record is not available yet.");
-      const verified=snap.data()||{},validRoles=["student","teacher","admin","superadmin"];
-      const verifiedRole=validRoles.includes(verified.role)?verified.role:"student";
+      const verified=snap.data()||{},validRoles=["student","teacher","admin","superadmin","headteacher"];
+      const normalizedRole=String(verified.role||"").toLowerCase();const verifiedRole=validRoles.includes(normalizedRole)?normalizedRole:"student";
       role=verifiedRole==="student"&&isStudyMeldOwner(current)?"superadmin":verifiedRole;window.studymeldUserRole=role;window.studymeldUserProfile=verified;window.studymeldRoleFallback=false;
       const displayName=verified.displayName||current.displayName||current.email||"Learner";
-      $("identity").textContent=displayName;$("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");$("profileName").textContent=displayName;$("profileEmail").textContent=current.email||"";$("profileClass").textContent=[verified.className,verified.board,verified.medium].filter(Boolean).join(" • ");$("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"||role==="teacher"?"Teacher":"Student";$("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
+      $("identity").textContent=displayName;$("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");$("profileName").textContent=displayName;$("profileEmail").textContent=current.email||"";$("profileClass").textContent=[verified.className,verified.board,verified.medium].filter(Boolean).join(" • ");$("profileRole").textContent=role==="superadmin"||role==="headteacher"?"Head Teacher":role==="admin"||role==="teacher"?"Teacher":"Student";$("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
       hideWorkspaceToast();clearRoleRetry();
       if(verifiedRole==="student"&&!current.isAnonymous&&(!verified.displayName||!verified.className||!verified.board||!verified.medium)){await showStudentProfileSetup(current,verified);return;}
       render();
@@ -243,8 +243,8 @@ onAuthStateChanged(auth,async u=>{
     }
     // Refresh the authoritative role once after bootstrap; never infer access from the visible label.
     const roleSnap=await getDoc(doc(db,"roles",u.uid));
-    if(roleSnap.exists()&&["student","teacher","admin","superadmin"].includes(roleSnap.data().role))role=roleSnap.data().role;
-    if(!["student","teacher","admin","superadmin"].includes(role))role="student";
+    if(roleSnap.exists()&&["student","teacher","admin","superadmin","headteacher"].includes(String(roleSnap.data().role||"").toLowerCase()))role=String(roleSnap.data().role).toLowerCase();
+    if(!["student","teacher","admin","superadmin","headteacher"].includes(role))role="student";
     if(role==="student"&&isStudyMeldOwner(u))role="superadmin";
     window.studymeldUserRole=role;
     let profileSnap=await getDoc(doc(db,"roles",u.uid));
@@ -270,7 +270,7 @@ onAuthStateChanged(auth,async u=>{
     const sharedChallenge=new URLSearchParams(location.search).get("challenge");
     if(sharedChallenge){try{const challenge=JSON.parse(sharedChallenge);sessionStorage.setItem("sm_ai_prefill","Create a 10-question practice quiz on "+challenge.topic+" for "+(challenge.courseTitle||"my course")+". Context: "+(challenge.className||"")+", "+(challenge.board||"")+", "+(challenge.skill||"")+" "+(challenge.level||"")+". Ask one question at a time, record my answers and give a final score. This is a topic-based challenge link; shared score comparison is not connected yet.");tab="aichat";}catch{console.warn("Invalid StudyMeld challenge link.");}}
 
-    tab=["home","batches","aichat","lab","quiz","notes","pyq","progress","leaderboard","planner","cards","doubts","jack","admin","batchclassroom","settings","workspace","createquiz"].includes(requestedTab)?requestedTab:"batches";
+    tab=["home","batches","aichat","lab","quiz","notes","pyq","progress","leaderboard","planner","cards","doubts","jack","admin","batchclassroom","settings","workspace","createquiz","certificateapprovals","manageadmins"].includes(requestedTab)?requestedTab:"batches";
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["batches","aichat","lab"].includes(target))tab=target;}
     render();
@@ -308,6 +308,11 @@ async function showStudentProfileSetup(current,profile={}){
       render();
     }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false}
   };
+}
+async function managerSettingsPage(){
+ const current=auth.currentUser,profile=window.studymeldUserProfile||{};
+ panel("Settings",'<section class="sm-v76-admin-panel"><h2>Account Settings</h2><p><b>Account:</b> '+esc(current?.email||"Signed in")+'</p><p><b>Role:</b> '+esc(String(role||profile.role||"manager").toUpperCase())+'</p><button type="button" id="smManagerSignOut">Sign Out</button></section>');
+ $("smManagerSignOut")?.addEventListener("click",()=>signOut(auth));
 }
 const studentTabs=[["home","Dashboard"],["progress","My Progress"],["aichat","Chat"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
 function closeWorkspaceMenu(){
@@ -434,13 +439,18 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
-  const enrolledBatches=window.studyMeldBatchContext.list(),jackEnrolled=enrolledBatches.some(x=>/spoken\s*english/i.test(String(x.skill||x.title||x.name||x.batchName||""))),hasBatch=enrolledBatches.length>0,isGuest=Boolean(user?.isAnonymous||!isAuthenticated()),isAdminNav=["admin","superadmin"].includes(role)||isStudyMeldOwner(user);let tabs=[["home","🏠 Dashboard","⌂"],["batches","📚 Batches","▤"],["aichat","💬 Chat","✦"],["lab","◉ 3D Learning Lab","◉"],["quiz","📝 Online Tests","▣"],["notes","📖 Study Notes","▤"],["pyq","📄 Previous Year Papers","▤"],["progress","📊 My Progress","▥"],["leaderboard","🏆 Leaderboard","★"],["planner","📅 Study Planner","▦"],["cards","🗂 Flashcards","▧"],["doubts","❓ Ask a Doubt","?"]];if(!hasBatch||isGuest)tabs=tabs.filter(x=>!["quiz","notes","pyq","progress"].includes(x[0]));if(jackEnrolled&&hasBatch&&!isGuest)tabs.push(["jack","♫ Jack Spoken English","♫"]);if(isAdminNav)tabs.push(["admin","⚙ Admin Control Center","⚙"]);const mobileTabs=[...tabs,["settings","⚙ Settings","⚙"]];
-  const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:studentCertificateHubPage,lab:learningLabPage,education:()=>window.studyMeldWorkspacePage("education"),batches:()=>window.batchesHubPage(),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),batchclassroom:()=>window.batchClassroomPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
-  if(!pages[tab]||tab==="learning")tab="batches";
+  const enrolledBatches=window.studyMeldBatchContext.list(),isGuest=Boolean(user?.isAnonymous||!isAuthenticated());
+  const isManagerRole=["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase())||String(user?.email||"").toLowerCase()==="faijraja28@gmail.com";
+  window.studyMeldIsManagerRole=()=>["admin","superadmin","headteacher"].includes(String(window.studymeldUserRole||role||"").toLowerCase())||String(auth.currentUser?.email||"").toLowerCase()==="faijraja28@gmail.com";
+  const tabs=isManagerRole?[["admin","Admin Control Center","◈"],["batches","Manage Batches","▤"],["certificateapprovals","Certificate Approvals","◇"],["manageadmins","Manage Admins","♙"]]:[["home","Dashboard","⌂"],["batches","Batches","▤"],["aichat","Chat","✦"],["lab","3D Learning Lab","◉"],["leaderboard","Leaderboard","★"],["planner","Study Planner","▦"],["cards","Flashcards","▧"],["doubts","Ask a Doubt","?"]];
+  const mobileTabs=[...tabs,["settings","Settings","◉"]];
+  const managerTabs=["admin","batches","certificateapprovals","manageadmins","settings"];
+  const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:isManagerRole?managerSettingsPage:studentCertificateHubPage,certificateapprovals:adminPage,manageadmins:superPage,lab:learningLabPage,education:()=>window.studyMeldWorkspacePage("education"),batches:()=>window.batchesHubPage(),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),batchclassroom:()=>window.batchClassroomPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
+  if(isManagerRole&&!managerTabs.includes(tab))tab="admin";else if(!pages[tab]||tab==="learning")tab="batches";
   /* v72: persistent app shell stays visible on every tab. */
   window.studyMeldCurrentTab=tab;
   if(tab==="batches")window.studyMeldBatchStore?.refresh?.().then(()=>window.studyMeldRenderPublicCatalog?.()).catch(()=>{});
-  const viewTitles={home:"Dashboard",batches:"Batches & Classrooms",aichat:"Chat",lab:"3D Learning Lab",quiz:"Online Tests",notes:"Study Notes",pyq:"Previous Year Papers",progress:"My Progress",leaderboard:"Leaderboard",planner:"Study Planner",cards:"Flashcards",doubts:"Ask a Doubt",batchclassroom:"Batch Classroom",jack:"Jack Spoken English",settings:"Settings",admin:"Admin Control Center"};
+  const viewTitles={home:"Dashboard",batches:isManagerRole?"Manage Batches":"Batches",aichat:"Chat",lab:"3D Learning Lab",leaderboard:"Leaderboard",planner:"Study Planner",cards:"Flashcards",doubts:"Ask a Doubt",settings:"Settings",admin:"Admin Control Center",certificateapprovals:"Certificate Approvals",manageadmins:"Manage Admins"};
   const activeTitle=viewTitles[tab]||"StudyMeld AI";
   const topTitle=document.querySelector(".topbar-title strong");if(topTitle)topTitle.textContent=activeTitle;
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+x[2]+'</span><span>'+x[1]+'</span></button>').join("");
@@ -798,8 +808,9 @@ async function textbookQrPage(){
  $("stopQrCamera").onclick=()=>{stop();activeQrStop=null;};
 }
 
+window.studyMeldOpenBatchEditor=key=>{window.studyMeldEditBatchKey=String(key||'');tab='admin';render();setTimeout(()=>{const card=Array.from(document.querySelectorAll('[data-editor]')).find(x=>x.dataset.editor===String(key||''));card?.scrollIntoView({behavior:'smooth',block:'center'});},80);};
 async function adminPage(){
- if(role!=="admin"&&role!=="superadmin")return;
+ if(!["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase()))return;
  const catalog=window.studyMeldBatchCatalog?.list?.()||[];
  panel("Admin Control Center",'<div class="sm-v76-admin-grid"><section class="sm-v76-admin-panel"><span class="sm-classroom-kicker">PEOPLE &amp; ACCESS</span><h2>Add &amp; Manage Admins / Teachers</h2><p>Assign an existing registered account as an administrator or teacher.</p><label>Email address</label><input id="v76StaffEmail" type="email" placeholder="teacher@example.com"><label>Role</label><select id="v76StaffRole"><option value="teacher">Teacher</option><option value="admin">Admin</option></select><label>Subjects (teacher)</label><input id="v76StaffSubjects" placeholder="Maths, Science"><label>Classes (teacher)</label><input id="v76StaffClasses" placeholder="Class 9, Class 10"><button id="v76AssignStaff" class="sm-classroom-primary">Assign Role</button><div id="v76StaffStatus" role="status"></div><h3>Current Admin / Teacher Roster</h3><button id="v76RefreshStaff" class="sm-classroom-secondary">Refresh Roster</button><div id="v76StaffRoster">Loading…</div></section><section class="sm-v76-admin-panel"><span class="sm-classroom-kicker">CATALOG &amp; CERTIFICATES</span><h2>Published Batches &amp; Certificate Studio</h2><p>Edit catalog details, schedule, pricing and recipient criteria. Changes sync to the shared Firestore catalog when the API is available.</p><button id="v76AdminAddBatch" class="sm-classroom-primary">＋ Add Batch</button><div id="v76AdminCatalog"></div></section></div><section class="sm-v80-cert-studio"><span class="sm-classroom-kicker">CERTIFICATE DESIGN &amp; REVIEW</span><h2>🎓 Certificate Approval Center</h2><p>Upload a shared certificate template, then review verified learners who scored at least 75% within two attempts.</p><label for="smV80CertificateTemplate">Upload certificate template / seal (PNG, JPG, SVG)</label><input id="smV80CertificateTemplate" type="file" accept="image/png,image/jpeg,image/svg+xml"><div id="smV80CertificateTemplatePreview" class="sm-v80-template-preview">Blank certificate template — upload a design to preview it.</div><p id="smV80CertificateTemplateStatus" role="status"></p><div class="sm-v80-approval-placeholder"><h3>Approval Queue</h3><div id="smV81CertificateQueue" aria-live="polite">Loading shared approval requests…</div><ul><li>Eligibility target: at least 75% on the linked final exam.</li><li>Maximum attempts: 2, enforced by the server.</li><li>Certificate issuance: Admin approval required.</li></ul></div></section>');
  const roster=$("v76StaffRoster"),status=$("v76StaffStatus"),catalogBox=$("v76AdminCatalog");
@@ -1102,7 +1113,7 @@ async function contentUploadPage(kind){
   refresh();
 }
 async function superPage(){
-  if(role!=="superadmin")return;
+  if(!["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase()))return;
   panel("Super Admin Controls",'<div class="item"><h3>Create Admin</h3><p class="hint">Admin का account पहले से बना होना चाहिए।</p><input id="adminEmail" type="email" placeholder="Registered admin email"><button id="createAdmin">Create Admin</button></div><div class="item"><h3>Manage All Admins</h3><button id="refreshAdmins">Refresh List</button><div id="adminList"></div></div>');
   async function load(){try{const r=await call("listAdmins");$("adminList").innerHTML=r.admins.map(a=>'<div class="admin-row"><span>'+esc(a.displayName||a.email||a.uid)+' — '+esc(a.role)+'</span>'+(a.role==="admin"?'<button class="danger" data-remove="'+a.uid+'">Remove Admin</button>':"")+"</div>").join("")||"<p>कोई Admin नहीं है।</p>";$("adminList").querySelectorAll("[data-remove]").forEach(b=>b.onclick=async()=>{if(!confirm("क्या इस Admin की भूमिका Student करनी है?"))return;try{await call("removeAdmin",{uid:b.dataset.remove});alertMsg("Admin role हटा दी गई।");load()}catch(e){alertMsg(e.message)}})}catch(e){$("adminList").textContent=e.message}}
   $("createAdmin").onclick=async()=>{try{await call("addAdmin",{email:$("adminEmail").value.trim()});alertMsg("Admin बना दिया गया।");$("adminEmail").value="";load()}catch(e){alertMsg(e.message)}};
