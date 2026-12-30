@@ -25,7 +25,7 @@ async function batchRequest(path,method="GET",data=null,authenticated=true){
  if(authenticated){if(!current||current.isAnonymous)throw Error("Registered sign-in is required.");headers.Authorization="Bearer "+await current.getIdToken();}
  let last;
  for(let attempt=0;attempt<3;attempt++){
-  try{const response=await fetch(API_BASE.replace(/\\/+$/,"")+path,{method,headers,...(data===null?{}:{body:JSON.stringify({data})})});const result=await response.json().catch(()=>({}));if(!response.ok){const error=Error(result.error?.message||"Batch API unavailable.");if([502,503,504].includes(response.status)&&attempt<2){last=error;await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));continue;}throw error;}return result.data||{};}catch(error){last=error;if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));}
+  try{const response=await fetch(API_BASE.replace(/\/+$/,"")+path,{method,headers,...(data===null?{}:{body:JSON.stringify({data})})});const result=await response.json().catch(()=>({}));if(!response.ok){const error=Error(result.error?.message||"Batch API unavailable.");if([502,503,504].includes(response.status)&&attempt<2){last=error;await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));continue;}throw error;}return result.data||{};}catch(error){last=error;if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));}
  }throw last||Error("Batch API unavailable.");
 }
 async function extractStudyPdfText(file){
