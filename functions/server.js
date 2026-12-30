@@ -1878,7 +1878,7 @@ app.post("/api/admin/batches", authenticate, async (req, res) => {
     const previous = await ref.get();
     await ref.set({ ...batch, ...(previous.exists ? {} : { createdBy: uid, createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
     await recordAdminActivity(uid, previous.exists ? "update" : "create", "batch", batch.key, { title: batch.batchName || batch.title });
-    return res.json({ data: { batch: { ...batch, key: batch.key } } });
+    return res.json({ data: { batch: { ...batch, key: batch.key, startAt: batch.startAt?.toDate ? batch.startAt.toDate().toISOString() : null } } });
   } catch (error) {
     const code = error.code || "internal", status = code === "permission-denied" ? 403 : code === "invalid-argument" ? 400 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
