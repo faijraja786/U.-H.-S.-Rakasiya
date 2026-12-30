@@ -525,3 +525,28 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 
 /* v74 sidebar: Settings remains pinned; remove secondary footer clutter. */
 #app .sidebar-footer .sidebar-foot{display:none!important}
+
+/* v75 — batch-only workspace, enrollment modal and certificate studio */
+.sm-batch-switcher .sm-batch-open-classroom{width:100%;margin-top:8px;padding:9px 10px;border:1px solid #475569;border-radius:9px;background:#1e40af;color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+.sm-classroom-head{align-items:center;gap:14px;flex-wrap:wrap}
+.sm-classroom-studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.sm-certificate-studio,.sm-teaching-plan-studio{align-content:start;min-width:0}
+.sm-certificate-preview{margin:14px 0;padding:22px 18px;border:5px double #b68b37;border-radius:8px;background:linear-gradient(135deg,#fffdf5,#f8fafc);color:#172033;text-align:center;box-shadow:0 8px 24px #0f172a12}
+.sm-certificate-brand{font-size:18px;font-weight:950;letter-spacing:.18em;color:#0f3b61}
+.sm-certificate-preview>small{display:block;margin:8px 0;color:#64748b;letter-spacing:.1em;font-size:9px}
+.sm-certificate-preview h3{margin:12px 0;color:#9a6a16;font-family:Georgia,serif;font-size:22px}
+.sm-certificate-preview h2{margin:8px 0;color:#0f172a;font-family:Georgia,serif}
+.sm-certificate-preview p{margin:7px 0;color:#475569}
+.sm-certificate-foot{display:flex;justify-content:space-between;gap:8px;margin-top:20px;font-size:9px;color:#475569}
+.sm-certificate-seal{display:inline-block;margin-top:18px;padding:7px 12px;border:1px solid #b68b37;border-radius:5px;color:#805b19;font-family:Georgia,serif}
+.sm-teaching-plan-output{margin-top:14px;color:#334155;font-size:13px;line-height:1.65}
+.sm-teaching-plan-output:empty{display:none}
+.sm-add-batch-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:#0f172acc;overflow:auto}
+.sm-add-batch-dialog{position:relative;width:min(620px,100%);max-height:min(92vh,900px);overflow:auto;padding:24px;border:1px solid #dbeafe;border-radius:18px;background:#fff;color:#0f172a;box-shadow:0 24px 80px #02061755}
+.sm-add-batch-dialog h2{margin:7px 0;color:#0f172a}
+.sm-add-batch-dialog>p{color:#64748b;font-size:12px;line-height:1.6}
+.sm-add-batch-dialog label{display:block;margin:13px 0 6px;color:#334155;font-size:12px;font-weight:800}
+.sm-add-batch-dialog input,.sm-add-batch-dialog select{width:100%;min-height:40px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a}
+.sm-add-batch-close{position:absolute;right:14px;top:12px;border:0;background:transparent;color:#475569;font-size:25px;cursor:pointer}
+.sm-add-batch-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:15px}
+@media(max-width:850px){.sm-classroom-studio-grid{grid-template-columns:1fr}.sm-certificate-foot{flex-direction:column;text-align:left}.sm-add-batch-dialog{padding:20px}}
