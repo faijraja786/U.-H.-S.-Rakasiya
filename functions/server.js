@@ -1814,7 +1814,7 @@ function batchSafeId(value) {
   if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) fail("invalid-argument", "Batch ID मान्य नहीं है।");
   return id;
 }
-function publicBatch(docSnap) { return { ...docSnap.data(), key: docSnap.id }; }
+function publicBatch(docSnap) { const data = docSnap.data(); return { ...data, startAt: data.startAt?.toDate ? data.startAt.toDate().toISOString() : (data.startAt || null), key: docSnap.id }; }
 function cleanBatch(input, uid) {
   const key = batchSafeId(input.key || input.id);
   const title = String(input.batchName || input.title || "").trim().slice(0, 160);
@@ -1986,7 +1986,7 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         studentName: String(enrollment.studentName || req.user.name || "Student").slice(0, 100),
         fatherName: String(enrollment.fatherName || "").slice(0, 100),
         score: earnedMarks, totalMarks, percentage: bestPercentage, attempt: attemptCount + "/2", attemptCount,
-        status: "pending_admin_approval", updatedAt: FieldValue.serverTimestamp()
+        status: "pending", approvalState: "pending_admin_approval", updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
     }
     return res.json({ data: { attemptCount, attemptsRemaining: 2 - attemptCount, score: earnedMarks, totalMarks, percentage, bestPercentage, mistakes, certificateRequestId } });
