@@ -1,9 +1,13 @@
 name: EduFuture checks
 on:
   push:
-    branches: [feature/complete-dashboards]
+    branches:
+      - main
+      - feature/complete-dashboards
   pull_request:
-    branches: [feature/complete-dashboards]
+    branches:
+      - main
+      - feature/complete-dashboards
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -12,12 +16,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
       - name: Install API dependencies
         working-directory: functions
-        run: npm install
-      - name: Check JavaScript syntax
+        run: npm ci
+      - name: Check backend and frontend JavaScript syntax
         run: |
           node --check functions/server.js
           node --input-type=module --check < public/app.js
+          node --input-type=module --check < public/ai-learning.js
           node --check public/sw.js
+      - name: Validate web app JSON
+        run: |
           node -e "JSON.parse(require('fs').readFileSync('public/manifest.webmanifest','utf8'))"
