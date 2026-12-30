@@ -143,6 +143,7 @@ async function startGuest(target){
  try{sessionStorage.setItem("ef_guest_target",target);sessionStorage.setItem("ef_guest_class",$("guestClass")?.value||"Class 10");sessionStorage.setItem("ef_guest_board",$("guestBoard")?.value||"Other State Board");sessionStorage.setItem("ef_guest_medium",$("guestMedium")?.value||"Hindi");if(auth.currentUser?.isAnonymous){tab=target;render();openApp();return;}await signInAnonymously(auth);}
  catch(e){sessionStorage.removeItem("ef_guest_target");if(status)status.textContent="Guest access is not enabled yet. Sign In, or enable Anonymous sign-in in Firebase Authentication.";}
 }
+document.addEventListener("click",event=>{const link=event.target?.closest?.("[data-workspace-tab]");if(!link)return;event.preventDefault();const target=link.dataset.workspaceTab||"batches",next=target==="education"?"batches":target;if(isAuthenticated()){tab=next;openApp();render();}else startGuest(next);},true);
 
 $("signup").onclick=async()=>{try{const name=$("name").value.trim(),email=$("email").value.trim(),password=$("password").value;if(!name||!email||password.length<6)throw Error("Enter your name, email, and a password of at least 6 characters.");const c=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(c.user,{displayName:name})}catch(e){msg(e.message)}};
 $("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){msg(e.message)}};
