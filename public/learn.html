@@ -8,14 +8,9 @@
   <title>StudyMeld AI — Learning Workspace</title>
   <script>
     (() => {
-      const params = new URLSearchParams(window.location.search);
-      const allowedModels = ["solar", "molecule", "geometry", "neural", "waves"];
-      const model = params.get("model");
       const next = new URL("./", window.location.href);
-      next.searchParams.set("studymeldTab", allowedModels.includes(model) ? "learning" : "batchclassroom");
-      if (allowedModels.includes(model)) next.searchParams.set("model", model);
-      next.searchParams.set("openAuth", "1");
-      next.searchParams.set("v", "75");
+      next.searchParams.set("studymeldTab", "batches");
+      next.searchParams.set("v", "77");
       window.location.replace(next.pathname + next.search);
     })();
   </script>
