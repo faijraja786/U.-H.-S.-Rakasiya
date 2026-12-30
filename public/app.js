@@ -14,8 +14,8 @@ window.studyMeldBatchContext = window.studyMeldBatchContext || (() => {
     list: read,
     getActive(){const all=read(),key=localStorage.getItem("sm-ai-active-batch");return all.find(x=>x.key===key)||all[0]||null;},
     set(key){const all=read(),batch=all.find(x=>x.key===key);if(!batch)return false;localStorage.setItem("sm-ai-active-batch",batch.key);window.dispatchEvent(new CustomEvent("studymeld:batchchange",{detail:{batch}}));return true;},
-    html(id="smBatchSwitcher"){const all=read(),active=this.getActive();return '<section class="sm-batch-switcher" id="'+safe(id)+'"><label for="'+safe(id)+'Select">YOUR BATCH</label><div><select id="'+safe(id)+'Select" '+(all.length?'':'disabled')+'>'+(all.length?all.map(x=>'<option value="'+safe(x.key)+'" '+(active?.key===x.key?'selected':'')+'>'+safe(x.batchName||x.name||x.title||x.skill||"Enrolled Course")+'</option>').join(""):'<option>No enrolled batches yet</option>')+'</select><span aria-hidden="true">▾</span></div><small>'+(all.length?'Lessons and AI context follow this batch.':'Enroll in a course to add your first batch.')+'</small><button type="button" class="sm-batch-open-classroom" id="'+safe(id)+'OpenClassroom" '+(active?'':'disabled')+'>Open Active Batch Classroom →</button></section>';},
-    mount(nav,id="smBatchSwitcher"){if(!nav)return;document.getElementById(id)?.remove();nav.insertAdjacentHTML("beforebegin",this.html(id));const select=document.getElementById(id+"Select");select?.addEventListener("change",()=>this.set(select.value));document.getElementById(id+"OpenClassroom")?.addEventListener("click",()=>window.studyMeldNavigate?.("batchclassroom"));}
+    html(id="smBatchSwitcher"){const all=read(),active=this.getActive();return '<section class="sm-batch-switcher" id="'+safe(id)+'"><label for="'+safe(id)+'Select">YOUR BATCH</label><div><select id="'+safe(id)+'Select" '+(all.length?'':'disabled')+'>'+(all.length?all.map(x=>'<option value="'+safe(x.key)+'" '+(active?.key===x.key?'selected':'')+'>'+safe(x.batchName||x.name||x.title||x.skill||"Enrolled Course")+'</option>').join(""):'<option>No enrolled batches yet</option>')+'</select><span aria-hidden="true">▾</span></div><small>'+(all.length?'Lessons and AI context follow this batch.':'Enroll in a course to add your first batch.')+'</small><button type="button" class="sm-batch-open-classroom" id="'+safe(id)+'AddBatch" '+(active?'':'disabled')+'>＋ Add Batch</button><button type="button" class="sm-batch-open-classroom" id="'+safe(id)+'OpenClassroom" '+(active?'':'disabled')+'>Open Active Batch Classroom →</button></section>';},
+    mount(nav,id="smBatchSwitcher"){if(!nav)return;document.getElementById(id)?.remove();nav.insertAdjacentHTML("beforebegin",this.html(id));const select=document.getElementById(id+"Select");select?.addEventListener("change",()=>this.set(select.value));document.getElementById(id+"AddBatch")?.addEventListener("click",()=>window.studyMeldOpenAddBatch?.());document.getElementById(id+"OpenClassroom")?.addEventListener("click",()=>window.studyMeldNavigate?.("batchclassroom"));}
   };
 })();
 window.studyMeldNavigate = next => { tab=next; render(); };
@@ -64,7 +64,7 @@ async function uploadNoticeFile(id,file){
 }
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("StudyMeld AI: browser persistence unavailable; continuing with default Firebase Auth persistence.",e)}
-let user=null, role="student", tab="home", activeQuiz=null, answers={}, timer=null, activeQrStop=null;
+let user=null, role="student", tab="batchclassroom", activeQuiz=null, answers={}, timer=null, activeQrStop=null;
 let roleRetryTimer=null,roleRetryAttempt=0;
 function clearRoleRetry(){if(roleRetryTimer){clearTimeout(roleRetryTimer);roleRetryTimer=null;}roleRetryAttempt=0;}
 function workspaceToast(message){let toast=$("smWorkspaceWakeToast");if(!toast){toast=document.createElement("div");toast.id="smWorkspaceWakeToast";toast.className="sm-workspace-wake-toast";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");$("app").append(toast);}toast.textContent=message;toast.hidden=false;return toast;}
@@ -192,7 +192,7 @@ onAuthStateChanged(auth,async u=>{
     const sharedChallenge=new URLSearchParams(location.search).get("challenge");
     if(sharedChallenge){try{const challenge=JSON.parse(sharedChallenge);sessionStorage.setItem("sm_ai_prefill","Create a 10-question practice quiz on "+challenge.topic+" for "+(challenge.courseTitle||"my course")+". Context: "+(challenge.className||"")+", "+(challenge.board||"")+", "+(challenge.skill||"")+" "+(challenge.level||"")+". Ask one question at a time, record my answers and give a final score. This is a topic-based challenge link; shared score comparison is not connected yet.");tab="aichat";}catch{console.warn("Invalid StudyMeld challenge link.");}}
 
-    tab=["education","aichat","batchclassroom","learning","settings","workspace","quiz","createquiz"].includes(requestedTab)?requestedTab:"aichat";
+    tab=["education","batchclassroom","learning","settings","workspace","quiz","createquiz"].includes(requestedTab)?requestedTab:"batchclassroom";
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["aichat","jack","learning","textbook","notes","pyq","cards"].includes(target))tab=target;}
     render();
@@ -210,7 +210,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileClass").textContent="Learner workspace · role verification pending";
     $("profileRole").textContent="Student";$("roleBadge").textContent="✓ STUDENT";
     $("profileMenu").hidden=true;
-    openApp();tab="aichat";render();
+    openApp();tab="batchclassroom";render();
     workspaceToast("Waking up StudyMeld AI server...");
     scheduleRoleRetry(u);
   }
@@ -342,12 +342,12 @@ function render(){
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
-  const jackEnrolled=window.studyMeldBatchContext.list().some(x=>/spoken\s*english/i.test(String(x.skill||x.title||x.name||x.batchName||"")));const tabs=[["newchat","＋ New Chat","＋"],["aichat","Chat","✦"],["batchclassroom","📖 Batch Classroom","▣"],["education","Courses","▤"],["learning","3D Learning Lab","◉"]];if(jackEnrolled)tabs.push(["jack","Jack Spoken English","♫"]);if(role==="admin"||role==="superadmin")tabs.push(["admin","Admin Control Center","⚙"]);const mobileTabs=[...tabs,["settings","Settings","⚙"]];
+  const jackEnrolled=window.studyMeldBatchContext.list().some(x=>/spoken\s*english/i.test(String(x.skill||x.title||x.name||x.batchName||"")));const tabs=[["batchclassroom","📖 Batch Classroom","▣"],["education","Courses","▤"],["learning","3D Learning Lab","◉"]];if(jackEnrolled)tabs.push(["jack","Jack Spoken English","♫"]);if(role==="admin"||role==="superadmin")tabs.push(["admin","Admin Control Center","⚙"]);const mobileTabs=[...tabs,["settings","Settings","⚙"]];
   const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:studentCertificateHubPage,education:()=>window.studyMeldWorkspacePage("education"),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),batchclassroom:()=>window.batchClassroomPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),learning:()=>window.learningLabPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
-  if(!pages[tab])tab="aichat";
+  if(!pages[tab]||tab==="aichat"||tab==="newchat")tab="batchclassroom";
   /* v72: persistent app shell stays visible on every tab. */
   window.studyMeldCurrentTab=tab;
-  const viewTitles={aichat:"Chat",batchclassroom:"Batch Classroom",education:"Courses",learning:"3D Learning Lab",jack:"Jack Spoken English",planner:"Study Planner",leaderboard:"Leaderboard",settings:"Settings",admin:"Admin Control Center"};
+  const viewTitles={batchclassroom:"Batch Classroom",education:"Courses",learning:"3D Learning Lab",jack:"Jack Spoken English",planner:"Study Planner",leaderboard:"Leaderboard",settings:"Settings",admin:"Admin Control Center"};
   const activeTitle=viewTitles[tab]||"StudyMeld AI";
   const topTitle=document.querySelector(".topbar-title strong");if(topTitle)topTitle.textContent=activeTitle;
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+x[2]+'</span><span>'+x[1]+'</span></button>').join("");
@@ -357,7 +357,7 @@ function render(){
   if(bottom){
     bottom.hidden=false;
     bottom.innerHTML=mobileTabs.map(x=>'<button type="button" data-bottom="'+x[0]+'" class="'+(x[0]===tab?"active":"")+'"><span>'+x[2]+'</span><small>'+x[1]+'</small></button>').join("");
-    bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const next=b.dataset.bottom;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();});
+    bottom.querySelectorAll("[data-bottom]").forEach(b=>b.onclick=()=>{const next=b.dataset.bottom;tab=next;render();});
   }
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{const next=b.dataset.tab;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();closeWorkspaceMenu()});
   (pages[tab]||homePage)().then(()=>{if(tab==="aichat")enhanceChatComposer();}).catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
