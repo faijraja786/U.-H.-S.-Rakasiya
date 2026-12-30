@@ -536,7 +536,7 @@ async function submitQuiz(){
 window.studyMeldStartQuiz=id=>startQuiz(id);
 window.studyMeldOpenResults=()=>{tab="results";render()};
 window.studyMeldOpenLeaderboard=()=>{tab="leaderboard";render()};
-function leaderboardPage(){
+async function leaderboardPage(){
   const s=await getDocs(query(collection(db,"quizzes"),where("status","==","published")));
   panel("Objective & Subjective Rankings",'<div class="leaderboard-banner"><span class="eyebrow">StudyMeld AI • HALL OF FAME</span><h2>आपकी मेहनत, आपकी पहचान</h2><p>हर Quiz में अपनी रैंक और कुल प्रतिभागियों की संख्या देखें।</p></div>'+(s.empty?"<p>अभी कोई quiz नहीं है।</p>":s.docs.map(d=>'<article class="leaderboard-quiz"><div><h3>'+esc(d.data().title)+'</h3><p class="hint">'+(d.data().quizType==="subjective"?"Subjective Written Test":d.data().quizType==="objective"?"Objective MCQ Test":"Objective + Subjective Test")+'</p></div><div class="rank-actions"><button data-rank="'+d.id+'" data-rank-type="objective">Objective Rank</button><button class="secondary" data-rank="'+d.id+'" data-rank-type="subjective">Subjective Rank</button></div><div class="leaderboard-output" id="rank-'+d.id+'-objective"></div><div class="leaderboard-output" id="rank-'+d.id+'-subjective"></div></article>').join("")));
   $("view").querySelectorAll("[data-rank]").forEach(b=>b.onclick=async()=>{
