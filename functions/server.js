@@ -2074,10 +2074,14 @@ app.post("/api/admin/certificate-requests/:requestId/decision", authenticate, as
     const ref = db.collection("certificateRequests").doc(id), snap = await ref.get();
     if (!snap.exists) fail("not-found", "Certificate request नहीं मिला।");
     const request = snap.data();
+    if (["approved", "declined"].includes(request.status)) {
+      if (request.status === decision) return res.json({ data: { ok: true, status: request.status, verificationId: request.verificationId || null } });
+      fail("failed-precondition", "यह certificate request पहले ही review हो चुका है।");
+    }
     const templateSnap = await db.doc("system/certificateTemplate").get();
     if (decision === "approved" && !templateSnap.exists) fail("failed-precondition", "पहले Certificate Template save करें।");
     let verificationId = request.verificationId || null;
-    if (decision === "approved" && !verificationId) verificationId = "SM-" + new Date().getFullYear() + "-" + require("crypto").randomBytes(3).toString("hex").toUpperCase();
+    if (decision === "approved" && !verificationId) verificationId = "SM-" + new Date().getFullYear() + "-" + require("crypto").randomBytes(4).toString("hex").toUpperCase();
     const issued = { status: decision, reviewedBy: uid, reviewedAt: FieldValue.serverTimestamp(),
       ...(decision === "approved" ? { verificationId, certificateTemplate: templateSnap.data(), issuedAt: FieldValue.serverTimestamp() } : {}) };
     await ref.set(issued, { merge: true });
