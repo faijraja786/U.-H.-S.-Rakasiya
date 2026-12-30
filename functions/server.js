@@ -2026,11 +2026,14 @@ app.get("/api/batches/my-certificates", authenticate, async (req, res) => {
 app.get("/api/batches/:batchId/leaderboard", async (req, res) => {
   try {
     const batchId = batchSafeId(req.params.batchId);
+    let viewerUid = null;
+    const token = String(req.headers.authorization || "").match(/^Bearer (.+)$/i);
+    if (token) { try { viewerUid = (await auth.verifyIdToken(token[1])).uid; } catch {} }
     const snap = await db.collection("batchExamResults").where("batchId", "==", batchId).get();
     const rows = snap.docs.map(docSnap => {
       const x = docSnap.data();
-      return { uid: x.uid, studentName: x.studentName || "Student", score: Number(x.bestScore ?? x.score ?? 0),
-        percentage: Number(x.bestPercentage ?? x.percentage ?? 0), attemptCount: Number(x.attemptCount || 0) };
+      return { studentName: x.studentName || "Student", score: Number(x.bestScore ?? x.score ?? 0),
+        percentage: Number(x.bestPercentage ?? x.percentage ?? 0), attemptCount: Number(x.attemptCount || 0), isMe: Boolean(viewerUid && viewerUid === x.uid) };
     }).sort((a, b) => b.percentage - a.percentage || b.score - a.score || a.studentName.localeCompare(b.studentName))
       .slice(0, 100).map((x, i) => ({ ...x, rank: i + 1 }));
     return res.json({ data: { batchId, rows } });
