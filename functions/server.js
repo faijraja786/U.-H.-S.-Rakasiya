@@ -1951,7 +1951,8 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
       const q = qDoc.data(), marks = Number(q.marks || 1);
       totalMarks += marks;
       const supplied = answerMap[qDoc.id] ?? answerMap[i];
-      const correct = q.type === "objective" && Number.isInteger(Number(supplied)) && Number(supplied) === Number(q.answer);
+      if (q.type !== "objective") fail("failed-precondition", "Batch final exam में केवल server-graded objective questions supported हैं।");
+      const correct = supplied !== undefined && supplied !== null && supplied !== "" && Number.isInteger(Number(supplied)) && Number(supplied) === Number(q.answer);
       if (correct) earnedMarks += marks;
       else mistakes.push({ questionIndex: Number(qDoc.id), selectedAnswer: supplied ?? null, correctAnswer: q.type === "objective" ? q.answer : null, topic: String(q.topic || "").slice(0, 160), marks });
     });
@@ -1984,13 +1985,31 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         uid, batchId, batchTitle: String(batch.batchName || batch.title || "").slice(0, 160),
         studentName: String(enrollment.studentName || req.user.name || "Student").slice(0, 100),
         fatherName: String(enrollment.fatherName || "").slice(0, 100),
-        score: earnedMarks, totalMarks, percentage: bestPercentage, attempt: attemptCount + "/2",
-        status: "pending", updatedAt: FieldValue.serverTimestamp()
+        score: earnedMarks, totalMarks, percentage: bestPercentage, attempt: attemptCount + "/2", attemptCount,
+        status: "pending_admin_approval", updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
     }
     return res.json({ data: { attemptCount, attemptsRemaining: 2 - attemptCount, score: earnedMarks, totalMarks, percentage, bestPercentage, mistakes, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
+app.get("/api/batches/my-certificates", authenticate, async (req, res) => {
+  try {
+    requireRegisteredStudent(req);
+    const snap = await db.collection("issuedCertificates").where("uid", "==", req.user.uid).get();
+    const certificates = await Promise.all(snap.docs.map(async docSnap => {
+      const item = docSnap.data();
+      let templateUrl = item.template?.imageUrl || "";
+      if (!templateUrl && item.template?.storagePath) {
+        try { templateUrl = await signedStorageUrl(item.template.storagePath, 3600); } catch (error) { console.warn("Certificate template signing failed:", error.message); }
+      }
+      return { id: docSnap.id, ...item, templateUrl };
+    }));
+    return res.json({ data: { certificates } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
   }
 });
