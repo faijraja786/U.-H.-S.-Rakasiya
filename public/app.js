@@ -55,6 +55,7 @@ window.studyMeldBatchApi = {
   myEnrollments: async () => (await window.studyMeldBatchApi.request("/api/batches/my-enrollments")).enrollments || [],
   submitExam: data => window.studyMeldBatchApi.request("/api/batches/submit-exam", "POST", data),
   leaderboard: batchId => window.studyMeldBatchApi.request("/api/batches/" + encodeURIComponent(batchId) + "/leaderboard", "GET", null, false),
+  myCertificates: async () => (await window.studyMeldBatchApi.request("/api/batches/my-certificates")).certificates || [],
   saveBatch: data => window.studyMeldBatchApi.request("/api/admin/batches", "POST", data),
   deleteBatch: batchId => window.studyMeldBatchApi.request("/api/admin/batches/" + encodeURIComponent(batchId), "DELETE"),
   certificateRequests: () => window.studyMeldBatchApi.request("/api/admin/certificate-requests"),
@@ -296,7 +297,8 @@ async function studentCertificateHubPage(){
  try{const snap=await getDoc(doc(db,"roles",current.uid));if(snap.exists())profile={...profile,...snap.data()};}catch(e){console.warn("Settings profile read:",e);}
  const arr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
  const courses=arr(profile.enrolledCourses).concat(arr(profile.courses),arr(profile.courseProgress)).filter(x=>x&&typeof x==="object");
- const certificates=arr(profile.skillCertificates).concat(arr(profile.certificates)).filter(x=>x&&typeof x==="object");
+ let certificates=arr(profile.skillCertificates).concat(arr(profile.certificates)).filter(x=>x&&typeof x==="object");
+ if(!current.isAnonymous){try{const issued=await window.studyMeldBatchApi.myCertificates();certificates=certificates.concat(issued.map(c=>({...c,courseName:c.batchTitle||"StudyMeld Skill Batch",status:c.status,certificateId:c.verificationId})));}catch(error){console.warn("Issued certificate sync unavailable:",error.message);}}
  const badges=arr(profile.badges).filter(x=>x&&typeof x==="object"||typeof x==="string");
  const safeUrl=v=>{const s=String(v||"");return /^(https:\/\/|\.\/|\/)/i.test(s)?s:"";};
  const pct=c=>Math.max(0,Math.min(100,Number(c.progress??c.completionPercent??c.percent??(c.completed?100:0))||0));
