@@ -102,7 +102,7 @@ window.studyMeldBatchStore=window.studyMeldBatchStore||(()=>{
   async save(item){const next={...item,adminCreated:true,published:true,updatedAt:new Date().toISOString()};try{const result=await window.studyMeldBatchApi.saveBatch(next);const saved=result.batch||next;const all=localRead(),i=all.findIndex(x=>x.key===saved.key);if(i<0)all.push(saved);else all[i]=saved;write(all);return saved;}catch(error){const all=localRead(),i=all.findIndex(x=>x.key===next.key);if(i<0)all.push(next);else all[i]=next;write(all);next.localOnly=true;console.warn("Batch saved to local fallback only:",error.message);return next;}},
   async remove(key){try{await window.studyMeldBatchApi.deleteBatch(key);write(localRead().filter(x=>x.key!==key));return true;}catch(error){console.warn("Central delete failed; local cache retained:",error.message);throw error;}}
  };
-})();;
+})();
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("StudyMeld AI: browser persistence unavailable; continuing with default Firebase Auth persistence.",e)}
 let user=null, role="student", tab="batches", activeQuiz=null, answers={}, timer=null, activeQrStop=null;
 let roleRetryTimer=null,roleRetryAttempt=0;
