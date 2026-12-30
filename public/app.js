@@ -34,6 +34,33 @@ const call = async (name, data = {}, options = {}) => {
   if (!response.ok) throw new Error(result.error?.message || "Unable to connect to the server.");
   return result.data;
 };
+
+window.studyMeldBatchApi = {
+  async request(path, method = "GET", data = null, authenticated = true) {
+    const headers = { "Content-Type": "application/json" };
+    if (authenticated) {
+      const current = auth.currentUser;
+      if (!current || current.isAnonymous) throw new Error("Sign in with a registered account first.");
+      headers.Authorization = "Bearer " + await current.getIdToken();
+    }
+    const response = await fetch(API_BASE.replace(/\\/+$/, "") + path, {
+      method, headers, ...(data === null ? {} : { body: JSON.stringify({ data }) })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error?.message || "StudyMeld server is temporarily unavailable.");
+    return result.data || {};
+  },
+  list: async () => (await window.studyMeldBatchApi.request("/api/batches", "GET", null, false)).batches || [],
+  enroll: data => window.studyMeldBatchApi.request("/api/batches/enroll", "POST", data),
+  myEnrollments: async () => (await window.studyMeldBatchApi.request("/api/batches/my-enrollments")).enrollments || [],
+  submitExam: data => window.studyMeldBatchApi.request("/api/batches/submit-exam", "POST", data),
+  leaderboard: batchId => window.studyMeldBatchApi.request("/api/batches/" + encodeURIComponent(batchId) + "/leaderboard", "GET", null, false),
+  saveBatch: data => window.studyMeldBatchApi.request("/api/admin/batches", "POST", data),
+  deleteBatch: batchId => window.studyMeldBatchApi.request("/api/admin/batches/" + encodeURIComponent(batchId), "DELETE"),
+  certificateRequests: () => window.studyMeldBatchApi.request("/api/admin/certificate-requests"),
+  saveCertificateTemplate: data => window.studyMeldBatchApi.request("/api/admin/certificate-template", "POST", data),
+  decideCertificate: (id, decision) => window.studyMeldBatchApi.request("/api/admin/certificate-requests/" + encodeURIComponent(id) + "/decision", "POST", { decision })
+};
 async function uploadContentFile(contentId, file) {
   const current = auth.currentUser;
   if (!current) throw new Error("Please sign in first.");
@@ -64,20 +91,18 @@ async function uploadNoticeFile(id,file){
 }
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+
 window.studyMeldBatchStore=window.studyMeldBatchStore||(()=>{
  const KEY="sm-real-published-batches";
- const launchSeed=()=>{
-  const boards=["Bihar Board","CBSE"],classes=Array.from({length:7},(_,i)=>"Class "+(i+6));
-  const skills=[
-   ["Full-Stack Web Development","HTML, CSS, JavaScript, React, Node.js"],["Mobile App Development","Android Kotlin/Java, iOS Swift, Flutter"],["Artificial Intelligence & Machine Learning","AI Models & Data Automation"],["Prompt Engineering","ChatGPT & Gemini Mastery"],["Data Analysis","Excel, SQL & Python"],["Cybersecurity","Web & Network Security"],["UI/UX Designing","Figma Interface Design"],["Cloud Computing","AWS, Google Cloud & Azure"],["Digital Marketing",""],["SEO","Search Engine Optimization"],["Content Writing & Copywriting",""],["Video Editing","Premiere Pro, CapCut, DaVinci Resolve"],["Graphic Designing","Photoshop & Canva"],["Social Media Management","Instagram, LinkedIn & YouTube Growth"],["Podcasting & Audio Editing",""],["Sales & Negotiation",""],["Project Management",""],["Personal Finance & Investing","Stock Market & Mutual Funds"],["E-Commerce & Dropshipping","Amazon, Flipkart & Shopify"],["Excel & Financial Modeling","Advanced Excel"]
-  ];
-  const base={startDate:"2027-02-01",startAt:"2027-02-01T00:00:00.000Z",price:0,medium:"Hindi",language:"Hindi",batchMode:"subject",certificateEligible:false,certificateStatus:"exam-prep-only",adminCreated:true,published:true,createdAt:"2026-12-30T00:00:00.000Z"};
-  return [...boards.flatMap(board=>classes.map(className=>({ ...base,key:"launch-"+board.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+className.toLowerCase().replace(" ","-"),type:"school-board",track:"Exam Preparation",board,className,level:className,subject:"All Subjects",batchName:board+" · "+className,title:board+" · "+className,description:"Free structured school board preparation batch. Starts 1 February 2027.",certificateEligible:false}))),...skills.map(([name,detail],i)=>({...base,key:"launch-skill-"+String(i+1).padStart(2,"0"),type:"skill-course",track:"Skill Course",subject:name,skill:name,level:"Basic → Intermediate → Advance Pro",batchName:name,title:name,description:"Free skill course from Basic to Intermediate and Advance Pro. "+detail+" Starts 1 February 2027.",certificateEligible:true,certificateStatus:"eligible",certificateCriteria:"Complete all lessons and practical work, pass the standardized final exam with at least 75% within at most 2 attempts, then receive admin approval."}))];
+ const localRead=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(x)?x.filter(b=>b&&b.published!==false):[];}catch{return[];}};
+ const write=items=>{try{localStorage.setItem(KEY,JSON.stringify(items));}catch(error){console.warn("Batch local cache unavailable:",error);}};
+ return {
+  list:localRead,
+  async refresh(){try{const remote=await window.studyMeldBatchApi.list();write(remote);return remote;}catch(error){console.warn("Central batch API unavailable; showing cached catalog:",error.message);return localRead();}},
+  async save(item){const next={...item,adminCreated:true,published:true,updatedAt:new Date().toISOString()};try{const result=await window.studyMeldBatchApi.saveBatch(next);const saved=result.batch||next;const all=localRead(),i=all.findIndex(x=>x.key===saved.key);if(i<0)all.push(saved);else all[i]=saved;write(all);return saved;}catch(error){const all=localRead(),i=all.findIndex(x=>x.key===next.key);if(i<0)all.push(next);else all[i]=next;write(all);next.localOnly=true;console.warn("Batch saved to local fallback only:",error.message);return next;}},
+  async remove(key){try{await window.studyMeldBatchApi.deleteBatch(key);write(localRead().filter(x=>x.key!==key));return true;}catch(error){console.warn("Central delete failed; local cache retained:",error.message);throw error;}}
  };
- const read=()=>{try{let x=JSON.parse(localStorage.getItem(KEY)||"null");if(!Array.isArray(x)||!x.length){x=launchSeed();localStorage.setItem(KEY,JSON.stringify(x));}return x.filter(b=>b&&b.adminCreated===true&&b.published===true)}catch{return[]}};
- const write=items=>{try{localStorage.setItem(KEY,JSON.stringify(items));}catch(error){console.warn("Batch catalog local save unavailable:",error)}};
- return {list:read,save(item){const all=read(),next={...item,adminCreated:true,published:true,updatedAt:new Date().toISOString()};const i=all.findIndex(x=>x.key===next.key);if(i<0)all.push(next);else all[i]=next;write(all);if(auth.currentUser&&!auth.currentUser.isAnonymous)setDoc(doc(db,"batches",next.key),{...next,createdBy:auth.currentUser.uid},{merge:true}).catch(error=>console.warn("Batch Firestore sync unavailable; using local catalog:",error.message));return next;},remove(key){write(read().filter(x=>x.key!==key));if(auth.currentUser&&!auth.currentUser.isAnonymous)setDoc(doc(db,"batches",key),{published:false,deletedAt:new Date().toISOString()},{merge:true}).catch(error=>console.warn("Batch delete sync unavailable; local removal retained:",error.message));},async refresh(){try{const snap=await getDocs(collection(db,"batches"));const remote=snap.docs.map(d=>({...d.data(),key:d.id})).filter(b=>b.adminCreated===true&&b.published===true);const merged=new Map(read().map(b=>[b.key,b]));remote.forEach(b=>merged.set(b.key,b));write([...merged.values()]);}catch(error){console.info("Firestore batches unavailable; using local published catalog.",error.message)}return read();}};
-})();
+})();;
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("StudyMeld AI: browser persistence unavailable; continuing with default Firebase Auth persistence.",e)}
 let user=null, role="student", tab="batches", activeQuiz=null, answers={}, timer=null, activeQrStop=null;
 let roleRetryTimer=null,roleRetryAttempt=0;
@@ -204,7 +229,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"?"Teacher":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
-    const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll&&!u.isAnonymous){const pendingBatch=window.studyMeldBatchCatalog?.list?.().find(x=>x.key===pendingEnroll);if(pendingBatch){const enrolled=window.studyMeldBatchContext?.list?.()||[];if(!enrolled.some(x=>x.key===pendingEnroll)){enrolled.push(pendingBatch);localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(enrolled));}localStorage.setItem("sm-ai-active-batch",pendingEnroll);}sessionStorage.removeItem("sm-pending-enroll");}
+    if(!u.isAnonymous){try{const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){const batch=catalog.find(x=>x.key===pendingEnroll);if(batch&&!hydrated.some(x=>x.key===pendingEnroll)){await window.studyMeldBatchApi.enroll({batchId:pendingEnroll,studentName:u.displayName||u.email||"Student"});hydrated.push(batch);localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));}localStorage.setItem("sm-ai-active-batch",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
     openApp();
     const requestedTab=new URLSearchParams(location.search).get("studymeldTab");
     const sharedChallenge=new URLSearchParams(location.search).get("challenge");
