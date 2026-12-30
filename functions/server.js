@@ -1829,7 +1829,7 @@ function cleanBatch(input, uid) {
   const syllabus = input.syllabus && typeof input.syllabus === "object" ? input.syllabus : null;
   if (syllabus && JSON.stringify(syllabus).length > 500000) fail("invalid-argument", "Syllabus बहुत बड़ा है।");
   return {
-    key, type: input.type === "school-board" ? "school-board" : "skill-course",
+    key, batchName: title, title, type: input.type === "school-board" ? "school-board" : "skill-course",
     track: String(input.track || "").slice(0, 80), board: String(input.board || "").slice(0, 80),
     className: String(input.className || "").slice(0, 40), level: String(input.level || "").slice(0, 80),
     subject: String(input.subject || "").slice(0, 120), skill: String(input.skill || "").slice(0, 120),
