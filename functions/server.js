@@ -1912,6 +1912,87 @@ async function requireBatchEnrollment(uid, batchId) {
   return { ref, data: snap.data() };
 }
 
+
+function batchChapterRows(batch){
+ const modules=Array.isArray(batch?.syllabus?.modules)?batch.syllabus.modules:[];
+ return modules.flatMap((module,mi)=>(Array.isArray(module.chapters)?module.chapters:[]).map((chapter,ci)=>({id:"m"+mi+"c"+ci,moduleTitle:String(module.title||"Module "+(mi+1)),chapter})));
+}
+function batchProgressSummary(batch,progress={}){
+ const chapters=batchChapterRows(batch),done=new Set(Array.isArray(progress.completedLessonIds)?progress.completedLessonIds:[]);
+ return {lessonCount:chapters.length,completedLessonCount:chapters.filter(x=>done.has(x.id)).length,completedLessonIds:[...done],allLessonsComplete:chapters.length>0&&chapters.every(x=>done.has(x.id)),practicalStatus:progress.practicalSubmission?.status||"not_submitted",vivaStatus:progress.vivaSubmission?.status||"not_submitted",practicalSubmitted:Boolean(progress.practicalSubmission?.text),vivaSubmitted:Boolean(progress.vivaSubmission?.text)};
+}
+app.get("/api/batches/:batchId/progress", authenticate, async (req,res)=>{
+ try{
+  requireRegisteredStudent(req);const uid=req.user.uid,batchId=batchSafeId(req.params.batchId);
+  await requireBatchEnrollment(uid,batchId);
+  const batchSnap=await db.collection("batches").doc(batchId).get();if(!batchSnap.exists)fail("not-found","Batch नहीं मिला।");
+  const progressSnap=await db.collection("batchLearningProgress").doc(uid+"_"+batchId).get(),progress=progressSnap.exists?progressSnap.data():{};
+  return res.json({data:{progress:batchProgressSummary(batchSnap.data(),progress)}});
+ }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:400;return res.status(status).json({error:{code,message:error.message}});}
+});
+app.post("/api/batches/progress/lesson", authenticate, async (req,res)=>{
+ try{
+  requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
+  await requireBatchEnrollment(uid,batchId);
+  const batchSnap=await db.collection("batches").doc(batchId).get();if(!batchSnap.exists||batchSnap.data().published!==true)fail("not-found","Batch उपलब्ध नहीं है。");
+  const batch=batchSnap.data(),chapters=batchChapterRows(batch),chapter=chapters.find(x=>x.id===String(d.chapterId||""));
+  if(!chapter)fail("invalid-argument","यह lesson इस batch के syllabus में नहीं है।");
+  const practiceText=String(d.practiceText||"").trim();if(practiceText.length<20)fail("invalid-argument","Practice response कम-से-कम 20 characters का होना चाहिए।");
+  const quiz=Array.isArray(chapter.chapter.quiz)?chapter.chapter.quiz:[],answers=d.answers&&typeof d.answers==="object"?d.answers:{};
+  if(!quiz.length)fail("failed-precondition","इस lesson का quick-check quiz उपलब्ध नहीं है।");
+  if(quiz.some((q,i)=>answers[i]===undefined||Number(answers[i])!==Number(q.answer)))fail("failed-precondition","Quick check में सभी उत्तर सही होने चाहिए। Lesson दोहराकर फिर submit करें।");
+  const ref=db.collection("batchLearningProgress").doc(uid+"_"+batchId);
+  let summary;
+  await db.runTransaction(async tx=>{
+   const snap=await tx.get(ref),old=snap.exists?snap.data():{},ids=new Set(Array.isArray(old.completedLessonIds)?old.completedLessonIds:[]);
+   ids.add(chapter.id);const next={...old,uid,batchId,completedLessonIds:[...ids],lessonRecords:{...(old.lessonRecords||{}),[chapter.id]:{completed:true,practiceLength:practiceText.length,quizCorrect:quiz.length,quizTotal:quiz.length,completedAt:new Date().toISOString()}},updatedAt:FieldValue.serverTimestamp()};
+   tx.set(ref,next,{merge:true});summary=batchProgressSummary(batch,next);
+  });
+  return res.json({data:{progress:summary}});
+ }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:code==="failed-precondition"?412:500;return res.status(status).json({error:{code,message:error.message}});}
+});
+app.post("/api/batches/progress/practical", authenticate, async (req,res)=>{
+ try{
+  requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
+  await requireBatchEnrollment(uid,batchId);const batchSnap=await db.collection("batches").doc(batchId).get();
+  if(!batchSnap.exists||batchSnap.data().certificateEligible!==true||batchSnap.data().type==="school-board")fail("failed-precondition","Practical assessment केवल certificate-enabled skill batches के लिए है।");
+  const text=String(d.submission||"").trim();if(text.length<80)fail("invalid-argument","Practical submission में कम-से-कम 80 characters लिखें।");
+  const ref=db.collection("batchLearningProgress").doc(uid+"_"+batchId);
+  await ref.set({uid,batchId,practicalSubmission:{text:text.slice(0,12000),status:"submitted",submittedAt:FieldValue.serverTimestamp()},updatedAt:FieldValue.serverTimestamp()},{merge:true});
+  return res.json({data:{status:"submitted",message:"Practical work admin review के लिए भेज दिया गया।"}});
+ }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:code==="failed-precondition"?412:500;return res.status(status).json({error:{code,message:error.message}});}
+});
+app.post("/api/batches/progress/viva", authenticate, async (req,res)=>{
+ try{
+  requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
+  await requireBatchEnrollment(uid,batchId);const batchSnap=await db.collection("batches").doc(batchId).get();
+  if(!batchSnap.exists||batchSnap.data().certificateEligible!==true||batchSnap.data().type==="school-board")fail("failed-precondition","Concept viva केवल certificate-enabled skill batches के लिए है।");
+  const text=String(d.answer||"").trim();if(text.length<80)fail("invalid-argument","Concept viva answer में कम-से-कम 80 characters लिखें।");
+  const prompt=String(d.prompt||"Explain the main concepts, one practical application, and one limitation of this skill.").slice(0,500);
+  const ref=db.collection("batchLearningProgress").doc(uid+"_"+batchId);
+  await ref.set({uid,batchId,vivaSubmission:{prompt,answer:text.slice(0,12000),status:"submitted",submittedAt:FieldValue.serverTimestamp()},updatedAt:FieldValue.serverTimestamp()},{merge:true});
+  return res.json({data:{status:"submitted",message:"Concept viva answer admin review के लिए भेज दिया गया।"}});
+ }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:code==="failed-precondition"?412:500;return res.status(status).json({error:{code,message:error.message}});}
+});
+app.post("/api/admin/certificate-requests/:requestId/assessment", authenticate, async (req,res)=>{
+ try{
+  const uid=await requireAdmin(req),id=String(req.params.requestId||"");if(!/^[A-Za-z0-9_-]{1,250}$/.test(id))fail("invalid-argument","Request ID मान्य नहीं है।");
+  const requestSnap=await db.collection("certificateRequests").doc(id).get();if(!requestSnap.exists)fail("not-found","Certificate request नहीं मिला。");
+  const request=requestSnap.data(),progressRef=db.collection("batchLearningProgress").doc(request.uid+"_"+request.batchId),progressSnap=await progressRef.get();
+  if(!progressSnap.exists)fail("failed-precondition","Learner progress अभी उपलब्ध नहीं है।");
+  const d=req.body?.data||req.body||{},updates={reviewedBy:uid,reviewedAt:FieldValue.serverTimestamp()};
+  for(const key of ["practicalStatus","vivaStatus"]){
+   const value=d[key];if(value===undefined)continue;if(!["passed","needs_revision"].includes(value))fail("invalid-argument",key+" decision मान्य नहीं है。");
+   const submission=key==="practicalStatus"?progressSnap.data().practicalSubmission:progressSnap.data().vivaSubmission;
+   if(!submission?.text)fail("failed-precondition",key==="practicalStatus"?"Practical submission अभी जमा नहीं हुआ।":"Concept viva answer अभी जमा नहीं हुआ।");
+   updates[key==="practicalStatus"?"practicalSubmission":"vivaSubmission"]={...submission,status:value,reviewedBy:uid,reviewedAt:FieldValue.serverTimestamp()};
+  }
+  if(!updates.practicalSubmission&&!updates.vivaSubmission)fail("invalid-argument","कम-से-कम एक assessment decision जरूरी है।");
+  await progressRef.set(updates,{merge:true});
+  return res.json({data:{ok:true,practicalStatus:updates.practicalSubmission?.status||progressSnap.data().practicalSubmission?.status||"not_submitted",vivaStatus:updates.vivaSubmission?.status||progressSnap.data().vivaSubmission?.status||"not_submitted"}});
+ }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:code==="failed-precondition"?412:500;return res.status(status).json({error:{code,message:error.message}});}
+});
+
 app.get("/api/batches", async (_req, res) => {
   try {
     await ensureLaunchBatches();
