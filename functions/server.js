@@ -400,20 +400,35 @@ async function run(name, req) {
           fail("permission-denied", "यह Quiz आपकी कक्षा के लिए नहीं है।");
         }
       }
-      const closesAtMs = quiz.closesAt?.toMillis?.() || (quiz.publishedAt?.toMillis?.() || 0) + 48 * 60 * 60 * 1000;
+      const linkedBatchSnap=await db.collection("batches").where("quizId","==",quizId).limit(1).get();
+      const linkedBatch=linkedBatchSnap.empty?null:linkedBatchSnap.docs[0].data();
+      const linkedBatchId=linkedBatchSnap.empty?null:linkedBatchSnap.docs[0].id;
+      const isScheduledBatch=linkedBatch?.batchMode==="scheduled-quiz";
+      const batchStart=linkedBatch?.startAt?.toMillis?.()||0;
+      const batchQuizStart=Number(linkedBatch?.quizStartAt||0),batchQuizClose=Number(linkedBatch?.quizCloseAt||0);
+      if(linkedBatch?.published===false)fail("not-found","Batch उपलब्ध नहीं है।");
+      if(isScheduledBatch&&(Date.now()<batchQuizStart||Date.now()>=batchQuizClose))fail("failed-precondition","Scheduled quiz अभी open नहीं है या 48-hour window बंद हो चुकी है।");
+      if(linkedBatch&&!isScheduledBatch&&batchStart&&Date.now()<batchStart)fail("failed-precondition","यह Skill Batch अभी शुरू नहीं हुआ है।");
+      const closesAtMs=isScheduledBatch?batchQuizClose:(linkedBatch?Number.POSITIVE_INFINITY:(quiz.closesAt?.toMillis?.()||(quiz.publishedAt?.toMillis?.()||0)+48*60*60*1000));
       const attemptRef = quizRef.collection("attempts").doc(uid);
+      const batchResultRef=linkedBatch?db.collection("batchExamResults").doc(uid+"_"+linkedBatchId):null;
       let attemptData = null;
       await db.runTransaction(async tx => {
-        const existing = await tx.get(attemptRef);
-        if (existing.exists) {
-          if (existing.data().status !== "started") fail("already-exists", "आप यह Quiz पहले submit कर चुके हैं। Result 72 घंटे बाद खुलेगा।");
-          attemptData = existing.data();
-          return;
+        const existing=await tx.get(attemptRef);
+        const batchResult=batchResultRef?await tx.get(batchResultRef):null;
+        const attemptsUsed=Number(batchResult?.exists?batchResult.data().attemptCount||0:0);
+        const maxAttempts=Number(linkedBatch?.maxAttempts||(isScheduledBatch?1:(linkedBatch?.certificateEligible?2:1)));
+        if(linkedBatch&&attemptsUsed>=maxAttempts)fail("resource-exhausted","इस batch के सभी "+maxAttempts+" exam attempts पूरे हो चुके हैं।");
+        if(existing.exists&&existing.data().status==="started"&&Number(existing.data().expiresAt?.toMillis?.()||0)>Date.now()){
+          attemptData=existing.data();return;
         }
-        if (!closesAtMs || Date.now() >= closesAtMs) fail("failed-precondition", "यह Quiz उपलब्ध नहीं है। Attempt करने की 48 घंटे की अवधि समाप्त हो गई है।");
-        const expiresAt = Timestamp.fromMillis(Date.now() + quiz.duration * 60000);
-        attemptData = { uid, status: "started", expiresAt, closesAt: Timestamp.fromMillis(closesAtMs) };
-        tx.create(attemptRef, { ...attemptData, startedAt: FieldValue.serverTimestamp() });
+        if(existing.exists&&!linkedBatch&&existing.data().status!=="started")fail("already-exists","आप यह Quiz पहले submit कर चुके हैं। Result निर्धारित समय पर खुलेगा।");
+        if(!Number.isFinite(closesAtMs)&&!linkedBatch)fail("failed-precondition","यह Quiz उपलब्ध नहीं है।");
+        if(closesAtMs!==Number.POSITIVE_INFINITY&&(!closesAtMs||Date.now()>=closesAtMs))fail("failed-precondition","यह Quiz उपलब्ध नहीं है। Attempt करने की अवधि समाप्त हो गई है।");
+        const expiresAtMs=Math.min(Date.now()+quiz.duration*60000,closesAtMs);
+        const expiresAt=Timestamp.fromMillis(expiresAtMs);
+        attemptData={uid,status:"started",expiresAt,attemptNumber:linkedBatch?attemptsUsed+1:1,...(Number.isFinite(closesAtMs)?{closesAt:Timestamp.fromMillis(closesAtMs)}:{})};
+        tx.set(attemptRef,{...attemptData,startedAt:FieldValue.serverTimestamp()},{merge:true});
       });
       const questions = await quizRef.collection("publicQuestions").orderBy("index").get();
       return { attemptId: uid, title: quiz.title, duration: quiz.duration,
@@ -2008,6 +2023,10 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     if (d.quizId && String(d.quizId) !== quizId) fail("permission-denied", "यह Quiz इस batch का configured final exam नहीं है।");
     const quizRef = db.collection("quizzes").doc(quizId), quizSnap = await quizRef.get();
     if (!quizSnap.exists || quizSnap.data().status !== "published") fail("not-found", "Published final exam नहीं मिला।");
+    const quizAttemptRef=quizRef.collection("attempts").doc(uid),quizAttemptSnap=await quizAttemptRef.get();
+    if(!quizAttemptSnap.exists||quizAttemptSnap.data().status!=="started")fail("failed-precondition","पहले scheduled batch exam start करें।");
+    const attemptExpiry=quizAttemptSnap.data().expiresAt?.toMillis?.()||0;
+    if(!attemptExpiry||Date.now()>attemptExpiry)fail("deadline-exceeded","Exam की timer अवधि समाप्त हो गई है।");
     const answerMap = d.answers && typeof d.answers === "object" ? d.answers : {};
     const questionsSnap = await quizRef.collection("privateAnswers").get();
     const publicQuestionsSnap = await quizRef.collection("publicQuestions").get();
@@ -2031,10 +2050,13 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     let attemptCount = 0, bestScore = 0, bestTotalMarks = 0, bestPercentage = 0, bestAttemptNumber = 0;
     await db.runTransaction(async tx => {
       const prior = await tx.get(resultRef);
+      const quizAttempt=await tx.get(quizAttemptRef);
+      if(!quizAttempt.exists||quizAttempt.data().status!=="started")fail("failed-precondition","यह exam attempt पहले ही submit या बंद हो चुका है।");
       const old = prior.exists ? prior.data() : {};
       const maxAttempts = Number(batch.maxAttempts || (batch.batchMode === "scheduled-quiz" ? 1 : (batch.certificateEligible === true ? 2 : 1)));
       const attempts = Number(old.attemptCount || 0);
       if (attempts >= maxAttempts) fail("resource-exhausted", maxAttempts === 1 ? "इस scheduled leaderboard quiz में केवल 1 attempt allowed है। आपका attempt पहले ही submit हो चुका है।" : "आपके दोनों certificate exam attempts पूरे हो चुके हैं।");
+      if(Number(quizAttempt.data().attemptNumber||1)!==attempts+1)fail("failed-precondition","यह exam attempt अब current नहीं है।");
       attemptCount = attempts + 1;
       const previousBest = Number(old.bestPercentage || 0);
       const isBest = !prior.exists || percentage > previousBest;
@@ -2051,6 +2073,7 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         mistakes, lastAttemptAt: FieldValue.serverTimestamp(),
         attempts: [...(Array.isArray(old.attempts) ? old.attempts : []), { attempt: attempts + 1, score: earnedMarks, totalMarks, percentage, submittedAt: new Date().toISOString() }]
       }, { merge: true });
+      tx.set(quizAttemptRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),score:earnedMarks,totalMarks,percentage},{merge:true});
     });
     let certificateRequestId = null;
     if (batch.batchMode !== "scheduled-quiz" && batch.type !== "school-board" && batch.certificateEligible === true && attemptCount <= 2 && bestPercentage >= 75) {
