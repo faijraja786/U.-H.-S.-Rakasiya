@@ -31,3 +31,8 @@ jobs:
           else
             echo "public/manifest.webmanifest not present; skipping manifest validation."
           fi
+      - name: Verify StudyMeld v100 asset and redirect versions
+        run: |
+          grep -q 'studymeld-ai-static-v100' public/sw.js
+          grep -q '?v=100' public/index.html
+          grep -q 'next.searchParams.set("v", "100")' public/learn.html
