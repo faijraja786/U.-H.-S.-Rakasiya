@@ -1268,7 +1268,7 @@ async function run(name, req) {
     }
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
-      if (!["student","admin","superadmin"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
+      if (!["student","admin","superadmin","headteacher"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
       const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
       if (!apiKey) fail("failed-precondition","Gemini API Key Render में उपलब्ध नहीं है।");
       const profileSnap = await db.doc("roles/" + uid).get();
