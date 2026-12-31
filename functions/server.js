@@ -285,6 +285,17 @@ async function run(name, req) {
       const snap = await db.collection("roles").where("role", "in", ["admin", "superadmin"]).get();
       return { admins: snap.docs.map(x => ({ uid: x.id, ...x.data() })) };
     }
+    case "listTeachers": {
+      await requireAdmin(req);
+      const snap = await db.collection("teacherAssignments").limit(500).get();
+      const teachers = await Promise.all(snap.docs.map(async item => {
+        const uid=item.id, assignment=item.data()||{}, currentRole=await roleOf(uid);
+        if(currentRole!=="teacher") return null;
+        let account={};try{account=await auth.getUser(uid);}catch{}
+        return {uid,email:account.email||"",displayName:account.displayName||"",subjects:Array.isArray(assignment.subjects)?assignment.subjects:[],classes:Array.isArray(assignment.classes)?assignment.classes:[]};
+      }));
+      return { teachers: teachers.filter(Boolean) };
+    }
     case "saveQuiz": {
       await requireAdmin(req);
       const questions = Array.isArray(d.questions) ? d.questions : [];
@@ -810,8 +821,8 @@ async function run(name, req) {
     }
     case "getBatchEnrollmentCount": {
       await requireAdmin(req);
-      const result = await db.collection("batchEnrollments").count().get();
-      return { enrolledStudents: Number(result.data().count || 0) };
+      const snap = await db.collection("batchEnrollments").select("uid").get();
+      return { enrolledStudents: new Set(snap.docs.map(item => String(item.data().uid || "")).filter(Boolean)).size };
     }
     case "assignTeacher": {
       await requireAdmin(req);
