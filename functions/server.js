@@ -1998,13 +1998,17 @@ app.post("/api/batches/enroll", authenticate, async (req, res) => {
     const d = req.body?.data || req.body || {}, batchId = batchSafeId(d.batchId);
     const batchSnap = await db.collection("batches").doc(batchId).get();
     if (!batchSnap.exists || batchSnap.data().published !== true) fail("not-found", "यह batch अब उपलब्ध नहीं है।");
-    const studentName = String(d.studentName || req.user.name || "").trim().slice(0, 100);
+    const studentName = String(d.studentName || req.user.name || "").trim().replace(/\s+/g," ").slice(0, 100);
+    const fatherName = String(d.fatherName || "").trim().replace(/\s+/g," ").slice(0, 100);
+    const parentMobile = String(d.parentMobile || "").replace(/\D/g, "");
+    const city = String(d.city || "").trim().replace(/\s+/g," ").slice(0, 100);
     if (studentName.length < 2) fail("invalid-argument", "Student name जरूरी है।");
+    if (fatherName.length < 2) fail("invalid-argument", "Father's name जरूरी है।");
+    if (!/^\d{10}$/.test(parentMobile)) fail("invalid-argument", "Parent mobile number ठीक 10 digits का होना चाहिए।");
+    if (city.length < 2) fail("invalid-argument", "City / District जरूरी है।");
     const enrollment = {
       uid, batchId, batchTitle: String(batchSnap.data().batchName || batchSnap.data().title || "").slice(0, 160),
-      studentName, fatherName: String(d.fatherName || "").trim().slice(0, 100),
-      parentMobile: String(d.parentMobile || "").replace(/\D/g, "").slice(0, 15),
-      city: String(d.city || "").trim().slice(0, 100),
+      studentName, fatherName, parentMobile, city,
       enrolledAt: FieldValue.serverTimestamp(), status: "active"
     };
     const ref = db.collection("batchEnrollments").doc(uid + "_" + batchId);
