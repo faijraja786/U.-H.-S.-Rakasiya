@@ -1879,7 +1879,8 @@ function cleanBatch(input, uid) {
     certificateCriteria: String(input.certificateCriteria || "").slice(0, 3000),
     certificateTemplate: input.certificateEligible === true && input.type !== "school-board" ? (() => { const t=input.certificateTemplate&&typeof input.certificateTemplate==="object"?input.certificateTemplate:{};const image=String(t.imageUrl||t.dataUrl||"").trim();if(image&&!/^(https:\/\/|data:image\/(webp|jpeg|png|svg\+xml);base64,)/i.test(image))fail("invalid-argument","Certificate template must be a valid HTTPS or image data URL.");if(image.length>850000)fail("invalid-argument","Certificate template image is too large.");return image?{name:String(t.name||"Batch Certificate Template").slice(0,160),imageUrl:image}:null;})() : null,
     certificateStatus: input.certificateEligible === true && input.type !== "school-board" ? "eligible" : "exam-prep-only",
-    syllabus, adminCreated: true, published: input.published !== false,
+    syllabus, status: ["open","scheduled","paused"].includes(String(input.status||""))?String(input.status):"open",
+    adminCreated: true, published: input.published !== false && input.status !== "paused",
     updatedBy: uid, updatedAt: FieldValue.serverTimestamp()
   };
 }
@@ -1908,6 +1909,8 @@ app.post("/api/admin/batches", authenticate, async (req, res) => {
     const uid = await requireAdmin(req);
     const input = req.body?.data && typeof req.body.data === "object" ? req.body.data : req.body || {};
     const batch = cleanBatch(input, uid);
+    if(batch.batchMode==="scheduled-quiz"&&(!Number.isFinite(batch.quizStartAt)||batch.quizStartAt<=0))fail("invalid-argument","Quiz date और start time जरूरी हैं।");
+    batch.status=["open","scheduled","paused"].includes(String(input.status||""))?String(input.status):"open";
     const ref = db.collection("batches").doc(batch.key);
     const previous = await ref.get();
     const generatedQuestions = Array.isArray(input.quizQuestions) ? input.quizQuestions : [];
@@ -1919,7 +1922,7 @@ app.post("/api/admin/batches", authenticate, async (req, res) => {
       const startMs=Number(batch.quizStartAt),closeMs=Number(batch.quizCloseAt);
       await quizRef.set({title:batch.batchName,subject:batch.subject||batch.skill||"General",topic:batch.subject||batch.skill||"",className:batch.className||"General",duration:batch.quizDuration,questionCount:generatedQuestions.length,totalMarks,quizType:"objective",status:"published",createdBy:uid,createdAt:FieldValue.serverTimestamp(),publishedAt:Timestamp.fromMillis(startMs),closesAt:Timestamp.fromMillis(closeMs),resultsAt:Timestamp.fromMillis(closeMs)});
       const writer=db.bulkWriter();
-      generatedQuestions.forEach((q,i)=>{const text=String(q.question||q.text||"").trim(),options=q.options.map(x=>String(x).trim()),answer=Number(q.answer),marks=Number(q.marks||1);writer.set(quizRef.collection("publicQuestions").doc(String(i)),{text,type:"objective",options,marks,index:i,topic:String(q.topic||batch.subject||batch.skill||"General"),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"});writer.set(quizRef.collection("privateAnswers").doc(String(i)),{answer,explanation:String(q.explanation||"").slice(0,2000),marks,type:"objective"});});
+      generatedQuestions.forEach((q,i)=>{const text=String(q.question||q.text||"").trim(),options=q.options.map(x=>String(x).trim()),answer=Number(q.answer),marks=Number(q.marks||1);if(!Number.isFinite(marks)||marks<=0||marks>100)fail("invalid-argument","MCQ marks must be between 1 and 100.");writer.set(quizRef.collection("publicQuestions").doc(String(i)),{text,type:"objective",options,marks,index:i,topic:String(q.topic||batch.subject||batch.skill||"General"),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"});writer.set(quizRef.collection("privateAnswers").doc(String(i)),{answer,explanation:String(q.explanation||"").slice(0,2000),marks,type:"objective"});});
       await writer.close();batch.quizId=quizRef.id;
     }
     await ref.set({ ...batch, ...(previous.exists ? {} : { createdBy: uid, createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
@@ -1992,18 +1995,20 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     if (!quizSnap.exists || quizSnap.data().status !== "published") fail("not-found", "Published final exam नहीं मिला।");
     const answerMap = d.answers && typeof d.answers === "object" ? d.answers : {};
     const questionsSnap = await quizRef.collection("privateAnswers").get();
+    const publicQuestionsSnap = await quizRef.collection("publicQuestions").get();
+    const publicById = new Map(publicQuestionsSnap.docs.map(x=>[x.id,x.data()]));
     const questionDocs = questionsSnap.docs.sort((a, b) => Number(a.id) - Number(b.id));
     if (!questionDocs.length) fail("failed-precondition", "Exam answer key उपलब्ध नहीं है।");
     let totalMarks = 0, earnedMarks = 0;
     const mistakes = [];
     questionDocs.forEach((qDoc, i) => {
-      const q = qDoc.data(), marks = Number(q.marks || 1);
+      const q = qDoc.data(), pub=publicById.get(qDoc.id)||{}, marks = Number(q.marks || 1);
       totalMarks += marks;
       const supplied = answerMap[qDoc.id] ?? answerMap[i];
       if (q.type !== "objective") fail("failed-precondition", "Batch final exam में केवल server-graded objective questions supported हैं।");
       const correct = supplied !== undefined && supplied !== null && supplied !== "" && Number.isInteger(Number(supplied)) && Number(supplied) === Number(q.answer);
       if (correct) earnedMarks += marks;
-      else mistakes.push({ questionIndex: Number(qDoc.id), selectedAnswer: supplied ?? null, correctAnswer: q.type === "objective" ? q.answer : null, topic: String(q.topic || "").slice(0, 160), marks });
+      else mistakes.push({ questionIndex: Number(qDoc.id), question:String(pub.text||"").slice(0,2000), options:Array.isArray(pub.options)?pub.options:[], selectedAnswer: supplied ?? null, correctAnswer: q.answer, explanation:String(q.explanation||"").slice(0,2000), topic: String(pub.topic || "").slice(0, 160), marks });
     });
     if (Object.keys(answerMap).length > questionDocs.length) fail("invalid-argument", "Answer payload मान्य नहीं है।");
     const percentage = totalMarks ? Math.round(earnedMarks / totalMarks * 10000) / 100 : 0;
