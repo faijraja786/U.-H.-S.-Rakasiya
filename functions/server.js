@@ -2329,7 +2329,7 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         }, { merge: true });
       }
     }
-    return res.json({ data: { attemptCount, maxAttempts: batch.certificateEligible === true && batch.batchMode !== "scheduled-quiz" ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Number(batch.maxAttempts||1), attemptsRemaining: Math.max(0, (batch.certificateEligible === true && batch.batchMode !== "scheduled-quiz" ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Number(batch.maxAttempts||1)) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
+    return res.json({ data: { attemptCount, maxAttempts: batch.batchMode==="scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Math.max(1,Number(batch.maxAttempts||1)), attemptsRemaining: Math.max(0, (batch.batchMode==="scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Math.max(1,Number(batch.maxAttempts||1))) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
