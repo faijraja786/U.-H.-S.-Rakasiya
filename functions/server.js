@@ -418,7 +418,8 @@ async function run(name, req) {
         const existing=await tx.get(attemptRef);
         const batchResult=batchResultRef?await tx.get(batchResultRef):null;
         const attemptsUsed=Number(batchResult?.exists?batchResult.data().attemptCount||0:0);
-        const maxAttempts=Number(linkedBatch?.maxAttempts||(isScheduledBatch?1:(linkedBatch?.certificateEligible?2:1)));
+        const configuredAttempts=Number(linkedBatch?.maxAttempts||(isScheduledBatch?1:(linkedBatch?.certificateEligible?2:1)));
+        const maxAttempts=linkedBatch?.certificateEligible===true&&!isScheduledBatch?Math.min(2,Math.max(1,configuredAttempts)):configuredAttempts;
         if(linkedBatch&&attemptsUsed>=maxAttempts)fail("resource-exhausted","इस batch के सभी "+maxAttempts+" exam attempts पूरे हो चुके हैं।");
         if(existing.exists&&existing.data().status==="started"&&Number(existing.data().expiresAt?.toMillis?.()||0)>Date.now()){
           attemptData=existing.data();return;
@@ -2167,7 +2168,8 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
       const quizAttempt=await tx.get(quizAttemptRef);
       if(!quizAttempt.exists||quizAttempt.data().status!=="started")fail("failed-precondition","यह exam attempt पहले ही submit या बंद हो चुका है।");
       const old = prior.exists ? prior.data() : {};
-      const maxAttempts = Number(batch.maxAttempts || (batch.batchMode === "scheduled-quiz" ? 1 : (batch.certificateEligible === true ? 2 : 1)));
+      const configuredAttempts = Number(batch.maxAttempts || (batch.batchMode === "scheduled-quiz" ? 1 : (batch.certificateEligible === true ? 2 : 1)));
+      const maxAttempts = batch.certificateEligible === true && batch.batchMode !== "scheduled-quiz" ? Math.min(2, Math.max(1, configuredAttempts)) : configuredAttempts;
       const attempts = Number(old.attemptCount || 0);
       if (attempts >= maxAttempts) fail("resource-exhausted", maxAttempts === 1 ? "इस scheduled leaderboard quiz में केवल 1 attempt allowed है। आपका attempt पहले ही submit हो चुका है।" : "आपके दोनों certificate exam attempts पूरे हो चुके हैं।");
       if(Number(quizAttempt.data().attemptNumber||1)!==attempts+1)fail("failed-precondition","यह exam attempt अब current नहीं है।");
@@ -2206,7 +2208,7 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         }, { merge: true });
       }
     }
-    return res.json({ data: { attemptCount, maxAttempts: Number(batch.maxAttempts || 1), attemptsRemaining: Math.max(0, Number(batch.maxAttempts || 1) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
+    return res.json({ data: { attemptCount, maxAttempts: batch.certificateEligible === true && batch.batchMode !== "scheduled-quiz" ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Number(batch.maxAttempts||1), attemptsRemaining: Math.max(0, (batch.certificateEligible === true && batch.batchMode !== "scheduled-quiz" ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Number(batch.maxAttempts||1)) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
