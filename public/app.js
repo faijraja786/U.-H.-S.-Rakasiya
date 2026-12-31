@@ -229,7 +229,7 @@ if($("profileToggle")&&$("profileMenu"))$("profileToggle").onclick=()=>{const me
 if($("profileSettingsAction"))$("profileSettingsAction").onclick=()=>{if($("profileMenu"))$("profileMenu").hidden=true;if($("profileToggle"))$("profileToggle").setAttribute("aria-expanded","false");openSettings();};
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")){if($("profileMenu"))$("profileMenu").hidden=true;if($("profileToggle"))$("profileToggle").setAttribute("aria-expanded","false");}});
 if($("menuToggle"))$("menuToggle").onclick=()=>{
-  const mobile=window.matchMedia("(max-width: 800px)").matches;
+  const mobile=window.matchMedia("(max-width: 820px)").matches;
   if(mobile){const open=!$("app").classList.contains("menu-open");$("app").classList.toggle("menu-open",open);$("menuToggle").setAttribute("aria-expanded",String(open))}
   else $("app").classList.toggle("sidebar-collapsed");
 };
