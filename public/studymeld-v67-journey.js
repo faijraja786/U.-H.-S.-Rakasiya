@@ -126,5 +126,5 @@ async function submitGoogle(){const error=document.getElementById("smEnrollError
 function interceptStartFree(event){const target=event.target?.closest?.("#navStartFree,#heroStartFree,#landingLoginBottom,.start-free-btn,[data-open-auth]");if(!target)return;event.preventDefault();event.stopImmediatePropagation();openEnrollment(null);}
 document.addEventListener("click",interceptStartFree,true);
 window.studyMeldOpenEnrollment=()=>openEnrollment(null);
-window.studyMeldCollectEnrollmentDetails=key=>openEnrollment(key);
+window.studyMeldCollectEnrollmentDetails=async key=>{await window.studyMeldBatchStore?.refresh?.();openEnrollment(key);};
 renderCatalog();
