@@ -2240,8 +2240,15 @@ app.get("/api/admin/certificate-requests", authenticate, async (req, res) => {
   try {
     await requireAdmin(req);
     const snap = await db.collection("certificateRequests").get();
-    const requests = snap.docs.map(x => ({ id: x.id, ...x.data() }))
-      .sort((a, b) => String(b.updatedAt?.toDate?.() || "").localeCompare(String(a.updatedAt?.toDate?.() || "")));
+    const requests = await Promise.all(snap.docs.map(async x => {
+      const item={id:x.id,...x.data()},[batchSnap,progressSnap,resultSnap]=await Promise.all([
+        db.collection("batches").doc(item.batchId).get(),
+        db.collection("batchLearningProgress").doc(item.uid+"_"+item.batchId).get(),
+        db.collection("batchExamResults").doc(item.uid+"_"+item.batchId).get()
+      ]);
+      const batch=batchSnap.exists?batchSnap.data():{},progress=progressSnap.exists?progressSnap.data():{},exam=resultSnap.exists?resultSnap.data():{};
+      return {...item,progress:batchProgressSummary(batch,progress),exam:{attemptCount:Number(exam.attemptCount||0),maxAttempts:Number(exam.maxAttempts||batch.maxAttempts||2),bestPercentage:Number(exam.bestPercentage??exam.percentage??0)},submissions:{practical:progress.practicalSubmission?.text||"",viva:progress.vivaSubmission?.answer||""}};
+    })).then(rows=>rows.sort((a,b)=>String(b.updatedAt?.toDate?.()||"").localeCompare(String(a.updatedAt?.toDate?.()||""))));
     const template = await db.doc("system/certificateTemplate").get();
     return res.json({ data: { requests, template: template.exists ? template.data() : null } });
   } catch (error) {
@@ -2271,6 +2278,23 @@ app.post("/api/admin/certificate-requests/:requestId/decision", authenticate, as
     const ref = db.collection("certificateRequests").doc(id), snap = await ref.get();
     if (!snap.exists) fail("not-found", "Certificate request नहीं मिला।");
     const request = snap.data();
+    if(decision==="approved"){
+      const [batchSnap,progressSnap,resultSnap]=await Promise.all([
+        db.collection("batches").doc(request.batchId).get(),
+        db.collection("batchLearningProgress").doc(request.uid+"_"+request.batchId).get(),
+        db.collection("batchExamResults").doc(request.uid+"_"+request.batchId).get()
+      ]);
+      if(!batchSnap.exists)fail("failed-precondition","Certificate batch अब उपलब्ध नहीं है।");
+      const batch=batchSnap.data(),progress=progressSnap.exists?progressSnap.data():{},exam=resultSnap.exists?resultSnap.data():{};
+      if(batch.type==="school-board"||batch.certificateEligible!==true)fail("failed-precondition","इस batch में skill certificate enabled नहीं है।");
+      const summary=batchProgressSummary(batch,progress);
+      if(!summary.allLessonsComplete)fail("failed-precondition","Certificate approval से पहले सभी syllabus lessons server पर complete होने चाहिए ("+summary.completedLessonCount+"/"+summary.lessonCount+")।");
+      if(progress.practicalSubmission?.status!=="passed")fail("failed-precondition","Practical work को Admin द्वारा Passed mark करना जरूरी है।");
+      if(progress.vivaSubmission?.status!=="passed")fail("failed-precondition","Concept viva को Admin द्वारा Passed mark करना जरूरी है।");
+      const attempts=Number(exam.attemptCount||0),maximum=Number(batch.maxAttempts||2),percentage=Number(exam.bestPercentage??exam.percentage??0);
+      if(attempts<1||attempts>2||attempts>maximum)fail("failed-precondition","Final exam attempts की सीमा अधिकतम 2 है; valid submitted result जरूरी है।");
+      if(percentage<75)fail("failed-precondition","Certificate के लिए best final-exam score कम-से-कम 75% होना चाहिए।");
+    }
     if (["approved", "declined"].includes(request.status)) {
       if (request.status === decision) return res.json({ data: { ok: true, status: request.status, verificationId: request.verificationId || null } });
       fail("failed-precondition", "यह certificate request पहले ही review हो चुका है।");
