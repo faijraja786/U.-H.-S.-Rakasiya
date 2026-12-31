@@ -541,7 +541,10 @@ function render(){
   const mobileTabs=[...tabs,["settings","Settings","settings"]];
   const managerTabs=["admin","batches","certificateapprovals","manageadmins","settings"];
   const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:isManagerRole?managerSettingsPage:studentCertificateHubPage,certificateapprovals:adminPage,manageadmins:superPage,lab:learningLabPage,education:()=>window.studyMeldWorkspacePage("education"),batches:()=>window.batchesHubPage(),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),batchclassroom:()=>window.batchClassroomPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
-  if(isManagerRole&&!managerTabs.includes(tab))tab="admin";else if(!pages[tab]||tab==="learning")tab="batches";
+  if(isManagerRole&&!managerTabs.includes(tab))tab="admin";
+  else if(isGuest&&!guestTabs.some(x=>x[0]===tab))tab="batches";
+  else if(!isGuest&&role==="student"&&tab==="jack"&&!hasSpokenEnglishBatch)tab="batches";
+  else if(!pages[tab]||tab==="learning")tab="batches";
   /* v72: persistent app shell stays visible on every tab. */
   window.studyMeldCurrentTab=tab;
   if(tab==="batches")window.studyMeldBatchStore?.refresh?.().then(()=>window.studyMeldRenderPublicCatalog?.()).catch(()=>{});
@@ -559,6 +562,17 @@ function render(){
   }
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{const next=b.dataset.tab;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();closeWorkspaceMenu()});
   (pages[tab]||homePage)().then(()=>{if(tab==="aichat")enhanceChatComposer();}).catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
+}
+async function adminOverviewPage(){
+ const batches=window.studyMeldBatchCatalog?.list?.()||[];
+ let students=0,pending=0;
+ try{const data=await call("listStudents");students=(data.students||[]).length;}catch{}
+ try{const data=await window.studyMeldBatchApi.certificateRequests();pending=(data.requests||[]).filter(x=>!["approved","declined"].includes(String(x.status||"").toLowerCase())).length;}catch{}
+ const scheduled=batches.filter(x=>x.batchMode==="scheduled-quiz"&&x.published!==false).length;
+ panel("Admin Overview",'<section class="sm-v100-admin-overview"><span class="sm-classroom-kicker">STUDYMELD AI · MANAGEMENT</span><h2>Institution Overview</h2><p>Monitor published learning batches, learner registrations, certificate reviews and scheduled quizzes.</p><div class="grid"><div class="stat"><strong>'+batches.length+'</strong><span>Total Batches</span></div><div class="stat"><strong>'+students+'</strong><span>Registered Students</span></div><div class="stat"><strong>'+pending+'</strong><span>Pending Certificate Approvals</span></div><div class="stat"><strong>'+scheduled+'</strong><span>Scheduled Quiz Batches</span></div></div><div class="overview-actions"><button type="button" id="smOverviewBatches">Manage Batches &amp; Schedule</button><button type="button" id="smOverviewCertificates">Certificate Studio &amp; Approvals</button><button type="button" id="smOverviewStaff">Manage Admins &amp; Teachers</button></div></section>');
+ $("smOverviewBatches").onclick=()=>{tab="batches";render();};
+ $("smOverviewCertificates").onclick=()=>{tab="certificateapprovals";render();};
+ $("smOverviewStaff").onclick=()=>{tab="manageadmins";render();};
 }
 async function superOverviewPage(){
   const [quizSnap,admins,students]=await Promise.all([
