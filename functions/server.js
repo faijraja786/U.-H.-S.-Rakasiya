@@ -1995,9 +1995,10 @@ function defaultBatchThumbnail(batch = {}) {
 function publicBatch(docSnap) {
   const data = docSnap.data(), custom = String(data.thumbnail || data.thumbnailUrl || "").trim();
   const thumbnail = custom || defaultBatchThumbnail({ ...data, key: docSnap.id });
-  const { quizQuestions, privateAnswers, ...publicData } = data;
-  const syllabus = data.syllabus && Array.isArray(data.syllabus.modules) ? {
-    ...data.syllabus,
+  const { quizQuestions, privateAnswers, syllabus: storedSyllabus, ...publicData } = data;
+  // Generated v102 blueprints remain admin-only until an authorized reviewer approves them.
+  const syllabus = storedSyllabus?.contentStatus === "admin-review-required" ? null : (storedSyllabus && Array.isArray(storedSyllabus.modules) ? {
+    ...storedSyllabus,
     modules: data.syllabus.modules.map(module => ({
       ...module,
       chapters: (Array.isArray(module.chapters) ? module.chapters : []).map(chapter => ({
@@ -2008,7 +2009,7 @@ function publicBatch(docSnap) {
         })
       }))
     }))
-  } : data.syllabus;
+  } : storedSyllabus);
   return { ...publicData, syllabus, thumbnail, thumbnailUrl: thumbnail, startAt: data.startAt?.toDate ? data.startAt.toDate().toISOString() : (data.startAt || null), key: docSnap.id };
 }
 function cleanBatch(input, uid) {
@@ -2179,6 +2180,28 @@ app.get("/api/admin/batches/:batchId",authenticate,async(req,res)=>{
     return res.json({data:{batch}});
   }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:500;return res.status(status).json({error:{code,message:error.message}});}
 });
+app.post("/api/admin/batches/:batchId/syllabus-approval", authenticate, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    if (!["admin", "superadmin"].includes(String(await roleOf(uid) || "").toLowerCase())) fail("permission-denied", "केवल Admin या Super Admin syllabus approve कर सकता है।");
+    const batchId = batchSafeId(req.params.batchId);
+    const ref = db.collection("batches").doc(batchId), snap = await ref.get();
+    if (!snap.exists) fail("not-found", "Batch नहीं मिला।");
+    const syllabus = snap.data().syllabus;
+    if (!syllabus || !Array.isArray(syllabus.modules) || !syllabus.modules.length) fail("failed-precondition", "Review के लिए syllabus उपलब्ध नहीं है।");
+    if (syllabus.contentStatus !== "admin-review-required") fail("failed-precondition", "यह syllabus pending admin review में नहीं है।");
+    await ref.update({
+      "syllabus.contentStatus": "approved",
+      "syllabus.reviewedBy": uid,
+      "syllabus.reviewedAt": FieldValue.serverTimestamp()
+    });
+    await recordAdminActivity(uid, "approve-syllabus", "batch", batchId, { title: snap.data().batchName || snap.data().title || "" });
+    return res.json({ data: { ok: true, batchId, contentStatus: "approved" } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "failed-precondition" ? 412 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
 app.post("/api/admin/batches", authenticate, async (req, res) => {
   try {
     const uid = await requireAdmin(req);
@@ -2206,6 +2229,8 @@ app.post("/api/admin/batches", authenticate, async (req, res) => {
       if(oldQuizId&&oldQuizId!==quizRef.id){await db.collection("quizzes").doc(oldQuizId).set({status:"archived",archivedAt:FieldValue.serverTimestamp()},{merge:true});}
       batch.quizId=quizRef.id;
     }
+    // Public catalog responses intentionally omit pending blueprints; preserve the server copy on routine edits.
+    if (previous.exists && !batch.syllabus) batch.syllabus = previous.data().syllabus || null;
     await ref.set({ ...batch, ...(previous.exists ? {} : { createdBy: uid, createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
     await recordAdminActivity(uid, previous.exists ? "update" : "create", "batch", batch.key, { title: batch.batchName || batch.title });
     return res.json({ data: { batch: { ...batch, key: batch.key, startAt: batch.startAt?.toDate ? batch.startAt.toDate().toISOString() : null } } });
