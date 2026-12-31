@@ -60,4 +60,14 @@ jobs:
           grep -q 'ensureLaunchBatchBlueprints' functions/server.js
           grep -q 'batchBlueprintSeedV102' functions/server.js
           grep -q 'Automatically detect the latest user message' functions/server.js
+          grep -q 'getBatchEnrollmentCount' functions/server.js
+          grep -q 'listTeachers' functions/server.js
+          grep -q 'removeTeacher' functions/server.js
+          grep -q 'requireBatchStarted' functions/server.js
+          grep -q 'smV102ApprovalQueue' public/app.js
+          grep -q 'smFacultyRoster' public/app.js
+          grep -q 'studyMeldCollectEnrollmentDetails' public/studymeld-v67-journey.js
+          grep -q 'sm-v102-diagram' public/ai-learning.js
+          grep -q 'smChapterSpeak' public/ai-learning.js
           ! grep -q 'data-delete-batch' public/ai-learning.js
+          ! grep -q 'data-delete-editor' public/app.js
