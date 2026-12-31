@@ -18,26 +18,6 @@ service cloud.firestore {
         && userRole() in ['admin', 'superadmin'];
     }
 
-    function studentClassMatchesQuiz(quiz) {
-      let quizClass = quiz.get('className', '');
-      let rolePath = /databases/$(database)/documents/roles/$(request.auth.uid);
-      return exists(rolePath)
-        && (
-          quizClass == ''
-          || quizClass in ['all', 'All', 'general', 'General', 'सभी']
-          || quizClass == get(rolePath).data.get('className', '')
-        );
-    }
-
-    function canReadQuizQuestions(quizId) {
-      let quiz = get(/databases/$(database)/documents/quizzes/$(quizId)).data;
-      return signedIn()
-        && (
-          isAdmin()
-          || (quiz.status == 'published' && studentClassMatchesQuiz(quiz))
-        );
-    }
-
     // USER ROLES
     match /roles/{uid} {
       allow read: if signedIn()
@@ -53,11 +33,11 @@ service cloud.firestore {
 
       allow write: if false;
 
-      // PUBLIC QUESTIONS
+      // QUIZ QUESTIONS
+      // Questions are delivered only by the authenticated startQuiz server action,
+      // which checks enrollment, class, schedule and attempt limits.
       match /publicQuestions/{questionId} {
-        // A student may read questions only for their own class (or general quizzes).
-        allow read: if canReadQuizQuestions(quizId);
-        allow write: if false;
+        allow read, write: if false;
       }
 
       // PRIVATE ANSWERS
