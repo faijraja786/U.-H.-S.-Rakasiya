@@ -266,7 +266,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"?"Teacher":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
-    if(!u.isAnonymous){try{const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,batchName:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){const batch=catalog.find(x=>x.key===pendingEnroll);if(batch&&!hydrated.some(x=>x.key===pendingEnroll)){await window.studyMeldBatchApi.enroll({batchId:pendingEnroll,studentName:u.displayName||u.email||"Student"});hydrated.push(batch);localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));}localStorage.setItem("sm-ai-active-batch",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
+    if(!u.isAnonymous){try{const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,batchName:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){sessionStorage.setItem("sm-enroll-pending-details",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
     openApp();
     const requestedTab=new URLSearchParams(location.search).get("studymeldTab");
     const sharedChallenge=new URLSearchParams(location.search).get("challenge");
@@ -276,6 +276,7 @@ onAuthStateChanged(auth,async u=>{
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["batches","aichat","lab"].includes(target))tab=target;}
     render();
+    const pendingDetails=sessionStorage.getItem("sm-enroll-pending-details");if(pendingDetails)setTimeout(()=>window.studyMeldCollectEnrollmentDetails?.(pendingDetails),0);
   }catch(e){
     console.warn("StudyMeld AI role verification is temporarily unavailable; opening the learner workspace:",e);
     role=isStudyMeldOwner(u)?"superadmin":"student";
@@ -308,6 +309,7 @@ async function showStudentProfileSetup(current,profile={}){
       $("identity").textContent=saved.displayName;$("avatarInitial").textContent=saved.displayName.charAt(0).toLocaleUpperCase("hi-IN");$("profileName").textContent=saved.displayName;
       if($("profileClass"))$("profileClass").textContent=[saved.className,board,medium].filter(Boolean).join(" • ");
       render();
+      const pendingDetails=sessionStorage.getItem("sm-enroll-pending-details");if(pendingDetails)setTimeout(()=>window.studyMeldCollectEnrollmentDetails?.(pendingDetails),0);
     }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false}
   };
 }
@@ -317,19 +319,130 @@ async function managerSettingsPage(){
  $("smManagerSignOut")?.addEventListener("click",()=>signOut(auth));
 }
 const studentTabs=[["home","Dashboard"],["progress","My Progress"],["aichat","Chat"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
+window.studyMeldCollectEnrollmentDetails=async function(batchId){
+ const current=auth.currentUser,batch=(window.studyMeldBatchCatalog?.list?.()||[]).find(x=>x.key===String(batchId));
+ if(!current||current.isAnonymous){sessionStorage.setItem("sm-pending-enroll",String(batchId));window.studyMeldRequestAuth?.("signup");return;}
+ if(!batch)return;
+ document.getElementById("smEnrollmentDetailsModal")?.remove();
+ const modal=document.createElement("div");modal.id="smEnrollmentDetailsModal";modal.className="sm-v100-enroll-backdrop";
+ modal.innerHTML='<form class="sm-v100-enroll-dialog" id="smEnrollmentDetailsForm"><button type="button" class="sm-v100-enroll-close" aria-label="Close">×</button><span class="sm-classroom-kicker">BATCH ENROLLMENT</span><h2>Complete Student Details</h2><p>'+esc(batch.batchName||batch.title||"Selected Batch")+'</p><label for="smEnrollStudentName">Student Name</label><input id="smEnrollStudentName" name="studentName" maxlength="100" required value="'+esc(window.studymeldUserProfile?.displayName||current.displayName||"")+'"><label for="smEnrollFatherName">Father&#39;s Name</label><input id="smEnrollFatherName" name="fatherName" maxlength="100" required value="'+esc(window.studymeldUserProfile?.fatherName||"")+'"><label for="smEnrollParentMobile">Parent&#39;s 10-digit Mobile Number</label><input id="smEnrollParentMobile" name="parentMobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[0-9]{10}" required value="'+esc(window.studymeldUserProfile?.parentMobile||"")+'"><label for="smEnrollCity">City / District</label><input id="smEnrollCity" name="city" maxlength="100" required value="'+esc(window.studymeldUserProfile?.city||window.studymeldUserProfile?.district||"")+'"><p id="smEnrollStatus" role="status"></p><button type="submit" class="sm-classroom-primary" id="smEnrollSubmit">Confirm Enrollment</button></form>';
+ document.body.append(modal);
+ const close=()=>modal.remove();modal.querySelector(".sm-v100-enroll-close").onclick=close;modal.addEventListener("click",e=>{if(e.target===modal)close();});
+ modal.querySelector("form").onsubmit=async event=>{
+  event.preventDefault();const form=event.currentTarget,status=modal.querySelector("#smEnrollStatus"),button=modal.querySelector("#smEnrollSubmit");
+  const data={batchId:String(batchId),studentName:form.studentName.value.trim(),fatherName:form.fatherName.value.trim(),parentMobile:form.parentMobile.value.replace(/\D/g,""),city:form.city.value.trim()};
+  if(data.studentName.length<2||data.fatherName.length<2||!/^\d{10}$/.test(data.parentMobile)||data.city.length<2){status.textContent="सभी विवरण सही भरें। Parent mobile ठीक 10 digits होना चाहिए।";return;}
+  button.disabled=true;status.textContent="Enrollment सुरक्षित रूप से save हो रहा है…";
+  try{
+   const result=await window.studyMeldBatchApi.enroll(data),saved=result.enrollment||{},all=window.studyMeldBatchContext?.list?.()||[];
+   const enrolled={...batch,...saved,key:String(batchId),batchName:batch.batchName||batch.title};
+   const next=all.filter(x=>x.key!==String(batchId));next.push(enrolled);
+   localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(next));localStorage.setItem("sm-ai-active-batch",String(batchId));
+   window.dispatchEvent(new CustomEvent("studymeld:batchchange",{detail:{batch:enrolled}}));sessionStorage.removeItem("sm-enroll-pending-details");close();tab="batchclassroom";render();
+  }catch(error){status.textContent=error.message;button.disabled=false;}
+ };
+};
 function closeWorkspaceMenu(){
   $("app").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
 }
 
-function learningLabPage(){
+async function learningLabPage(){
  const view=$("view");
- view.innerHTML='<section class="sm3d-lab"><header><span class="sm-classroom-kicker">INTERACTIVE SCIENCE EXPLORER</span><h1>◉ 3D Learning Lab</h1><p>Explore simplified visual models and switch between learning concepts.</p></header><div class="sm3d-lab-grid"><div class="sm3d-stage" id="sm3dStage"><div class="sm3d-orbit sm3d-orbit-a"><i></i></div><div class="sm3d-orbit sm3d-orbit-b"><i></i></div><div class="sm3d-core" id="sm3dCore">ATOM</div></div><section class="sm3d-info"><label for="sm3dClass">Class 6–12 concept level</label><select id="sm3dClass"><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option></select><label for="sm3dModel">Choose a model</label><select id="sm3dModel"><option value="atom">Atomic structure</option><option value="solar">Solar system</option><option value="cell">Cell structure</option></select><h2 id="sm3dTitle">Atomic structure</h2><p id="sm3dDescription">A simplified nucleus and electron-orbit illustration, not a scale-accurate physical model.</p><button type="button" id="sm3dRotate" class="sm-classroom-primary">Pause rotation</button><p class="sm3d-note">Use this model to build intuition, then ask Chat for a detailed explanation.</p><button type="button" id="sm3dChat" class="sm-classroom-secondary">Ask Chat about this model →</button></section></div></section>';
- const stage=$("sm3dStage"),core=$("sm3dCore"),title=$("sm3dTitle"),description=$("sm3dDescription"),select=$("sm3dModel"),rotate=$("sm3dRotate"),classSelect=$("sm3dClass");classSelect.onchange=()=>{description.textContent="Selected learning level: "+classSelect.value+". "+models[select.value][1];};
- const models={atom:["Atomic structure","A simplified nucleus and electron-orbit illustration, not a scale-accurate physical model.","ATOM"],solar:["Solar system","The Sun and planetary orbital paths are simplified; distances and sizes are not to scale.","SUN"],cell:["Cell structure","A simplified cell illustration showing a membrane, cytoplasm and nucleus; organelles are not to scale.","CELL"]};
- select.onchange=()=>{const m=models[select.value];title.textContent=m[0];description.textContent=m[1];core.textContent=m[2];stage.dataset.model=select.value;};
- let paused=false;rotate.onclick=()=>{paused=!paused;stage.classList.toggle("is-paused",paused);rotate.textContent=paused?"Resume rotation":"Pause rotation";};
- $("sm3dChat").onclick=()=>{sessionStorage.setItem("sm_ai_prefill","Explain the "+models[select.value][0]+" model step by step in simple language, including what the visual represents and its limitations.");window.studyMeldNavigate?.("aichat");};
+ view.innerHTML='<section class="sm3d-lab sm3d-lab-v100"><header><span class="sm-classroom-kicker">INTERACTIVE SCIENCE &amp; MATHEMATICS</span><h1>3D Learning Lab</h1><p>Choose your class, explore a model, rotate it and ask the AI Teacher to explain the concept.</p></header><div class="sm3d-lab-grid"><div class="sm3d-stage sm3d-three-stage" id="sm3dStage"><div class="sm3d-loading" id="sm3dLoading">Loading interactive 3D model…</div></div><section class="sm3d-info"><label for="sm3dClass">Select Class</label><select id="sm3dClass"><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option></select><label for="sm3dModel">Science &amp; Maths Model</label><select id="sm3dModel"></select><h2 id="sm3dTitle">Interactive model</h2><p id="sm3dDescription">A simplified learning model. Dimensions and motion may not represent physical scale.</p><div class="sm3d-control-row"><button type="button" id="sm3dRotate" class="sm-classroom-primary">Pause auto-rotate</button><button type="button" id="sm3dReset" class="sm-classroom-secondary">Reset view</button></div><label for="sm3dZoom">Model scale</label><input id="sm3dZoom" type="range" min="0.65" max="1.65" step="0.05" value="1"><button type="button" id="sm3dExplain" class="sm-classroom-secondary">AI Concept Explainer</button><p class="sm3d-note">Drag to rotate · Scroll or use the scale slider to zoom · Use Reset view to restore the model.</p></section></div></section>';
+ const stage=$("sm3dStage"),classSelect=$("sm3dClass"),modelSelect=$("sm3dModel"),title=$("sm3dTitle"),description=$("sm3dDescription"),rotate=$("sm3dRotate"),reset=$("sm3dReset"),zoom=$("sm3dZoom"),loading=$("sm3dLoading");
+ const catalogue=[
+  {id:"solar",name:"Solar System & Planetary Orbits",classes:[6,7,8],description:"The Sun and planetary paths are simplified; orbital distances and planet sizes are not to scale."},
+  {id:"geometry",name:"3D Geometry: Cube, Sphere, Cone & Cylinder",classes:[6,7,8],description:"Compare common solids and connect their 3D shapes to surface area and volume."},
+  {id:"matter",name:"States of Matter & Molecular Motion",classes:[6,7,8],description:"Particle arrangements illustrate solid, liquid and gas states; particle sizes are illustrative."},
+  {id:"cell",name:"Human Cell & Plant Cell",classes:[6,7,8],description:"Explore a simplified cell membrane, nucleus and organelles."},
+  {id:"atom",name:"Bohr's Atomic Structure",classes:[9,10],description:"A simplified atomic model showing a nucleus and electron shells; it is not a scale model."},
+  {id:"optics",name:"Reflection & Refraction of Light",classes:[9,10],description:"A simplified optical setup for discussing lenses, mirrors and ray paths."},
+  {id:"carbon",name:"Carbon, Covalent Bonds & Diamond Lattice",classes:[9,10],description:"Connected atoms represent covalent bonding and a simplified carbon lattice."},
+  {id:"magnetic",name:"Magnetic Field Lines & Solenoid",classes:[9,10],description:"Field loops and a coil are illustrative representations of magnetic fields."},
+  {id:"dna",name:"DNA Double Helix",classes:[11,12],description:"Two strands and connecting base-pair rungs form a simplified DNA double helix."},
+  {id:"vsepr",name:"Molecular Geometry (VSEPR)",classes:[11,12],description:"A central atom and surrounding atoms illustrate common molecular arrangements."},
+  {id:"projectile",name:"Projectile Motion",classes:[11,12],description:"A curved trajectory illustrates horizontal and vertical components of motion."},
+  {id:"waves",name:"Wave Interference",classes:[11,12],description:"Wave curves help compare constructive and destructive interference."},
+  {id:"induction",name:"Electromagnetic Induction",classes:[11,12],description:"A magnet and coil illustrate the idea of changing magnetic flux."},
+  {id:"vectors",name:"3D Vectors & Components",classes:[11,12],description:"Three-dimensional arrows illustrate vector direction and components."},
+  {id:"neural",name:"Neural Network",classes:[11,12],description:"Connected nodes illustrate layers in a simplified neural network."},
+  {id:"logic",name:"Logic Gates & Digital Circuits",classes:[11,12],description:"A simplified circuit layout introduces AND, OR and NOT logic."}
+ ];
+ const classNumber=()=>Number(String(classSelect.value).replace(/\D/g,""))||6;
+ const fillModels=()=>{const allowed=catalogue.filter(x=>x.classes.includes(classNumber()));modelSelect.innerHTML=allowed.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join("");return allowed[0];};
+ let THREE=null,renderer=null,scene=null,camera=null,root=null,raf=0,drag=false,lastX=0,lastY=0,auto=true,scale=1,disposed=false;
+ const materials={};
+ const mat=(color,roughness=.55)=>{const key=color+":"+roughness;return materials[key]||(materials[key]=new THREE.MeshStandardMaterial({color,roughness,metalness:.12}));};
+ const sphere=(group,x,y,z,r,color)=>{const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),mat(color));mesh.position.set(x,y,z);group.add(mesh);return mesh;};
+ const tube=(group,points,color,r=.025)=>{const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],p[1],p[2])));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(32,points.length*5),r,8,false),mat(color));group.add(mesh);return mesh;};
+ const ring=(group,r,color,rotation=[0,0,0],tubeRadius=.025)=>{const mesh=new THREE.Mesh(new THREE.TorusGeometry(r,tubeRadius,10,80),mat(color));mesh.rotation.set(...rotation);group.add(mesh);return mesh;};
+ const rod=(group,a,b,color,r=.025)=>{const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),dir=end.clone().sub(start),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dir.length(),12),mat(color));mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());group.add(mesh);return mesh;};
+ function buildModel(id){
+  if(root){scene.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  root=new THREE.Group();scene.add(root);
+  if(id==="solar"){
+   sphere(root,0,0,0,.52,0xf59e0b);
+   [0.9,1.35,1.85,2.35,2.9,3.4].forEach((r,i)=>{ring(root,r,0x64748b,[Math.PI/2,0,0],.009);const a=i*.9;sphere(root,Math.cos(a)*r,0,Math.sin(a)*r,.09+i*.012,[0x38bdf8,0xd97706,0x16a34a,0xb45309,0xfacc15,0x60a5fa][i]);});
+  }else if(id==="geometry"){
+   const cube=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),mat(0x0d9488));cube.position.set(-1.25,0,0);root.add(cube);
+   sphere(root,0,0,0,.53,0x0ea5e9);
+   const cone=new THREE.Mesh(new THREE.ConeGeometry(.48,1,32),mat(0x8b5cf6));cone.position.x=1.2;root.add(cone);
+   const cylinder=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,1,32),mat(0xf59e0b));cylinder.position.set(2.35,0,0);root.add(cylinder);
+  }else if(id==="matter"){
+   [-1.7,0,1.7].forEach((offset,state)=>{for(let x=0;x<3;x++)for(let y=0;y<3;y++)for(let z=0;z<2;z++){const jitter=state===2?(Math.random()-.5)*.55:state===1?(Math.random()-.5)*.18:0;sphere(root,offset+(x-1)*.32+jitter,(y-1)*.32+jitter,(z-.5)*.32+jitter,.09,[0x0d9488,0x0ea5e9,0xf59e0b][state]);}});
+  }else if(id==="cell"){
+   const outer=new THREE.Mesh(new THREE.SphereGeometry(1.55,32,24),new THREE.MeshStandardMaterial({color:0x86efac,transparent:true,opacity:.22,roughness:.3}));root.add(outer);ring(root,1.55,0x059669,[0,0,0],.035);sphere(root,0,0,0,.48,0x7c3aed);[[.7,.5,.2],[-.8,.2,.4],[.4,-.8,-.4],[-.5,-.6,-.5],[.9,-.4,-.2]].forEach(p=>sphere(root,...p,.15,0xf59e0b));
+  }else if(id==="atom"){
+   sphere(root,0,0,0,.42,0xf97316);[.85,1.3,1.75].forEach((r,i)=>{ring(root,r,0x0ea5e9,[i*.75,Math.PI/2-i*.35,0],.018);sphere(root,r,0,0,.11,0x2563eb);});
+  }else if(id==="optics"){
+   const lens=new THREE.Mesh(new THREE.SphereGeometry(.8,32,24),new THREE.MeshStandardMaterial({color:0x38bdf8,transparent:true,opacity:.38}));lens.scale.set(.3,1.15,1.15);root.add(lens);[-2,-1.5,-1,-.5,.5,1,1.5,2].forEach(y=>tube(root,[[-2.7,y,0],[-.3,y,0],[2.7,y*-.45,0]],0xf59e0b,.018));rod(root,[-.3,-1.5,0],[-.3,1.5,0],0x0f766e,.035);
+  }else if(id==="carbon"){
+   const pts=[[0,1,0],[1,0,0],[-1,0,0],[0,-1,0],[0,0,1],[0,0,-1]];pts.forEach((p,i)=>sphere(root,...p,.18,0x374151));pts.forEach(p=>rod(root,[0,0,0],p,0x0d9488,.035));sphere(root,0,0,0,.18,0xf59e0b);
+  }else if(id==="magnetic"||id==="induction"){
+   const coil=id==="induction";for(let i=0;i<8;i++)ring(root,coil?.72:.8,coil?0x0ea5e9:0x7c3aed,[0,Math.PI/2,0],[.035][0]);if(coil){const bar=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,2,24),mat(0xef4444));bar.rotation.z=Math.PI/2;root.add(bar);}else{const bar=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,1.8,24),mat(0x64748b));bar.rotation.z=Math.PI/2;root.add(bar);}
+  }else if(id==="dna"){
+   const a=[],b=[];for(let i=0;i<60;i++){const t=i/59*Math.PI*5,y=(i/59-.5)*3.8,p1=[Math.cos(t)*.7,y,Math.sin(t)*.7],p2=[Math.cos(t+Math.PI)*.7,y,Math.sin(t+Math.PI)*.7];a.push(p1);b.push(p2);if(i%4===0)rod(root,p1,p2,0xf59e0b,.018);sphere(root,...p1,.07,0x0d9488);sphere(root,...p2,.07,0x2563eb);}tube(root,a,0x0d9488,.035);tube(root,b,0x2563eb,.035);
+  }else if(id==="vsepr"){
+   sphere(root,0,0,0,.23,0xf59e0b);[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1]].forEach(p=>{const q=p.map(v=>v*1.25);rod(root,[0,0,0],q,0x64748b,.025);sphere(root,...q,.2,0x0ea5e9);});
+  }else if(id==="projectile"||id==="waves"){
+   const pts=[];for(let i=0;i<=70;i++){const x=(i/70-.5)*4.5,y=id==="waves"?Math.sin(i/70*Math.PI*5)*.55:1.3-(i/70)*2.6-((i/70-.5)**2)*-0.0;pts.push([x,y,0]);}tube(root,pts,id==="waves"?0x0ea5e9:0x059669,.04);sphere(root,-2.25,1.3,0,.13,0xf59e0b);
+   if(id==="waves"){const pts2=pts.map(p=>[p[0],-p[1],0]);tube(root,pts2,0x8b5cf6,.035);}
+  }else if(id==="vectors"){
+   const origin=new THREE.Vector3(0,0,0);[[2,0,0],[0,2,0],[0,0,2],[1.4,1.4,1.4]].forEach((p,i)=>root.add(new THREE.ArrowHelper(new THREE.Vector3(...p).normalize(),origin,new THREE.Vector3(...p).length(),[0x059669,0x0ea5e9,0x8b5cf6,0xf59e0b][i],.22,.12)));
+  }else if(id==="neural"||id==="logic"){
+   const layers=id==="logic"?[2,2,1]:[3,4,3,2],nodes=[];let x=-1.8;
+   layers.forEach((count,li)=>{const layer=[];for(let i=0;i<count;i++){const p=[x,(i-(count-1)/2)*.7,0];layer.push(p);sphere(root,...p,.16,[0x059669,0x0ea5e9,0x8b5cf6,0xf59e0b][li%4]);}nodes.push(layer);x+=layers.length===1?0:3.6/(layers.length-1);});
+   for(let li=0;li<nodes.length-1;li++)nodes[li].forEach(p=>nodes[li+1].forEach(q=>rod(root,p,q,0x94a3b8,.012)));
+  }
+  root.scale.setScalar(scale);
+ }
+ try{
+  THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+  if(disposed||!stage.isConnected)return;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xf4fbf7);
+  camera=new THREE.PerspectiveCamera(45,stage.clientWidth/Math.max(1,stage.clientHeight),.1,100);camera.position.set(4.4,3.2,6.2);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(stage.clientWidth,stage.clientHeight);stage.innerHTML="";stage.append(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x94a3b8,2));const light=new THREE.DirectionalLight(0xffffff,2.1);light.position.set(4,6,5);scene.add(light);
+  const floor=new THREE.GridHelper(8,16,0xd1fae5,0xe2e8f0);floor.position.y=-1.65;scene.add(floor);
+  const first=fillModels();modelSelect.value=first.id;title.textContent=first.name;description.textContent=first.description;buildModel(first.id);
+  const resize=()=>{if(!renderer||!camera)return;const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(stage);
+  const down=e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);};const move=e=>{if(!drag||!root)return;root.rotation.y+=(e.clientX-lastX)*.008;root.rotation.x+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY;};const up=()=>{drag=false;};const wheel=e=>{e.preventDefault();scale=Math.max(.65,Math.min(1.65,scale+(e.deltaY<0?.06:-.06)));zoom.value=String(scale);if(root)root.scale.setScalar(scale);};
+  renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);renderer.domElement.addEventListener("wheel",wheel,{passive:false});
+  const animate=()=>{if(disposed||!stage.isConnected)return;raf=requestAnimationFrame(animate);if(auto&&root)root.rotation.y+=.003;renderer.render(scene,camera);};animate();
+  window.studyMeldLabDispose=()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();renderer?.dispose();renderer?.domElement?.remove();window.studyMeldLabDispose=null;};
+  modelSelect.addEventListener("change",()=>{const m=catalogue.find(x=>x.id===modelSelect.value);if(!m)return;title.textContent=m.name;description.textContent=m.description;scale=1;zoom.value="1";buildModel(m.id);});
+  classSelect.addEventListener("change",()=>{const m=fillModels();if(m){title.textContent=m.name;description.textContent=m.description;scale=1;zoom.value="1";buildModel(m.id);}});
+  rotate.onclick=()=>{auto=!auto;rotate.textContent=auto?"Pause auto-rotate":"Resume auto-rotate";};
+  reset.onclick=()=>{if(root){root.rotation.set(0,0,0);scale=1;root.scale.setScalar(1);}camera.position.set(4.4,3.2,6.2);camera.lookAt(0,0,0);zoom.value="1";};
+  zoom.oninput=()=>{scale=Number(zoom.value);if(root)root.scale.setScalar(scale);};
+  $("sm3dExplain").onclick=()=>{const m=catalogue.find(x=>x.id===modelSelect.value);sessionStorage.setItem("sm_ai_prefill","Teach me "+m.name+" for "+classSelect.value+". Explain the concept, what this 3D model represents, its limitations, and give me three practice questions in my selected language.");window.studyMeldNavigate?.("aichat");};
+ }catch(error){
+  loading?.remove();stage.innerHTML='<div class="sm3d-fallback"><b>3D preview is unavailable in this browser.</b><p>Try a current Chrome or Edge browser with WebGL enabled. You can still ask the AI Teacher to explain the selected topic.</p></div>';
+  const first=fillModels();if(first){title.textContent=first.name;description.textContent=first.description;}
+  classSelect.onchange=()=>{const m=fillModels();if(m){title.textContent=m.name;description.textContent=m.description;}};
+  $("sm3dExplain").onclick=()=>{const m=catalogue.find(x=>x.id===modelSelect.value)||first;sessionStorage.setItem("sm_ai_prefill","Explain "+m.name+" for "+classSelect.value+" in simple language.");window.studyMeldNavigate?.("aichat");};
+ }
 }
 
 async function studentCertificateHubPage(){
@@ -424,7 +537,18 @@ function enhanceChatComposer(){
  const toolbar=root.closest(".ef-chat-main")?.querySelector(".ef-chat-toolbar");
  const languagePill=toolbar?.querySelector("#smChatLanguage")?.closest("label"),modelPill=toolbar?.querySelector("#smwChatModel")?.closest("label");
  if(languagePill)actions.append(languagePill);if(modelPill)actions.append(modelPill);
- if(stop)actions.append(stop);actions.append(send);bar.append(tools,actions);if(toolbar)toolbar.hidden=true;
+ const voiceToggle=document.createElement("button");voiceToggle.type="button";voiceToggle.className="sm-v100-voice-toggle";voiceToggle.textContent="Voice Teacher: Off";voiceToggle.setAttribute("aria-pressed","false");
+ const listenButton=document.createElement("button");listenButton.type="button";listenButton.className="sm-v100-voice-listen";listenButton.textContent="Listen";
+ const speedSelect=document.createElement("select");speedSelect.className="sm-v100-voice-speed";speedSelect.setAttribute("aria-label","Speech speed");speedSelect.innerHTML='<option value="1">1x</option><option value="1.25">1.25x</option>';
+ let autoSpeak=false,lastAssistantAnswer=root.closest(".ef-chat-main")?.querySelector("#tutorChat .ef-ai-message:last-child .ef-message-body")?.textContent||"",speaking=false;
+ const speechAvailable=Boolean("speechSynthesis" in window&&"SpeechSynthesisUtterance" in window);
+ voiceToggle.disabled=!speechAvailable;listenButton.disabled=!speechAvailable;speedSelect.disabled=!speechAvailable;
+ const stopSpeech=()=>{if(speechAvailable)window.speechSynthesis.cancel();speaking=false;listenButton.textContent="Listen";};
+ const speak=text=>{if(!speechAvailable||!text)return;stopSpeech();const utterance=new SpeechSynthesisUtterance(String(text).replace(/<[^>]*>/g," ").replace(/[*_#`]/g," ").replace(/\\s+/g," ").trim());const language=$("smChatLanguage")?.value||"Hindi";utterance.lang=({Hindi:"hi-IN",English:"en-IN",Hinglish:"hi-IN",Maithili:"hi-IN",Bhojpuri:"hi-IN",Magahi:"hi-IN"})[language]||"hi-IN";utterance.rate=Number(speedSelect.value)||1;const voices=window.speechSynthesis.getVoices();const voice=voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.slice(0,2)));if(voice)utterance.voice=voice;utterance.onstart=()=>{speaking=true;listenButton.textContent="Pause";};utterance.onend=()=>{speaking=false;listenButton.textContent="Listen";};utterance.onerror=()=>{speaking=false;listenButton.textContent="Listen";};window.speechSynthesis.speak(utterance);};
+ voiceToggle.onclick=()=>{autoSpeak=!autoSpeak;voiceToggle.textContent="Voice Teacher: "+(autoSpeak?"On":"Off");voiceToggle.setAttribute("aria-pressed",String(autoSpeak));if(!autoSpeak)stopSpeech();};
+ listenButton.onclick=()=>{if(speaking){window.speechSynthesis.pause();speaking=false;listenButton.textContent="Resume";}else if(window.speechSynthesis.paused){window.speechSynthesis.resume();speaking=true;listenButton.textContent="Pause";}else speak(lastAssistantAnswer);};
+ window.addEventListener("studymeld:assistant-answer",event=>{lastAssistantAnswer=String(event.detail?.text||"");if(autoSpeak&&lastAssistantAnswer)speak(lastAssistantAnswer);});
+ if(stop)actions.append(stop);actions.append(voiceToggle,listenButton,speedSelect,send);bar.append(tools,actions);if(toolbar)toolbar.hidden=true;
  root.insertBefore(question,root.firstChild);root.append(bar);
  plus.onclick=()=>{menu.hidden=!menu.hidden;plus.setAttribute("aria-expanded",String(!menu.hidden));};
  document.addEventListener("click",e=>{if(!menuWrap.contains(e.target))close();});
@@ -437,6 +561,7 @@ function enhanceChatComposer(){
 }
 
 function render(){
+  if(tab!=="lab")window.studyMeldLabDispose?.();
   if(tab!=="jack"&&window.jackTenTimer){clearInterval(window.jackTenTimer);window.jackTenTimer=null;}
   if(tab!=="textbook"&&activeQrStop){activeQrStop();activeQrStop=null;}
   const premiumAction=$("premiumTopAction");
@@ -444,16 +569,24 @@ function render(){
   const enrolledBatches=window.studyMeldBatchContext.list(),isGuest=Boolean(user?.isAnonymous||!isAuthenticated());
   const isManagerRole=["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase())||String(user?.email||"").toLowerCase()==="faijraja28@gmail.com";
   window.studyMeldIsManagerRole=()=>["admin","superadmin","headteacher"].includes(String(window.studymeldUserRole||role||"").toLowerCase())||String(auth.currentUser?.email||"").toLowerCase()==="faijraja28@gmail.com";
-  const tabs=isManagerRole?[["admin","Admin Control Center","shield"],["batches","Manage Batches","layers"],["certificateapprovals","Certificate Approvals","award"],["manageadmins","Manage Admins","users"]]:[["home","Dashboard","home"],["batches","Batches","book"],["aichat","Chat","chat"],["lab","3D Learning Lab","atom"],["leaderboard","Leaderboard","trophy"],["planner","Study Planner","calendar"],["cards","Flashcards","layers"],["doubts","Ask a Doubt","help"]];
+  const hasSpokenEnglishBatch=enrolledBatches.some(b=>/spoken\\s*english/i.test(String(b.skill||b.subject||b.batchName||b.title||"")));
+  const guestTabs=[["home","Dashboard","home"],["batches","Batches","book"],["aichat","Chat","chat"],["lab","3D Learning Lab","atom"],["leaderboard","Leaderboard","trophy"],["planner","Study Planner","calendar"],["cards","Flashcards","layers"],["doubts","Ask a Doubt","help"]];
+  const learnerTabs=[["home","Dashboard","home"],["batches","Batches","book"],["aichat","Chat","chat"],["lab","3D Learning Lab","atom"],["quiz","Online Tests","book"],["notes","Study Notes","book"],["pyq","Previous Year Papers","book"],["progress","My Progress","award"],["leaderboard","Leaderboard","trophy"],["planner","Study Planner","calendar"],["cards","Flashcards","layers"],["doubts","Ask a Doubt","help"],...(hasSpokenEnglishBatch?[["jack","Jack Spoken English","chat"]]:[])];
+  const tabs=isManagerRole?[["admin","Admin Overview","shield"],["batches","Manage Batches & Schedule","layers"],["certificateapprovals","Certificate Studio & Approvals","award"],["manageadmins","Manage Admins & Teachers","users"]]:(isGuest?guestTabs:learnerTabs);
   const navSvg=key=>{const paths={home:'<path d="m3 10 9-7 9 7v10H4z"/><path d="M9 21v-7h6v7"/>',layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',book:'<path d="M4 4h16v17H6a2 2 0 0 1-2-2z"/><path d="M4 17a2 2 0 0 1 2-2h14M8 8h8M8 11h8"/>',chat:'<path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l2-4.5A8.5 8.5 0 1 1 21 11.5z"/>',atom:'<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(60 12 12)"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 13v5M8 21h8M9 18h6"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',award:'<circle cx="12" cy="8" r="5"/><path d="m8 12-1 9 5-2 5 2-1-9"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6"/>',shield:'<path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.6c-1.1 1.1-2 1.5-2 3M12 17h.01"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.3 1a7 7 0 0 0-2.6-1.5L13.7 2h-3.4l-.4 3a7 7 0 0 0-2.6 1.5L5 5.5 3 9l2 1.5a7 7 0 0 0 0 3L3 15l2 3.5 2.3-1a7 7 0 0 0 2.6 1.5l.4 3h3.4l.4-3a7 7 0 0 0 2.6-1.5l2.3 1 2-3.5z'};return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key]||paths.layers}</svg>`;};
   const mobileTabs=[...tabs,["settings","Settings","settings"]];
   const managerTabs=["admin","batches","certificateapprovals","manageadmins","settings"];
   const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:isManagerRole?managerSettingsPage:studentCertificateHubPage,certificateapprovals:adminPage,manageadmins:superPage,lab:learningLabPage,education:()=>window.studyMeldWorkspacePage("education"),batches:()=>window.batchesHubPage(),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),batchclassroom:()=>window.batchClassroomPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
-  if(isManagerRole&&!managerTabs.includes(tab))tab="admin";else if(!pages[tab]||tab==="learning")tab="batches";
+  const restrictedManagementTabs=["admin","certificateapprovals","manageadmins","super","memberships","activity","analytics","overview","pyqdiscover","courseadmin","notesupload","pyqupload"];
+  if(isManagerRole&&!managerTabs.includes(tab))tab="admin";
+  else if(!isManagerRole&&restrictedManagementTabs.includes(tab))tab="batches";
+  else if(isGuest&&tab!=="settings"&&!guestTabs.some(x=>x[0]===tab))tab="batches";
+  else if(!isGuest&&role==="student"&&tab==="jack"&&!hasSpokenEnglishBatch)tab="batches";
+  else if(!pages[tab]||tab==="learning")tab="batches";
   /* v72: persistent app shell stays visible on every tab. */
   window.studyMeldCurrentTab=tab;
   if(tab==="batches")window.studyMeldBatchStore?.refresh?.().then(()=>window.studyMeldRenderPublicCatalog?.()).catch(()=>{});
-  const viewTitles={home:"Dashboard",batches:isManagerRole?"Manage Batches":"Batches",aichat:"Chat",lab:"3D Learning Lab",leaderboard:"Leaderboard",planner:"Study Planner",cards:"Flashcards",doubts:"Ask a Doubt",settings:"Settings",admin:"Admin Control Center",certificateapprovals:"Certificate Approvals",manageadmins:"Manage Admins"};
+  const viewTitles={home:"Dashboard",batches:isManagerRole?"Manage Batches & Schedule":"Batches",aichat:"Chat",lab:"3D Learning Lab",leaderboard:"Leaderboard",planner:"Study Planner",cards:"Flashcards",doubts:"Ask a Doubt",settings:"Settings",admin:"Admin Overview",certificateapprovals:"Certificate Studio & Approvals",manageadmins:"Manage Admins & Teachers"};
   const activeTitle=viewTitles[tab]||"StudyMeld AI";
   const topTitle=document.querySelector(".topbar-title strong");if(topTitle)topTitle.textContent=activeTitle;
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+navSvg(x[2])+'</span><span>'+x[1]+'</span></button>').join("");
@@ -467,6 +600,17 @@ function render(){
   }
   $("nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{const next=b.dataset.tab;if(next==="newchat"){sessionStorage.setItem("sm_ai_new_chat","1");tab="aichat";}else tab=next;render();closeWorkspaceMenu()});
   (pages[tab]||homePage)().then(()=>{if(tab==="aichat")enhanceChatComposer();}).catch(e=>panel("Error",'<p class="error">'+esc(e.message)+"</p>"));
+}
+async function adminOverviewPage(){
+ const batches=window.studyMeldBatchCatalog?.list?.()||[];
+ let students=0,pending=0;
+ try{const data=await call("listStudents");students=(data.students||[]).length;}catch{}
+ try{const data=await window.studyMeldBatchApi.certificateRequests();pending=(data.requests||[]).filter(x=>!["approved","declined"].includes(String(x.status||"").toLowerCase())).length;}catch{}
+ const scheduled=batches.filter(x=>x.batchMode==="scheduled-quiz"&&x.published!==false).length;
+ panel("Admin Overview",'<section class="sm-v100-admin-overview"><span class="sm-classroom-kicker">STUDYMELD AI · MANAGEMENT</span><h2>Institution Overview</h2><p>Monitor published learning batches, learner registrations, certificate reviews and scheduled quizzes.</p><div class="grid"><div class="stat"><strong>'+batches.length+'</strong><span>Total Batches</span></div><div class="stat"><strong>'+students+'</strong><span>Registered Students</span></div><div class="stat"><strong>'+pending+'</strong><span>Pending Certificate Approvals</span></div><div class="stat"><strong>'+scheduled+'</strong><span>Scheduled Quiz Batches</span></div></div><div class="overview-actions"><button type="button" id="smOverviewBatches">Manage Batches &amp; Schedule</button><button type="button" id="smOverviewCertificates">Certificate Studio &amp; Approvals</button><button type="button" id="smOverviewStaff">Manage Admins &amp; Teachers</button></div></section>');
+ $("smOverviewBatches").onclick=()=>{tab="batches";render();};
+ $("smOverviewCertificates").onclick=()=>{tab="certificateapprovals";render();};
+ $("smOverviewStaff").onclick=()=>{tab="manageadmins";render();};
 }
 async function superOverviewPage(){
   const [quizSnap,admins,students]=await Promise.all([

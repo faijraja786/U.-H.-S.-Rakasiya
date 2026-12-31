@@ -1815,17 +1815,21 @@ function launchBatches() {
   return [...exam, ...skill];
 }
 async function ensureLaunchBatches() {
-  const lockRef = db.doc("system/batchCatalogSeedV81");
+  const lockRef = db.doc("system/batchCatalogSeedV100");
   await db.runTransaction(async tx => {
     const lock = await tx.get(lockRef);
     if (lock.exists && lock.data().completed) return;
-    const existing = await tx.get(db.collection("batches").limit(1));
-    if (!existing.empty) { tx.set(lockRef, { completed: true, skipped: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true }); return; }
-    for (const batch of launchBatches()) {
+    const official = launchBatches();
+    const refs = official.map(batch => db.collection("batches").doc(batch.key));
+    const existing = await Promise.all(refs.map(ref => tx.get(ref)));
+    let inserted = 0;
+    official.forEach((batch, index) => {
+      if (existing[index].exists) return;
       const { key, ...data } = batch;
-      tx.set(db.collection("batches").doc(key), { ...data, key, createdAt: FieldValue.serverTimestamp(), seededBy: "system-v81" });
-    }
-    tx.set(lockRef, { completed: true, count: 34, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      tx.set(refs[index], { ...data, key, createdAt: FieldValue.serverTimestamp(), seededBy: "system-v100" });
+      inserted++;
+    });
+    tx.set(lockRef, { completed: true, count: official.length, inserted, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
 }
 function batchSafeId(value) {
@@ -1994,13 +1998,17 @@ app.post("/api/batches/enroll", authenticate, async (req, res) => {
     const d = req.body?.data || req.body || {}, batchId = batchSafeId(d.batchId);
     const batchSnap = await db.collection("batches").doc(batchId).get();
     if (!batchSnap.exists || batchSnap.data().published !== true) fail("not-found", "यह batch अब उपलब्ध नहीं है।");
-    const studentName = String(d.studentName || req.user.name || "").trim().slice(0, 100);
+    const studentName = String(d.studentName || req.user.name || "").trim().replace(/\s+/g," ").slice(0, 100);
+    const fatherName = String(d.fatherName || "").trim().replace(/\s+/g," ").slice(0, 100);
+    const parentMobile = String(d.parentMobile || "").replace(/\D/g, "");
+    const city = String(d.city || "").trim().replace(/\s+/g," ").slice(0, 100);
     if (studentName.length < 2) fail("invalid-argument", "Student name जरूरी है।");
+    if (fatherName.length < 2) fail("invalid-argument", "Father's name जरूरी है।");
+    if (!/^\d{10}$/.test(parentMobile)) fail("invalid-argument", "Parent mobile number ठीक 10 digits का होना चाहिए।");
+    if (city.length < 2) fail("invalid-argument", "City / District जरूरी है।");
     const enrollment = {
       uid, batchId, batchTitle: String(batchSnap.data().batchName || batchSnap.data().title || "").slice(0, 160),
-      studentName, fatherName: String(d.fatherName || "").trim().slice(0, 100),
-      parentMobile: String(d.parentMobile || "").replace(/\D/g, "").slice(0, 15),
-      city: String(d.city || "").trim().slice(0, 100),
+      studentName, fatherName, parentMobile, city,
       enrolledAt: FieldValue.serverTimestamp(), status: "active"
     };
     const ref = db.collection("batchEnrollments").doc(uid + "_" + batchId);
