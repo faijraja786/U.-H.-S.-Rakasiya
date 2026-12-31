@@ -523,7 +523,7 @@ function enhanceChatComposer(){
  root.dataset.sm69Enhanced="1";
  root.closest(".ef-chat-page")?.querySelector(".ef-chat-test-launch")?.remove();
  const menuWrap=document.createElement("div");menuWrap.className="sm69-plus-wrap";
- const plus=document.createElement("button");plus.type="button";plus.className="sm69-plus";plus.textContent="+";
+ const plus=document.createElement("button");plus.type="button";plus.className="sm69-plus";plus.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
  plus.setAttribute("aria-label","Add a file, image or handwritten answer");plus.setAttribute("aria-expanded","false");
  const menu=document.createElement("div");menu.className="sm69-plus-menu";menu.hidden=true;
  const item=(label,action)=>{const b=document.createElement("button");b.type="button";b.className="sm69-plus-item";b.textContent=label;b.onclick=action;menu.append(b);};
@@ -566,7 +566,7 @@ function enhanceChatComposer(){
  const resize=()=>{question.style.height="auto";question.style.height=Math.min(question.scrollHeight,80)+"px";syncAction();};
  question.addEventListener("input",resize);resize();
  root.classList.add("sm69-composer","sm-v102-pill-composer");
- send.textContent="↑";send.setAttribute("aria-label","Send message");
+ send.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-7 7 7-7 7 7"/></svg>';send.setAttribute("aria-label","Send message");
 }
 function render(){
   if(tab!=="home"||!user?.isAnonymous){const core=document.querySelector(".sm-ai-core-wrap"),hero=document.querySelector(".sm-ai-hero");if(core&&hero&&core.parentElement?.id==="smGuestCoreMount")hero.append(core);}
