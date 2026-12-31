@@ -636,7 +636,7 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 
 /* v85 — batch architect, edit modal and released exam analysis */
 .sm-v85-batch-dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;z-index:10000;padding:24px;box-sizing:border-box}
-.sm-v85-edit-backdrop{z-index:9999}
+.sm-v85-edit-backdrop,#smEditBatchModal{z-index:9999}
 .sm-v85-batch-dialog label{display:block;margin:12px 0 6px;font-weight:700;color:#0f172a}
 .sm-v85-batch-dialog input,.sm-v85-batch-dialog select,.sm-v85-batch-dialog textarea{width:100%;min-height:42px;box-sizing:border-box}
 .sm-v85-batch-dialog button{min-height:42px}
