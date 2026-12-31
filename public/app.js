@@ -515,7 +515,7 @@ function enhanceChatComposer(){
  const voiceToggle=document.createElement("button");voiceToggle.type="button";voiceToggle.className="sm-v100-voice-toggle";voiceToggle.textContent="Voice Teacher: Off";voiceToggle.setAttribute("aria-pressed","false");
  const listenButton=document.createElement("button");listenButton.type="button";listenButton.className="sm-v100-voice-listen";listenButton.textContent="Listen";
  const speedSelect=document.createElement("select");speedSelect.className="sm-v100-voice-speed";speedSelect.setAttribute("aria-label","Speech speed");speedSelect.innerHTML='<option value="1">1x</option><option value="1.25">1.25x</option>';
- let autoSpeak=false,lastAssistantAnswer="",speaking=false;
+ let autoSpeak=false,lastAssistantAnswer=root.closest(".ef-chat-main")?.querySelector("#tutorChat .ef-ai-message:last-child .ef-message-body")?.textContent||"",speaking=false;
  const speechAvailable=Boolean("speechSynthesis" in window&&"SpeechSynthesisUtterance" in window);
  voiceToggle.disabled=!speechAvailable;listenButton.disabled=!speechAvailable;speedSelect.disabled=!speechAvailable;
  const stopSpeech=()=>{if(speechAvailable)window.speechSynthesis.cancel();speaking=false;listenButton.textContent="Listen";};
@@ -552,8 +552,10 @@ function render(){
   const mobileTabs=[...tabs,["settings","Settings","settings"]];
   const managerTabs=["admin","batches","certificateapprovals","manageadmins","settings"];
   const pages={overview:superOverviewPage,progress:studentProgressPage,analytics:teacherAnalyticsPage,activity:adminActivityPage,pyqdiscover:pyqDiscoveryAdminPage,home:role==="superadmin"?superHomePage:homePage,workspace:()=>window.studyMeldWorkspacePage("workspace"),models:()=>window.studyMeldWorkspacePage("models"),agents:()=>window.studyMeldWorkspacePage("agents"),research:()=>window.studyMeldWorkspacePage("research"),projects:()=>window.studyMeldWorkspacePage("projects"),library:()=>window.studyMeldWorkspacePage("library"),settings:isManagerRole?managerSettingsPage:studentCertificateHubPage,certificateapprovals:adminPage,manageadmins:superPage,lab:learningLabPage,education:()=>window.studyMeldWorkspacePage("education"),batches:()=>window.batchesHubPage(),courseadmin:()=>window.studyMeldWorkspacePage("course-admin"),aichat:()=>window.aiChatPage(),batchclassroom:()=>window.batchClassroomPage(),jack:()=>window.jackSpokenPage(),adaptive:()=>window.adaptiveTutorPage(),notesmaker:()=>window.studentNotesGeneratorPage(),studyvault:()=>window.studyVaultPage(),textbook:textbookQrPage,studyplan:()=>window.studyPlanPage(),ainotes:()=>window.aiNotesPage(),notices:importantNoticesPage,quiz:quizPage,notes:notesPage,pyq:pyqPage,leaderboard:leaderboardPage,results:resultsPage,doubts:doubtsPage,teacher:teacherPage,tasks:tasksPage,planner:plannerPage,cards:cardsPage,memberships:membershipAdminPage,admin:adminPage,aiquestions:aiQuestionBankPage,createquiz:createQuizPage,objectivebuilder:()=>quizBuilderPage("objective"),subjectivebuilder:()=>quizBuilderPage("subjective"),notesupload:()=>contentUploadPage("note"),pyqupload:()=>contentUploadPage("pyq"),super:superPage};
+  const restrictedManagementTabs=["admin","certificateapprovals","manageadmins","super","memberships","activity","analytics","overview","pyqdiscover","courseadmin","notesupload","pyqupload"];
   if(isManagerRole&&!managerTabs.includes(tab))tab="admin";
-  else if(isGuest&&!guestTabs.some(x=>x[0]===tab))tab="batches";
+  else if(!isManagerRole&&restrictedManagementTabs.includes(tab))tab="batches";
+  else if(isGuest&&tab!=="settings"&&!guestTabs.some(x=>x[0]===tab))tab="batches";
   else if(!isGuest&&role==="student"&&tab==="jack"&&!hasSpokenEnglishBatch)tab="batches";
   else if(!pages[tab]||tab==="learning")tab="batches";
   /* v72: persistent app shell stays visible on every tab. */
