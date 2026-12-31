@@ -4,6 +4,7 @@ const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, FieldValue, Timestamp, FieldPath } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const https = require("https");
+const crypto = require("crypto");
 
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON environment variable is required.");
@@ -13,6 +14,8 @@ if (!getApps().length) initializeApp({ credential: cert(serviceAccount) });
 const db = getFirestore();
 const auth = getAuth();
 const app = express();
+// Render terminates TLS at its proxy; trust only the nearest proxy for req.ip.
+app.set("trust proxy", 1);
 const allowedOrigins = new Set([
   "https://edufuture-1c3dd.web.app",
   "https://edufuture-1c3dd.firebaseapp.com",
@@ -160,6 +163,25 @@ async function roleOf(uid) {
   const snap = await db.doc("roles/" + uid).get();
   return snap.exists ? snap.data().role : "student";
 }
+
+async function consumeAiTutorDailyQuota(uid, ipAddress) {
+  const day = new Date().toISOString().slice(0, 10);
+  const userLimit = Math.max(1, Math.min(500, Number(process.env.AI_TUTOR_DAILY_USER_LIMIT) || 30));
+  const ipLimit = Math.max(1, Math.min(2000, Number(process.env.AI_TUTOR_DAILY_IP_LIMIT) || 60));
+  const hash = value => crypto.createHash("sha256").update(String(value || "unknown")).digest("hex");
+  const userRef = db.doc("rateLimits/aiTutor_user_" + hash(uid));
+  const ipRef = db.doc("rateLimits/aiTutor_ip_" + hash(ipAddress));
+  await db.runTransaction(async tx => {
+    const [userSnap, ipSnap] = await Promise.all([tx.get(userRef), tx.get(ipRef)]);
+    const userCount = userSnap.exists && userSnap.data().day === day ? Number(userSnap.data().count || 0) : 0;
+    const ipCount = ipSnap.exists && ipSnap.data().day === day ? Number(ipSnap.data().count || 0) : 0;
+    if (userCount >= userLimit) fail("resource-exhausted", "आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
+    if (ipCount >= ipLimit) fail("resource-exhausted", "इस नेटवर्क से आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
+    tx.set(userRef, { day, count: userCount + 1, updatedAt: FieldValue.serverTimestamp() });
+    tx.set(ipRef, { day, count: ipCount + 1, updatedAt: FieldValue.serverTimestamp() });
+  });
+}
+
 function requireRegisteredStudent(req){
   if(req.user?.firebase?.sign_in_provider==="anonymous")fail("permission-denied","Official Quiz, Question Reports और Ranking के लिए Sign In या account बनाना जरूरी है।");
 }
@@ -1269,6 +1291,7 @@ async function run(name, req) {
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin","headteacher"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
+      if (req.user?.firebase?.sign_in_provider === "anonymous") fail("permission-denied", "AI Study Chat के लिए registered account से login करें।");
       const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
       if (!apiKey) fail("failed-precondition","Gemini API Key Render में उपलब्ध नहीं है।");
       const profileSnap = await db.doc("roles/" + uid).get();
@@ -1287,6 +1310,7 @@ async function run(name, req) {
       })).filter(x => x.parts[0].text) : [];
       if (student && !className) fail("failed-precondition","पहले Student Profile में अपनी कक्षा भरें।");
       if (!question) fail("invalid-argument","अपना पढ़ाई से जुड़ा सवाल लिखें।");
+      await consumeAiTutorDailyQuota(uid, req.ip);
       const prompt = [
         "You are EduFuture Study Tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
