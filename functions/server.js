@@ -838,6 +838,15 @@ async function run(name, req) {
       await db.doc("teacherAssignments/" + target.uid).set({ subjects, classes, updatedAt: FieldValue.serverTimestamp(), updatedBy: uid }, { merge: true });
       return { ok: true, uid: target.uid, subjects, classes };
     }
+    case "removeTeacher": {
+      await requireAdmin(req);
+      const targetUid=String(d.uid||"").trim();
+      if(!targetUid)fail("invalid-argument","Teacher UID required.");
+      if(await roleOf(targetUid)!=="teacher")fail("failed-precondition","This account is not assigned as a Teacher.");
+      await setRole(targetUid,"student",{removedBy:uid});
+      await db.doc("teacherAssignments/"+targetUid).delete();
+      return {success:true};
+    }
     case "createDoubt": {
       if (await roleOf(uid) !== "student") fail("permission-denied", "केवल Student Teacher को Doubt भेज सकता है।");
       const question = String(d.question || "").trim();
