@@ -277,7 +277,7 @@ onAuthStateChanged(auth,async u=>{
     const sharedChallenge=new URLSearchParams(location.search).get("challenge");
     if(sharedChallenge){try{const challenge=JSON.parse(sharedChallenge);sessionStorage.setItem("sm_ai_prefill","Create a 10-question practice quiz on "+challenge.topic+" for "+(challenge.courseTitle||"my course")+". Context: "+(challenge.className||"")+", "+(challenge.board||"")+", "+(challenge.skill||"")+" "+(challenge.level||"")+". Ask one question at a time, record my answers and give a final score. This is a topic-based challenge link; shared score comparison is not connected yet.");tab="aichat";}catch{console.warn("Invalid StudyMeld challenge link.");}}
 
-    tab=["home","batches","aichat","lab","quiz","notes","pyq","progress","leaderboard","planner","cards","doubts","jack","admin","batchclassroom","settings","workspace","createquiz","certificateapprovals","manageadmins"].includes(requestedTab)?requestedTab:"batches";
+    tab=["home","batches","aichat","lab","quiz","notes","pyq","progress","leaderboard","planner","cards","doubts","jack","admin","batchclassroom","settings","workspace","createquiz","certificateapprovals","manageadmins"].includes(requestedTab)?requestedTab:"home";
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["batches","aichat","lab"].includes(target))tab=target;}
     render();
@@ -296,7 +296,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileClass").textContent="Learner workspace · role verification pending";
     $("profileRole").textContent=role==="superadmin"?"Head Teacher":"Student";$("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
-    openApp();tab="batches";render();
+    openApp();tab="home";render();
     workspaceToast("Waking up StudyMeld AI server...");
     scheduleRoleRetry(u);
   }
@@ -468,6 +468,7 @@ async function studentCertificateHubPage(){
  panel("Student & Certificate Hub",'<div class="sm69-hub">'+tabMarkup+'<div class="sm69-account-bar"><div><b>Account</b><small>'+esc(current.email||"Signed in")+'</small></div><button type="button" id="sm69Logout"> Logout</button></div></div>');
  const host=$("sm69SettingsPanel");
  const enrolledBatches=window.studyMeldBatchContext?.list?.()||[],activeBatch=window.studyMeldBatchContext?.getActive?.();
+ const mountActiveBatchSwitcher=()=>{if(host.querySelector(".sm-active-batch-settings"))return;host.insertAdjacentHTML("afterbegin",'<section class="sm69-card sm-active-batch-settings"><h2>Active Batch Switcher</h2><p>Switch the active classroom context used by AI Tutor Chat and your lessons.</p><label for="smSettingsActiveBatch">Active learning batch</label><select id="smSettingsActiveBatch" '+(enrolledBatches.length?'':'disabled')+'>'+(enrolledBatches.length?enrolledBatches.map(b=>'<option value="'+esc(b.key)+'" '+(activeBatch?.key===b.key?'selected':'')+'>'+esc(b.batchName||b.title||b.name||b.skill||"Enrolled Batch")+'</option>').join(""):'<option>No enrolled batches yet</option>')+'</select><small>'+(enrolledBatches.length?'Your active batch context updates immediately.':'Enroll in a batch from Batches to activate a learning path.')+'</small></section>');host.querySelector("#smSettingsActiveBatch")?.addEventListener("change",event=>window.studyMeldBatchContext?.set(event.target.value));};
  host.insertAdjacentHTML("afterbegin",'<section class="sm69-card sm-guest-account-card" '+(user?.isAnonymous?'':'hidden')+'><h2>Sign In / Create Account</h2><p>Sign in to save your learning progress and enroll in batches.</p><button type="button" id="smGuestSignIn" class="sm-classroom-primary">Sign In / Create Free Account</button></section><section class="sm69-card sm-active-batch-settings"><h2>Active Batch Switcher</h2><p>Switch the batch that controls your learning context in Chat and the classroom.</p><label for="smSettingsActiveBatch">Active learning batch</label><select id="smSettingsActiveBatch" '+(enrolledBatches.length?'':'disabled')+'>'+(enrolledBatches.length?enrolledBatches.map(b=>'<option value="'+esc(b.key)+'" '+(activeBatch?.key===b.key?'selected':'')+'>'+esc(b.batchName||b.title||b.name||b.skill||"Enrolled Batch")+'</option>').join(""):'<option>No enrolled batches yet</option>')+'</select><small>'+(enrolledBatches.length?'Your active batch context updates immediately.':'Enroll in a batch from Batches to activate a learning path.')+'</small></section>');
  $("smSettingsActiveBatch")?.addEventListener("change",event=>window.studyMeldBatchContext?.set(event.target.value));$("smGuestSignIn")?.addEventListener("click",()=>window.studyMeldRequestAuth?.("login"));
  const show=tab=>{
@@ -510,9 +511,9 @@ async function studentCertificateHubPage(){
    };
   }
  };
- document.querySelectorAll("[data-sm69-tab]").forEach(b=>b.onclick=()=>show(b.dataset.sm69Tab));
+ document.querySelectorAll("[data-sm69-tab]").forEach(b=>b.onclick=()=>{show(b.dataset.sm69Tab);mountActiveBatchSwitcher();});
  $("sm69Logout").onclick=()=>signOut(auth);
- show("certs");
+ show("certs");mountActiveBatchSwitcher();
 }
 function enhanceChatComposer(){
  const root=document.querySelector(".ef-chat-compose");
@@ -572,12 +573,12 @@ function render(){
   const premiumAction=$("premiumTopAction");
   if(premiumAction){premiumAction.hidden=true;premiumAction.style.display="none";}
   const enrolledBatches=window.studyMeldBatchContext.list(),isGuest=Boolean(user?.isAnonymous||!isAuthenticated());
+  const hasStudyBatch=enrolledBatches.some(b=>b.batchMode!=="scheduled-quiz"&&b.batchMode!=="quiz"),hasQuizBatch=enrolledBatches.some(b=>["scheduled-quiz","quiz"].includes(b.batchMode));
   const isManagerRole=["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase())||String(user?.email||"").toLowerCase()==="faijraja28@gmail.com";
   window.studyMeldIsManagerRole=()=>["admin","superadmin","headteacher"].includes(String(window.studymeldUserRole||role||"").toLowerCase())||String(auth.currentUser?.email||"").toLowerCase()==="faijraja28@gmail.com";
-  const hasSpokenEnglishBatch=enrolledBatches.some(b=>/spoken\\s*english/i.test(String(b.skill||b.subject||b.batchName||b.title||"")));
-  const guestTabs=[["home","Dashboard","home"],["batches","Batches","book"],["aichat","Chat","chat"],["lab","3D Learning Lab","atom"],["leaderboard","Leaderboard","trophy"],["planner","Study Planner","calendar"],["cards","Flashcards","layers"],["doubts","Ask a Doubt","help"]];
-  const learnerTabs=[["home","Dashboard","home"],["batches","Batches","book"],["aichat","Chat","chat"],["lab","3D Learning Lab","atom"],["quiz","Online Tests","book"],["notes","Study Notes","book"],["pyq","Previous Year Papers","book"],["progress","My Progress","award"],["leaderboard","Leaderboard","trophy"],["planner","Study Planner","calendar"],["cards","Flashcards","layers"],["doubts","Ask a Doubt","help"],...(hasSpokenEnglishBatch?[["jack","Jack Spoken English","chat"]]:[])];
-  const tabs=isManagerRole?[["admin","Admin Overview","shield"],["batches","Manage Batches & Schedule","layers"],["certificateapprovals","Certificate Studio & Approvals","award"],["manageadmins","Manage Admins & Teachers","users"]]:(isGuest?guestTabs:learnerTabs);
+  const guestTabs=[["home","Explore Hub","home"],["batches","Launch Batches","book"],["aichat","AI Tutor Chat","chat"]];
+  const learnerTabs=[["home","Student Hub","home"],["batches","Batches & Classrooms","book"],["aichat","AI Tutor Chat","chat"],...(hasStudyBatch?[["progress","My Progress","award"]]:[]),...(hasQuizBatch?[["leaderboard","Batch Leaderboard","trophy"]]:[])];
+  const tabs=isManagerRole?[["admin","Command Overview","shield"],["batches","Batch & Curriculum Studio","layers"],["certificateapprovals","Certificate & Approval Desk","award"],["manageadmins","Faculty & Admin Access","users"]]:(isGuest?guestTabs:learnerTabs);
   const navSvg=key=>{const paths={home:'<path d="m3 10 9-7 9 7v10H4z"/><path d="M9 21v-7h6v7"/>',layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',book:'<path d="M4 4h16v17H6a2 2 0 0 1-2-2z"/><path d="M4 17a2 2 0 0 1 2-2h14M8 8h8M8 11h8"/>',chat:'<path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l2-4.5A8.5 8.5 0 1 1 21 11.5z"/>',atom:'<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(60 12 12)"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 13v5M8 21h8M9 18h6"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',award:'<circle cx="12" cy="8" r="5"/><path d="m8 12-1 9 5-2 5 2-1-9"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6"/>',shield:'<path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.6c-1.1 1.1-2 1.5-2 3M12 17h.01"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.3 1a7 7 0 0 0-2.6-1.5L13.7 2h-3.4l-.4 3a7 7 0 0 0-2.6 1.5L5 5.5 3 9l2 1.5a7 7 0 0 0 0 3L3 15l2 3.5 2.3-1a7 7 0 0 0 2.6 1.5l.4 3h3.4l.4-3a7 7 0 0 0 2.6-1.5l2.3 1 2-3.5z'};return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key]||paths.layers}</svg>`;};
   const mobileTabs=[...tabs,["settings","Settings","settings"]];
   const managerTabs=["admin","batches","certificateapprovals","manageadmins","settings"];
@@ -586,18 +587,19 @@ function render(){
   if(isManagerRole&&!managerTabs.includes(tab))tab="admin";
   else if(!isManagerRole&&restrictedManagementTabs.includes(tab))tab="batches";
   else if(isGuest&&tab!=="settings"&&!guestTabs.some(x=>x[0]===tab))tab="batches";
-  else if(!isGuest&&role==="student"&&tab==="jack"&&!hasSpokenEnglishBatch)tab="batches";
+  else if(!isGuest&&role==="student"&&tab==="progress"&&!hasStudyBatch)tab="batches";
+  else if(!isGuest&&role==="student"&&tab==="leaderboard"&&!hasQuizBatch)tab="batches";
   else if(!pages[tab]||tab==="learning")tab="batches";
   /* v72: persistent app shell stays visible on every tab. */
   window.studyMeldCurrentTab=tab;
   if(tab==="batches")window.studyMeldBatchStore?.refresh?.().then(()=>window.studyMeldRenderPublicCatalog?.()).catch(()=>{});
-  const viewTitles={home:"Dashboard",batches:isManagerRole?"Manage Batches & Schedule":"Batches",aichat:"Chat",lab:"3D Learning Lab",leaderboard:"Leaderboard",planner:"Study Planner",cards:"Flashcards",doubts:"Ask a Doubt",settings:"Settings",admin:"Admin Overview",certificateapprovals:"Certificate Studio & Approvals",manageadmins:"Manage Admins & Teachers"};
+  const viewTitles={home:isGuest?"Explore Hub":isManagerRole?"Command Overview":"Student Hub",batches:isManagerRole?"Batch & Curriculum Studio":isGuest?"Launch Batches":"Batches & Classrooms",aichat:"AI Tutor Chat",leaderboard:"Batch Leaderboard",settings:isManagerRole?"System Settings":"Settings",admin:"Command Overview",certificateapprovals:"Certificate & Approval Desk",manageadmins:"Faculty & Admin Access"};
   const activeTitle=viewTitles[tab]||"StudyMeld AI";
   const topTitle=document.querySelector(".topbar-title strong");if(topTitle)topTitle.textContent=activeTitle;
   $("nav").innerHTML=tabs.map(x=>'<button type="button" data-tab="'+x[0]+'" class="nav-link '+(tab===x[0]?"active":"")+'"><span class="nav-icon">'+navSvg(x[2])+'</span><span>'+x[1]+'</span></button>').join("");
-  if(!isManagerRole&&!isGuest)window.studyMeldBatchContext.mount($("nav"),"smBatchSwitcher");else document.getElementById("smBatchSwitcher")?.remove();
+  document.getElementById("smBatchSwitcher")?.remove();
   
-  const sidebarSettings=$("sidebarSettings");if(sidebarSettings){sidebarSettings.classList.toggle("active",tab==="settings");sidebarSettings.onclick=()=>{tab="settings";render();closeWorkspaceMenu();};}
+  const sidebarSettings=$("sidebarSettings");if(sidebarSettings){const label=sidebarSettings.querySelector("span:last-child");if(label)label.textContent=isGuest?"Sign In / Get Started":isManagerRole?"System Settings":"Settings";sidebarSettings.setAttribute("aria-label",isGuest?"Sign In / Get Started":isManagerRole?"Open System Settings":"Open Settings");sidebarSettings.classList.toggle("active",tab==="settings");sidebarSettings.onclick=()=>{if(isGuest){openAuthModal("login").catch(()=>{});return;}tab="settings";render();closeWorkspaceMenu();};}
   const bottom=$("mobileBottomNav");
   if(bottom){
     bottom.hidden=false;
