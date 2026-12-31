@@ -2230,7 +2230,13 @@ app.post("/api/admin/batches", authenticate, async (req, res) => {
       batch.quizId=quizRef.id;
     }
     // Public catalog responses intentionally omit pending blueprints; preserve the server copy on routine edits.
-    if (previous.exists && !batch.syllabus) batch.syllabus = previous.data().syllabus || null;
+    if (previous.exists) {
+      const existingSyllabus = previous.data().syllabus || null;
+      const emptyPlaceholder = batch.syllabus && Array.isArray(batch.syllabus.modules) && batch.syllabus.modules.length === 0;
+      if (!batch.syllabus || (emptyPlaceholder && existingSyllabus?.contentStatus === "admin-review-required")) {
+        batch.syllabus = existingSyllabus;
+      }
+    }
     await ref.set({ ...batch, ...(previous.exists ? {} : { createdBy: uid, createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
     await recordAdminActivity(uid, previous.exists ? "update" : "create", "batch", batch.key, { title: batch.batchName || batch.title });
     return res.json({ data: { batch: { ...batch, key: batch.key, startAt: batch.startAt?.toDate ? batch.startAt.toDate().toISOString() : null } } });
