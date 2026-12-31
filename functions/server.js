@@ -2330,7 +2330,12 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         }, { merge: true });
       }
     }
-    return res.json({ data: { attemptCount, maxAttempts: batch.batchMode==="scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Math.max(1,Number(batch.maxAttempts||1)), attemptsRemaining: Math.max(0, (batch.batchMode==="scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Math.max(1,Number(batch.maxAttempts||1))) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
+    const responseMaxAttempts = batch.batchMode === "scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2, Math.max(1, Number(batch.maxAttempts || 2))) : Math.max(1, Number(batch.maxAttempts || 1));
+    const attemptsRemaining = Math.max(0, responseMaxAttempts - attemptCount);
+    const scheduledResultsAt = Number(batch.quizResultsAt || batch.quizCloseAt || 0);
+    const feedbackReleased = attemptsRemaining === 0
+      && (batch.batchMode !== "scheduled-quiz" || (scheduledResultsAt > 0 && Date.now() >= scheduledResultsAt));
+    return res.json({ data: { attemptCount, maxAttempts: responseMaxAttempts, attemptsRemaining, score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, ...(feedbackReleased ? { mistakes } : {}), feedbackReleased, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
@@ -2371,7 +2376,11 @@ app.get("/api/batches/:batchId/leaderboard", async (req, res) => {
       .sort((a, b) => b.percentage - a.percentage || b.score - a.score || a.studentName.localeCompare(b.studentName))
       .slice(0, 100).map((x, i) => ({ ...x, rank: i + 1 }));
     const mine=viewerUid?all.find(x=>x.uid===viewerUid):null;
-    return res.json({ data: { batchId, rows, resultsReleased: true, myAnalysis: mine?{score:mine.bestScore??mine.score,totalMarks:mine.bestTotalMarks??mine.totalMarks,percentage:mine.bestPercentage??mine.percentage,mistakes:mine.mistakes||[],attemptCount:mine.attemptCount,maxAttempts:mine.maxAttempts||batch.maxAttempts||1}:null } });
+    const mineMaxAttempts = Number(mine?.maxAttempts || batch.maxAttempts || 1);
+    const mineAttemptsComplete = Boolean(mine && Number(mine.attemptCount || 0) >= mineMaxAttempts);
+    const scheduledAnalysisReleased = batch.batchMode !== "scheduled-quiz" || (releaseAt > 0 && Date.now() >= releaseAt);
+    const revealMyAnalysis = Boolean(mine && mineAttemptsComplete && scheduledAnalysisReleased);
+    return res.json({ data: { batchId, rows, resultsReleased: true, myAnalysis: revealMyAnalysis?{score:mine.bestScore??mine.score,totalMarks:mine.bestTotalMarks??mine.totalMarks,percentage:mine.bestPercentage??mine.percentage,mistakes:mine.mistakes||[],attemptCount:mine.attemptCount,maxAttempts:mineMaxAttempts}:null } });
   } catch (error) { return res.status(400).json({ error: { code: error.code || "invalid-argument", message: error.message } }); }
 });
 app.get("/api/admin/certificate-requests", authenticate, async (req, res) => {
