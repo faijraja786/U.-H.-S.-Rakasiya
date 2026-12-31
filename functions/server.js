@@ -165,8 +165,9 @@ function requireRegisteredStudent(req){
 }
 async function requireAdmin(req, superOnly = false) {
   const role = await roleOf(req.user.uid);
-  if (!["admin", "superadmin"].includes(role) || (superOnly && role !== "superadmin")) {
-    fail("permission-denied", superOnly ? "यह सुविधा केवल Super Admin के लिए है।" : "केवल Admin उपयोग कर सकता है।");
+  const manager = ["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase()) || String(req.user.email||"").toLowerCase()==="faijraja28@gmail.com";
+  if (!manager || (superOnly && role !== "superadmin")) {
+    fail("permission-denied", superOnly ? "यह सुविधा केवल Super Admin के लिए है।" : "केवल verified management उपयोग कर सकता है।");
   }
   return req.user.uid;
 }
@@ -399,20 +400,36 @@ async function run(name, req) {
           fail("permission-denied", "यह Quiz आपकी कक्षा के लिए नहीं है।");
         }
       }
-      const closesAtMs = quiz.closesAt?.toMillis?.() || (quiz.publishedAt?.toMillis?.() || 0) + 48 * 60 * 60 * 1000;
+      const linkedBatchSnap=await db.collection("batches").where("quizId","==",quizId).limit(1).get();
+      const linkedBatch=linkedBatchSnap.empty?null:linkedBatchSnap.docs[0].data();
+      const linkedBatchId=linkedBatchSnap.empty?null:linkedBatchSnap.docs[0].id;
+      if(linkedBatch&&linkedBatchId)await requireBatchEnrollment(uid,linkedBatchId);
+      const isScheduledBatch=linkedBatch?.batchMode==="scheduled-quiz";
+      const batchStart=linkedBatch?.startAt?.toMillis?.()||0;
+      const batchQuizStart=Number(linkedBatch?.quizStartAt||0),batchQuizClose=Number(linkedBatch?.quizCloseAt||0);
+      if(linkedBatch?.published===false)fail("not-found","Batch उपलब्ध नहीं है।");
+      if(isScheduledBatch&&(Date.now()<batchQuizStart||Date.now()>=batchQuizClose))fail("failed-precondition","Scheduled quiz अभी open नहीं है या 48-hour window बंद हो चुकी है।");
+      if(linkedBatch&&!isScheduledBatch&&batchStart&&Date.now()<batchStart)fail("failed-precondition","यह Skill Batch अभी शुरू नहीं हुआ है।");
+      const closesAtMs=isScheduledBatch?batchQuizClose:(linkedBatch?Number.POSITIVE_INFINITY:(quiz.closesAt?.toMillis?.()||(quiz.publishedAt?.toMillis?.()||0)+48*60*60*1000));
       const attemptRef = quizRef.collection("attempts").doc(uid);
+      const batchResultRef=linkedBatch?db.collection("batchExamResults").doc(uid+"_"+linkedBatchId):null;
       let attemptData = null;
       await db.runTransaction(async tx => {
-        const existing = await tx.get(attemptRef);
-        if (existing.exists) {
-          if (existing.data().status !== "started") fail("already-exists", "आप यह Quiz पहले submit कर चुके हैं। Result 72 घंटे बाद खुलेगा।");
-          attemptData = existing.data();
-          return;
+        const existing=await tx.get(attemptRef);
+        const batchResult=batchResultRef?await tx.get(batchResultRef):null;
+        const attemptsUsed=Number(batchResult?.exists?batchResult.data().attemptCount||0:0);
+        const maxAttempts=Number(linkedBatch?.maxAttempts||(isScheduledBatch?1:(linkedBatch?.certificateEligible?2:1)));
+        if(linkedBatch&&attemptsUsed>=maxAttempts)fail("resource-exhausted","इस batch के सभी "+maxAttempts+" exam attempts पूरे हो चुके हैं।");
+        if(existing.exists&&existing.data().status==="started"&&Number(existing.data().expiresAt?.toMillis?.()||0)>Date.now()){
+          attemptData=existing.data();return;
         }
-        if (!closesAtMs || Date.now() >= closesAtMs) fail("failed-precondition", "यह Quiz उपलब्ध नहीं है। Attempt करने की 48 घंटे की अवधि समाप्त हो गई है।");
-        const expiresAt = Timestamp.fromMillis(Date.now() + quiz.duration * 60000);
-        attemptData = { uid, status: "started", expiresAt, closesAt: Timestamp.fromMillis(closesAtMs) };
-        tx.create(attemptRef, { ...attemptData, startedAt: FieldValue.serverTimestamp() });
+        if(existing.exists&&!linkedBatch&&existing.data().status!=="started")fail("already-exists","आप यह Quiz पहले submit कर चुके हैं। Result निर्धारित समय पर खुलेगा।");
+        if(!Number.isFinite(closesAtMs)&&!linkedBatch)fail("failed-precondition","यह Quiz उपलब्ध नहीं है।");
+        if(closesAtMs!==Number.POSITIVE_INFINITY&&(!closesAtMs||Date.now()>=closesAtMs))fail("failed-precondition","यह Quiz उपलब्ध नहीं है। Attempt करने की अवधि समाप्त हो गई है।");
+        const expiresAtMs=Math.min(Date.now()+quiz.duration*60000,closesAtMs);
+        const expiresAt=Timestamp.fromMillis(expiresAtMs);
+        attemptData={uid,status:"started",expiresAt,attemptNumber:linkedBatch?attemptsUsed+1:1,...(Number.isFinite(closesAtMs)?{closesAt:Timestamp.fromMillis(closesAtMs)}:{})};
+        tx.set(attemptRef,{...attemptData,startedAt:FieldValue.serverTimestamp()},{merge:true});
       });
       const questions = await quizRef.collection("publicQuestions").orderBy("index").get();
       return { attemptId: uid, title: quiz.title, duration: quiz.duration,
@@ -1863,9 +1880,11 @@ function cleanBatch(input, uid) {
     track: String(input.track || "").slice(0, 80), board: String(input.board || "").slice(0, 80),
     className: String(input.className || "").slice(0, 40), level: String(input.level || "").slice(0, 80),
     subject: String(input.subject || "").slice(0, 120), skill: String(input.skill || "").slice(0, 120),
-    batchMode: input.batchMode === "scheduled-quiz" ? "scheduled-quiz" : "subject",
+    batchMode: ["scheduled-quiz","quiz"].includes(String(input.batchMode || "").toLowerCase()) ? "scheduled-quiz" : "subject",
     quizStartAt, quizCloseAt: quizStartAt === null ? null : Number(input.quizCloseAt || quizStartAt + 48 * 60 * 60 * 1000),
+    quizResultsAt: quizStartAt === null ? null : Number(input.quizResultsAt || input.quizCloseAt || quizStartAt + 48 * 60 * 60 * 1000),
     quizDuration: Math.max(1, Math.min(600, Number(input.quizDuration) || 30)),
+    maxAttempts: ["scheduled-quiz","quiz"].includes(String(input.batchMode || "").toLowerCase()) ? 1 : (input.type !== "school-board" && input.certificateEligible === true ? 2 : 1),
     quizId: String(input.quizId || "").slice(0, 140), startDate,
     startAt: startAt ? Timestamp.fromDate(startAt) : null,
     thumbnail: String(input.thumbnail || input.thumbnailUrl || "").slice(0, 850000),
@@ -1873,10 +1892,12 @@ function cleanBatch(input, uid) {
     description: String(input.description || "").slice(0, 5000), price,
     medium: String(input.medium || input.language || "Hindi").slice(0, 30),
     language: String(input.language || input.medium || "Hindi").slice(0, 30),
-    certificateEligible: input.type === "school-board" ? false : input.certificateEligible === true,
+    certificateEligible: input.type !== "school-board" && !["scheduled-quiz","quiz"].includes(String(input.batchMode || "").toLowerCase()) && input.certificateEligible === true,
     certificateCriteria: String(input.certificateCriteria || "").slice(0, 3000),
-    certificateStatus: input.certificateEligible === true ? "eligible" : "exam-prep-only",
-    syllabus, adminCreated: true, published: input.published !== false,
+    certificateTemplate: input.certificateEligible === true && input.type !== "school-board" ? (() => { const t=input.certificateTemplate&&typeof input.certificateTemplate==="object"?input.certificateTemplate:{};const image=String(t.imageUrl||t.dataUrl||"").trim(),storagePath=String(t.storagePath||"").trim();if(image&&!/^(https:\/\/|data:image\/(webp|jpeg|png|svg\+xml);base64,)/i.test(image))fail("invalid-argument","Certificate template must be a valid HTTPS or image data URL.");if(image.length>850000)fail("invalid-argument","Certificate template image is too large.");if(storagePath&&!/^[A-Za-z0-9_-]{10,100}\/[A-Za-z0-9._-]{1,140}$/.test(storagePath))fail("invalid-argument","Certificate template storage path is invalid.");return image||storagePath?{name:String(t.name||"Batch Certificate Template").slice(0,160),...(image?{imageUrl:image}:{}),...(storagePath?{storagePath}:{})}:null;})() : null,
+    certificateStatus: input.certificateEligible === true && input.type !== "school-board" ? "eligible" : "exam-prep-only",
+    syllabus, status: ["open","scheduled","paused"].includes(String(input.status||""))?String(input.status):"open",
+    adminCreated: true, published: input.published !== false && input.status !== "paused",
     updatedBy: uid, updatedAt: FieldValue.serverTimestamp()
   };
 }
@@ -1900,13 +1921,43 @@ app.get("/api/batches", async (_req, res) => {
     return res.status(503).json({ error: { code: "unavailable", message: "Batch catalog अभी उपलब्ध नहीं है।" } });
   }
 });
+app.get("/api/admin/batches/:batchId",authenticate,async(req,res)=>{
+  try{
+    await requireAdmin(req);
+    const id=batchSafeId(req.params.batchId),snap=await db.collection("batches").doc(id).get();
+    if(!snap.exists)fail("not-found","Batch नहीं मिला।");
+    const batch={...snap.data(),key:id};
+    if(batch.certificateTemplate?.storagePath){try{batch.certificateTemplate={...batch.certificateTemplate,previewUrl:await signedStorageUrl(batch.certificateTemplate.storagePath,1800)};}catch(error){console.warn("Batch certificate preview signing failed:",error.message);}}
+    return res.json({data:{batch}});
+  }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:500;return res.status(status).json({error:{code,message:error.message}});}
+});
 app.post("/api/admin/batches", authenticate, async (req, res) => {
   try {
     const uid = await requireAdmin(req);
     const input = req.body?.data && typeof req.body.data === "object" ? req.body.data : req.body || {};
     const batch = cleanBatch(input, uid);
+    if(batch.batchMode==="scheduled-quiz"&&(!Number.isFinite(batch.quizStartAt)||batch.quizStartAt<=0))fail("invalid-argument","Quiz date और start time जरूरी हैं।");
+    batch.status=["open","scheduled","paused"].includes(String(input.status||""))?String(input.status):"open";
     const ref = db.collection("batches").doc(batch.key);
     const previous = await ref.get();
+    const generatedQuestions = Array.isArray(input.quizQuestions) ? input.quizQuestions : [];
+    const needsFinalQuiz=batch.batchMode==="scheduled-quiz"||batch.certificateEligible===true;
+    if(needsFinalQuiz&&!generatedQuestions.length&&!batch.quizId)fail("failed-precondition","इस batch के लिए generated final MCQ paper जरूरी है।");
+    if (generatedQuestions.length && needsFinalQuiz) {
+      if (generatedQuestions.length < 5 || generatedQuestions.length > 200) fail("invalid-argument", "Final MCQ paper में 5 से 200 questions जरूरी हैं।");
+      const quizRef = db.collection("quizzes").doc();
+      let totalMarks = 0;
+      generatedQuestions.forEach((q,i)=>{const opts=Array.isArray(q.options)?q.options:[];if(!String(q.question||q.text||"").trim()||opts.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3)fail("invalid-argument","Generated MCQ "+(i+1)+" की question, four options या answer जाँचें।");totalMarks+=Number(q.marks||1);});
+      const scheduled=batch.batchMode==="scheduled-quiz",startMs=scheduled?Number(batch.quizStartAt):Date.now(),closeMs=scheduled?Number(batch.quizCloseAt):null;
+      const quizData={title:batch.batchName,subject:batch.subject||batch.skill||"General",topic:batch.subject||batch.skill||"",className:batch.className||"General",duration:batch.quizDuration,questionCount:generatedQuestions.length,totalMarks,quizType:"objective",status:"published",batchOnly:true,batchId:batch.key,createdBy:uid,createdAt:FieldValue.serverTimestamp(),publishedAt:Timestamp.fromMillis(startMs),...(scheduled?{closesAt:Timestamp.fromMillis(closeMs),resultsAt:Timestamp.fromMillis(closeMs)}:{})};
+      await quizRef.set(quizData);
+      const writer=db.bulkWriter();
+      generatedQuestions.forEach((q,i)=>{const text=String(q.question||q.text||"").trim(),options=q.options.map(x=>String(x).trim()),answer=Number(q.answer),marks=Number(q.marks||1);if(!Number.isFinite(marks)||marks<=0||marks>100)fail("invalid-argument","MCQ marks must be between 1 and 100.");writer.set(quizRef.collection("publicQuestions").doc(String(i)),{text,type:"objective",options,marks,index:i,topic:String(q.topic||batch.subject||batch.skill||"General"),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"});writer.set(quizRef.collection("privateAnswers").doc(String(i)),{answer,explanation:String(q.explanation||"").slice(0,2000),marks,type:"objective"});});
+      await writer.close();
+      const oldQuizId=String(previous.exists?previous.data().quizId||"":"");
+      if(oldQuizId&&oldQuizId!==quizRef.id){await db.collection("quizzes").doc(oldQuizId).set({status:"archived",archivedAt:FieldValue.serverTimestamp()},{merge:true});}
+      batch.quizId=quizRef.id;
+    }
     await ref.set({ ...batch, ...(previous.exists ? {} : { createdBy: uid, createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
     await recordAdminActivity(uid, previous.exists ? "update" : "create", "batch", batch.key, { title: batch.batchName || batch.title });
     return res.json({ data: { batch: { ...batch, key: batch.key, startAt: batch.startAt?.toDate ? batch.startAt.toDate().toISOString() : null } } });
@@ -1960,6 +2011,14 @@ app.post("/api/batches/enroll", authenticate, async (req, res) => {
     return res.status(status).json({ error: { code, message: error.message } });
   }
 });
+app.get("/api/batches/my-exam-results", authenticate, async (req,res)=>{
+  try{
+    requireRegisteredStudent(req);
+    const snap=await db.collection("batchExamResults").where("uid","==",req.user.uid).get();
+    const results=snap.docs.map(x=>{const d=x.data();return {batchId:d.batchId,attemptCount:Number(d.attemptCount||0),maxAttempts:Number(d.maxAttempts||0),score:Number(d.bestScore??d.score??0),totalMarks:Number(d.bestTotalMarks??d.totalMarks??0),percentage:Number(d.bestPercentage??d.percentage??0),lastAttemptAt:d.lastAttemptAt?.toDate?.().toISOString?.()||null};});
+    return res.json({data:{results}});
+  }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:500;return res.status(status).json({error:{code,message:error.message}});}
+});
 app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
   try {
     const uid = req.user.uid;
@@ -1975,20 +2034,26 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     if (d.quizId && String(d.quizId) !== quizId) fail("permission-denied", "यह Quiz इस batch का configured final exam नहीं है।");
     const quizRef = db.collection("quizzes").doc(quizId), quizSnap = await quizRef.get();
     if (!quizSnap.exists || quizSnap.data().status !== "published") fail("not-found", "Published final exam नहीं मिला।");
+    const quizAttemptRef=quizRef.collection("attempts").doc(uid),quizAttemptSnap=await quizAttemptRef.get();
+    if(!quizAttemptSnap.exists||quizAttemptSnap.data().status!=="started")fail("failed-precondition","पहले scheduled batch exam start करें।");
+    const attemptExpiry=quizAttemptSnap.data().expiresAt?.toMillis?.()||0;
+    if(!attemptExpiry||Date.now()>attemptExpiry)fail("deadline-exceeded","Exam की timer अवधि समाप्त हो गई है।");
     const answerMap = d.answers && typeof d.answers === "object" ? d.answers : {};
     const questionsSnap = await quizRef.collection("privateAnswers").get();
+    const publicQuestionsSnap = await quizRef.collection("publicQuestions").get();
+    const publicById = new Map(publicQuestionsSnap.docs.map(x=>[x.id,x.data()]));
     const questionDocs = questionsSnap.docs.sort((a, b) => Number(a.id) - Number(b.id));
     if (!questionDocs.length) fail("failed-precondition", "Exam answer key उपलब्ध नहीं है।");
     let totalMarks = 0, earnedMarks = 0;
     const mistakes = [];
     questionDocs.forEach((qDoc, i) => {
-      const q = qDoc.data(), marks = Number(q.marks || 1);
+      const q = qDoc.data(), pub=publicById.get(qDoc.id)||{}, marks = Number(q.marks || 1);
       totalMarks += marks;
       const supplied = answerMap[qDoc.id] ?? answerMap[i];
       if (q.type !== "objective") fail("failed-precondition", "Batch final exam में केवल server-graded objective questions supported हैं।");
       const correct = supplied !== undefined && supplied !== null && supplied !== "" && Number.isInteger(Number(supplied)) && Number(supplied) === Number(q.answer);
       if (correct) earnedMarks += marks;
-      else mistakes.push({ questionIndex: Number(qDoc.id), selectedAnswer: supplied ?? null, correctAnswer: q.type === "objective" ? q.answer : null, topic: String(q.topic || "").slice(0, 160), marks });
+      else mistakes.push({ questionIndex: Number(qDoc.id), question:String(pub.text||"").slice(0,2000), options:Array.isArray(pub.options)?pub.options:[], selectedAnswer: supplied ?? null, correctAnswer: q.answer, explanation:String(q.explanation||"").slice(0,2000), topic: String(pub.topic || "").slice(0, 160), marks });
     });
     if (Object.keys(answerMap).length > questionDocs.length) fail("invalid-argument", "Answer payload मान्य नहीं है।");
     const percentage = totalMarks ? Math.round(earnedMarks / totalMarks * 10000) / 100 : 0;
@@ -1996,9 +2061,13 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     let attemptCount = 0, bestScore = 0, bestTotalMarks = 0, bestPercentage = 0, bestAttemptNumber = 0;
     await db.runTransaction(async tx => {
       const prior = await tx.get(resultRef);
+      const quizAttempt=await tx.get(quizAttemptRef);
+      if(!quizAttempt.exists||quizAttempt.data().status!=="started")fail("failed-precondition","यह exam attempt पहले ही submit या बंद हो चुका है।");
       const old = prior.exists ? prior.data() : {};
+      const maxAttempts = Number(batch.maxAttempts || (batch.batchMode === "scheduled-quiz" ? 1 : (batch.certificateEligible === true ? 2 : 1)));
       const attempts = Number(old.attemptCount || 0);
-      if (attempts >= 2) fail("resource-exhausted", "आपके दोनों exam attempts पूरे हो चुके हैं। तीसरा attempt स्वीकार नहीं होगा।");
+      if (attempts >= maxAttempts) fail("resource-exhausted", maxAttempts === 1 ? "इस scheduled leaderboard quiz में केवल 1 attempt allowed है। आपका attempt पहले ही submit हो चुका है।" : "आपके दोनों certificate exam attempts पूरे हो चुके हैं।");
+      if(Number(quizAttempt.data().attemptNumber||1)!==attempts+1)fail("failed-precondition","यह exam attempt अब current नहीं है।");
       attemptCount = attempts + 1;
       const previousBest = Number(old.bestPercentage || 0);
       const isBest = !prior.exists || percentage > previousBest;
@@ -2010,14 +2079,15 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         uid, batchId, batchTitle: String(batch.batchName || batch.title || "").slice(0, 160),
         studentName: String(enrollment.studentName || req.user.name || "Student").slice(0, 100),
         fatherName: String(enrollment.fatherName || "").slice(0, 100),
-        quizId, attemptCount, score: earnedMarks, totalMarks, percentage,
+        quizId, maxAttempts, attemptCount, score: earnedMarks, totalMarks, percentage,
         bestScore, bestTotalMarks, bestPercentage, bestAttemptNumber,
         mistakes, lastAttemptAt: FieldValue.serverTimestamp(),
         attempts: [...(Array.isArray(old.attempts) ? old.attempts : []), { attempt: attempts + 1, score: earnedMarks, totalMarks, percentage, submittedAt: new Date().toISOString() }]
       }, { merge: true });
+      tx.set(quizAttemptRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),score:earnedMarks,totalMarks,percentage},{merge:true});
     });
     let certificateRequestId = null;
-    if (batch.certificateEligible === true && bestPercentage >= 75) {
+    if (batch.batchMode !== "scheduled-quiz" && batch.type !== "school-board" && batch.certificateEligible === true && attemptCount <= 2 && bestPercentage >= 75) {
       certificateRequestId = uid + "_" + batchId;
       const requestRef = db.collection("certificateRequests").doc(certificateRequestId);
       const existingRequest = await requestRef.get();
@@ -2028,11 +2098,12 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
           fatherName: String(enrollment.fatherName || "").slice(0, 100),
           score: bestScore, totalMarks: bestTotalMarks, percentage: bestPercentage,
           attempt: bestAttemptNumber + "/2", attemptCount: bestAttemptNumber,
+          certificateTemplate: batch.certificateTemplate || null,
           status: "pending", approvalState: "pending_admin_approval", updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
       }
     }
-    return res.json({ data: { attemptCount, attemptsRemaining: 2 - attemptCount, score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
+    return res.json({ data: { attemptCount, maxAttempts: Number(batch.maxAttempts || 1), attemptsRemaining: Math.max(0, Number(batch.maxAttempts || 1) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
@@ -2062,14 +2133,18 @@ app.get("/api/batches/:batchId/leaderboard", async (req, res) => {
     let viewerUid = null;
     const token = String(req.headers.authorization || "").match(/^Bearer (.+)$/i);
     if (token) { try { viewerUid = (await auth.verifyIdToken(token[1])).uid; } catch {} }
+    const batchSnap=await db.collection("batches").doc(batchId).get();
+    if(!batchSnap.exists)fail("not-found","Batch नहीं मिला।");
+    const batch=batchSnap.data(),releaseAt=Number(batch.quizResultsAt||batch.quizCloseAt||0);
+    if(batch.batchMode==="scheduled-quiz"&&(!releaseAt||Date.now()<releaseAt))return res.status(423).json({error:{code:"failed-precondition",message:"Leaderboard, marks और mistake analysis 48-hour quiz window पूरी होने के बाद एक साथ जारी होंगे।",releaseAt}});
     const snap = await db.collection("batchExamResults").where("batchId", "==", batchId).get();
-    const rows = snap.docs.map(docSnap => {
-      const x = docSnap.data();
-      return { studentName: x.studentName || "Student", score: Number(x.bestScore ?? x.score ?? 0),
-        percentage: Number(x.bestPercentage ?? x.percentage ?? 0), attemptCount: Number(x.attemptCount || 0), isMe: Boolean(viewerUid && viewerUid === x.uid) };
-    }).sort((a, b) => b.percentage - a.percentage || b.score - a.score || a.studentName.localeCompare(b.studentName))
+    const all=snap.docs.map(docSnap=>({id:docSnap.id,...docSnap.data()}));
+    const rows = all.map(x => ({ studentName: x.studentName || "Student", score: Number(x.bestScore ?? x.score ?? 0),
+      percentage: Number(x.bestPercentage ?? x.percentage ?? 0), attemptCount: Number(x.attemptCount || 0), isMe: Boolean(viewerUid && viewerUid === x.uid) }))
+      .sort((a, b) => b.percentage - a.percentage || b.score - a.score || a.studentName.localeCompare(b.studentName))
       .slice(0, 100).map((x, i) => ({ ...x, rank: i + 1 }));
-    return res.json({ data: { batchId, rows } });
+    const mine=viewerUid?all.find(x=>x.uid===viewerUid):null;
+    return res.json({ data: { batchId, rows, resultsReleased: true, myAnalysis: mine?{score:mine.bestScore??mine.score,totalMarks:mine.bestTotalMarks??mine.totalMarks,percentage:mine.bestPercentage??mine.percentage,mistakes:mine.mistakes||[],attemptCount:mine.attemptCount,maxAttempts:mine.maxAttempts||batch.maxAttempts||1}:null } });
   } catch (error) { return res.status(400).json({ error: { code: error.code || "invalid-argument", message: error.message } }); }
 });
 app.get("/api/admin/certificate-requests", authenticate, async (req, res) => {
@@ -2112,16 +2187,17 @@ app.post("/api/admin/certificate-requests/:requestId/decision", authenticate, as
       fail("failed-precondition", "यह certificate request पहले ही review हो चुका है।");
     }
     const templateSnap = await db.doc("system/certificateTemplate").get();
-    if (decision === "approved" && !templateSnap.exists) fail("failed-precondition", "पहले Certificate Template save करें।");
+    const chosenTemplate=request.certificateTemplate||(templateSnap.exists?templateSnap.data():null);
+    if (decision === "approved" && !chosenTemplate) fail("failed-precondition", "इस batch के लिए Certificate Template upload करें।");
     let verificationId = request.verificationId || null;
     if (decision === "approved" && !verificationId) verificationId = "SM-" + new Date().getFullYear() + "-" + require("crypto").randomBytes(4).toString("hex").toUpperCase();
     const issued = { status: decision, reviewedBy: uid, reviewedAt: FieldValue.serverTimestamp(),
-      ...(decision === "approved" ? { verificationId, certificateTemplate: templateSnap.data(), issuedAt: FieldValue.serverTimestamp() } : {}) };
+      ...(decision === "approved" ? { verificationId, certificateTemplate: chosenTemplate, issuedAt: FieldValue.serverTimestamp() } : {}) };
     await ref.set(issued, { merge: true });
     if (decision === "approved") await db.collection("issuedCertificates").doc(verificationId).set({
       verificationId, uid: request.uid, batchId: request.batchId, batchTitle: request.batchTitle,
       studentName: request.studentName, fatherName: request.fatherName || "", percentage: request.percentage,
-      template: templateSnap.data(), status: "issued", issuedAt: FieldValue.serverTimestamp(), issuedBy: uid
+      template: chosenTemplate, status: "issued", issuedAt: FieldValue.serverTimestamp(), issuedBy: uid
     });
     await recordAdminActivity(uid, decision, "certificate", id, { verificationId });
     return res.json({ data: { ok: true, status: decision, verificationId } });
