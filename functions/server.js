@@ -2548,4 +2548,8 @@ app.use((error, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT || 10000);
-app.listen(port, "0.0.0.0", () => console.log("EduFuture API listening on", port));
+if (require.main === module) {
+  app.listen(port, "0.0.0.0", () => console.log("EduFuture API listening on", port));
+}
+
+module.exports = { app, db, auth, consumeAiTutorDailyQuota };
