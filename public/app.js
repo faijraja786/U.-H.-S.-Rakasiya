@@ -58,6 +58,7 @@ window.studyMeldBatchApi = {
   leaderboard: batchId => window.studyMeldBatchApi.request("/api/batches/" + encodeURIComponent(batchId) + "/leaderboard"),
   myCertificates: async () => (await window.studyMeldBatchApi.request("/api/batches/my-certificates")).certificates || [],
   saveBatch: data => window.studyMeldBatchApi.request("/api/admin/batches", "POST", data),
+  getBatch: async batchId => (await window.studyMeldBatchApi.request("/api/admin/batches/" + encodeURIComponent(batchId))).batch,
   deleteBatch: batchId => window.studyMeldBatchApi.request("/api/admin/batches/" + encodeURIComponent(batchId), "DELETE"),
   certificateRequests: () => window.studyMeldBatchApi.request("/api/admin/certificate-requests"),
   saveCertificateTemplate: data => window.studyMeldBatchApi.request("/api/admin/certificate-template", "POST", data),
