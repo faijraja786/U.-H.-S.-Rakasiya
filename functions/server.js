@@ -1993,7 +1993,9 @@ app.post("/api/admin/certificate-requests/:requestId/assessment", authenticate, 
  try{
   const uid=await requireAdmin(req),id=String(req.params.requestId||"");if(!/^[A-Za-z0-9_-]{1,250}$/.test(id))fail("invalid-argument","Request ID मान्य नहीं है।");
   const requestSnap=await db.collection("certificateRequests").doc(id).get();if(!requestSnap.exists)fail("not-found","Certificate request नहीं मिला。");
-  const request=requestSnap.data(),progressRef=db.collection("batchLearningProgress").doc(request.uid+"_"+request.batchId),progressSnap=await progressRef.get();
+  const request=requestSnap.data();
+  if(["approved","declined"].includes(request.status))fail("failed-precondition","Issued or closed certificate requests cannot be reassessed.");
+  const progressRef=db.collection("batchLearningProgress").doc(request.uid+"_"+request.batchId),progressSnap=await progressRef.get();
   if(!progressSnap.exists)fail("failed-precondition","Learner progress अभी उपलब्ध नहीं है।");
   const d=req.body?.data||req.body||{},updates={reviewedBy:uid,reviewedAt:FieldValue.serverTimestamp()};
   for(const key of ["practicalStatus","vivaStatus"]){
@@ -2315,8 +2317,11 @@ app.post("/api/admin/certificate-requests/:requestId/decision", authenticate, as
       if (request.status === decision) return res.json({ data: { ok: true, status: request.status, verificationId: request.verificationId || null } });
       fail("failed-precondition", "यह certificate request पहले ही review हो चुका है।");
     }
-    const templateSnap = await db.doc("system/certificateTemplate").get();
-    const chosenTemplate=request.certificateTemplate||(templateSnap.exists?templateSnap.data():null);
+    const [templateSnap,batchTemplateSnap] = await Promise.all([
+      db.doc("system/certificateTemplate").get(),
+      db.collection("batches").doc(request.batchId).get()
+    ]);
+    const chosenTemplate=request.certificateTemplate||(batchTemplateSnap.exists?batchTemplateSnap.data().certificateTemplate:null)||(templateSnap.exists?templateSnap.data():null);
     if (decision === "approved" && !chosenTemplate) fail("failed-precondition", "इस batch के लिए Certificate Template upload करें।");
     let verificationId = request.verificationId || null;
     if (decision === "approved" && !verificationId) verificationId = "SM-" + new Date().getFullYear() + "-" + require("crypto").randomBytes(4).toString("hex").toUpperCase();
