@@ -2433,7 +2433,11 @@ app.get("/api/batches/:batchId/leaderboard", authenticate, async (req, res) => {
     const scheduledAnalysisReleased = batch.batchMode !== "scheduled-quiz" || (releaseAt > 0 && Date.now() >= releaseAt);
     const revealMyAnalysis = Boolean(mine && mineAttemptsComplete && scheduledAnalysisReleased);
     return res.json({ data: { batchId, rows, resultsReleased: true, myAnalysis: revealMyAnalysis?{score:mine.bestScore??mine.score,totalMarks:mine.bestTotalMarks??mine.totalMarks,percentage:mine.bestPercentage??mine.percentage,mistakes:mine.mistakes||[],attemptCount:mine.attemptCount,maxAttempts:mineMaxAttempts}:null } });
-  } catch (error) { return res.status(400).json({ error: { code: error.code || "invalid-argument", message: error.message } }); }
+  } catch (error) {
+    const code = error.code || "invalid-argument";
+    const status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : 400;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
 });
 app.get("/api/admin/certificate-requests", authenticate, async (req, res) => {
   try {
