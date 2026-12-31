@@ -972,7 +972,8 @@ async function certificateStudioPage(){
   if(file.size>3*1024*1024){status.textContent="Template 3 MB से छोटी रखें।";return;}
   input.disabled=true;status.textContent="Uploading template securely…";
   try{const storage=await uploadContentFile("batch-certificate-"+input.dataset.v101Template,file),item=batches.find(x=>x.key===input.dataset.v101Template);if(!item)throw Error("Batch not found.");
-   const saved=await window.studyMeldBatchCatalog.save({...item,certificateTemplate:{name:file.name,storagePath:storage}});
+   const full=await window.studyMeldBatchApi.getBatch(input.dataset.v101Template);
+   const saved=await window.studyMeldBatchCatalog.save({...full,certificateTemplate:{name:file.name,storagePath:storage}});
    if(saved?.localOnly)throw Error("Server unavailable; template was not saved to the shared batch.");
    status.textContent="Template saved to this batch.";
   }catch(error){status.textContent=error.message;}finally{input.disabled=false;}
