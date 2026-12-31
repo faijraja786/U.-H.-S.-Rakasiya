@@ -2359,12 +2359,12 @@ app.get("/api/batches/my-certificates", authenticate, async (req, res) => {
     return res.status(status).json({ error: { code, message: error.message } });
   }
 });
-app.get("/api/batches/:batchId/leaderboard", async (req, res) => {
+app.get("/api/batches/:batchId/leaderboard", authenticate, async (req, res) => {
   try {
+    requireRegisteredStudent(req);
     const batchId = batchSafeId(req.params.batchId);
-    let viewerUid = null;
-    const token = String(req.headers.authorization || "").match(/^Bearer (.+)$/i);
-    if (token) { try { viewerUid = (await auth.verifyIdToken(token[1])).uid; } catch {} }
+    const viewerUid = req.user.uid;
+    await requireBatchEnrollment(viewerUid, batchId);
     const batchSnap=await db.collection("batches").doc(batchId).get();
     if(!batchSnap.exists)fail("not-found","Batch नहीं मिला।");
     const batch=batchSnap.data(),releaseAt=Number(batch.quizResultsAt||batch.quizCloseAt||0);
