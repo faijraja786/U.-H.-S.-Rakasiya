@@ -696,7 +696,7 @@ async function homePage(){
     $("smGuestBrowseBatches").onclick=()=>{tab="batches";render();};$("smGuestOpenTutor").onclick=()=>{tab="aichat";render();};
     return;
   }
-  const [quizSnap,resultData]=await Promise.all([getDocs(query(collection(db,"quizzes"),where("status","==","published"))),call("getMyResults").catch(()=>({results:[]}))]);
+  const [quizSnap,resultData,certificateData]=await Promise.all([getDocs(query(collection(db,"quizzes"),where("status","==","published"))),call("getMyResults").catch(()=>({results:[]})),window.studyMeldBatchApi.myCertificates().catch(()=>({certificates:[]}))]);
   const activeQuizCount=quizSnap.docs.filter(d=>{
     const q=d.data(),published=q.publishedAt?.toMillis?.()||0;
     const release=q.resultsAt?.toMillis?.()||published+72*60*60*1000;
@@ -708,7 +708,7 @@ async function homePage(){
   const accuracy=total?Math.round(marks/total*100):0;
   let rankText="—";
   if(released.length){try{const board=await call("getLeaderboard",{id:released[0].quizId});const mine=board.rows.find(x=>x.uid===user.uid);if(mine)rankText="#"+mine.rank}catch{}}
-  const enrolled=window.studyMeldBatchContext?.list?.()||[],badgesRaw=window.studymeldUserProfile?.badges||[],badges=Array.isArray(badgesRaw)?badgesRaw:[],latestRank=rankText;
+  const enrolled=window.studyMeldBatchContext?.list?.()||[],profileBadges=Array.isArray(window.studymeldUserProfile?.badges)?window.studymeldUserProfile.badges:[],certBadges=Array.isArray(certificateData.certificates)?certificateData.certificates:[],badges=[...profileBadges,...certBadges],latestRank=rankText;
   const batchCards=enrolled.length?enrolled.map(b=>{const startAt=new Date(b.startAt||b.startDate||"2027-02-01T00:00:00"),future=Number.isFinite(startAt.getTime())&&startAt.getTime()>Date.now();return '<article class="sm-v102-student-batch"><div><small>'+esc(b.track||b.type||"LEARNING BATCH")+'</small><h3>'+esc(b.batchName||b.title||b.skill||"Enrolled Batch")+'</h3><p>'+(future?'Starts 1 February 2027':'Your classroom is ready to resume')+'</p></div><button type="button" data-resume-batch="'+esc(b.key)+'">'+(future?'View Batch':'Resume Classroom')+'</button></article>';}).join(""):'<p class="sm-v102-empty">No enrolled batch yet. Explore the free launch catalogue to choose your learning path.</p>';
   const badgeHtml=badges.length?badges.map(b=>'<span class="sm-v102-badge">'+esc(typeof b==="string"?b:b.title||b.name||"Achievement")+'</span>').join(""):'<span class="sm-v102-empty">Badges you earn will appear here.</span>';
   const achievementText="My StudyMeld AI learning update: "+enrolled.length+" enrolled batch(es), "+badges.length+" earned badge(s), latest quiz rank "+latestRank+".";
