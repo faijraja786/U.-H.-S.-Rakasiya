@@ -149,6 +149,46 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     assert.equal(releasedAnalysis.body.data.myAnalysis.mistakes[0].correctAnswer, 1);
   });
 
+  await t.test("scheduled quiz feedback waits for the configured result-release time", async () => {
+    const scheduledBatchId = "test-scheduled-" + suffix;
+    const scheduledQuizId = "test-scheduled-quiz-" + suffix;
+    const releaseAt = Date.now() + 1500;
+    await db.collection("batches").doc(scheduledBatchId).set({
+      key: scheduledBatchId, batchName: "Scheduled Release Batch", type: "skill-course",
+      published: true, batchMode: "scheduled-quiz", certificateEligible: false, maxAttempts: 1,
+      quizId: scheduledQuizId, className: "Class 10",
+      quizStartAt: Date.now() - 10000, quizCloseAt: Date.now() + 120000, quizResultsAt: releaseAt
+    });
+    await db.collection("batchEnrollments").doc(studentUid + "_" + scheduledBatchId).set({
+      uid: studentUid, batchId: scheduledBatchId, studentName: "Integration Student", status: "active"
+    });
+    await db.collection("quizzes").doc(scheduledQuizId).set({
+      title: "Scheduled Release Quiz", status: "published", className: "Class 10", duration: 5, questionCount: 1, totalMarks: 1
+    });
+    await db.doc("quizzes/" + scheduledQuizId + "/publicQuestions/0").set({
+      text: "Scheduled question?", options: ["Wrong", "Right"], type: "objective", index: 0, marks: 1
+    });
+    await db.doc("quizzes/" + scheduledQuizId + "/privateAnswers/0").set({
+      answer: 1, explanation: "The second option is correct.", type: "objective", marks: 1
+    });
+    const started = await api("/api/startQuiz", { token: studentToken, method: "POST", data: { id: scheduledQuizId } });
+    assert.equal(started.status, 200);
+    const submitted = await api("/api/batches/submit-exam", {
+      token: studentToken, method: "POST", data: { batchId: scheduledBatchId, quizId: scheduledQuizId, answers: { "0": 0 } }
+    });
+    assert.equal(submitted.status, 200);
+    assert.equal(submitted.body.data.attemptsRemaining, 0);
+    assert.equal(submitted.body.data.feedbackReleased, false);
+    assert.equal(Object.hasOwn(submitted.body.data, "mistakes"), false);
+    const earlyBoard = await api("/api/batches/" + scheduledBatchId + "/leaderboard", { token: studentToken });
+    assert.equal(earlyBoard.status, 423);
+    const waitMs = Math.max(0, releaseAt - Date.now() + 150);
+    await new Promise(resolve => setTimeout(resolve, waitMs));
+    const releasedBoard = await api("/api/batches/" + scheduledBatchId + "/leaderboard", { token: studentToken });
+    assert.equal(releasedBoard.status, 200);
+    assert.equal(releasedBoard.body.data.myAnalysis.mistakes[0].correctAnswer, 1);
+  });
+
   await t.test("anonymous AI Tutor sessions are rejected", async () => {
     const result = await api("/api/aiTutorChat", {
       token: anonymousToken, method: "POST", data: { question: "Explain photosynthesis", className: "Class 10" }
@@ -163,6 +203,17 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     await consumeAiTutorDailyQuota(studentUid, "192.0.2." + (Number.parseInt(suffix.slice(0, 2), 16) % 200 + 1));
     await assert.rejects(
       consumeAiTutorDailyQuota(studentUid, "192.0.2." + (Number.parseInt(suffix.slice(0, 2), 16) % 200 + 1)),
+      error => error.code === "resource-exhausted"
+    );
+  });
+
+  await t.test("AI Tutor quota also enforces a shared per-IP daily cap", async () => {
+    process.env.AI_TUTOR_DAILY_USER_LIMIT = "100";
+    process.env.AI_TUTOR_DAILY_IP_LIMIT = "1";
+    const sharedIp = "203.0.113.77";
+    await consumeAiTutorDailyQuota(studentUid, sharedIp);
+    await assert.rejects(
+      consumeAiTutorDailyQuota(adminUid, sharedIp),
       error => error.code === "resource-exhausted"
     );
   });
