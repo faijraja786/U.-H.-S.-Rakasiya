@@ -450,7 +450,7 @@ async function learningLabPage(){
  }
 }
 
-async async function studentCertificateHubPage(){
+async function studentCertificateHubPage(){
  const current=auth.currentUser;if(!current){openLogin();return;}
  let profile=window.studymeldUserProfile||{};
  try{const snap=await getDoc(doc(db,"roles",current.uid));if(snap.exists())profile={...profile,...snap.data()};}catch(e){console.warn("Settings profile read:",e);}
