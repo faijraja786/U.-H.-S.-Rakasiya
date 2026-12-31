@@ -31,8 +31,22 @@ jobs:
           else
             echo "public/manifest.webmanifest not present; skipping manifest validation."
           fi
-      - name: Verify StudyMeld v100 asset and redirect versions
+      - name: Verify StudyMeld v101 assets and launch contracts
         run: |
-          grep -q 'studymeld-ai-static-v100' public/sw.js
-          grep -q '?v=100' public/index.html
-          grep -q 'next.searchParams.set("v", "100")' public/learn.html
+          grep -q 'studymeld-ai-static-v101' public/sw.js
+          grep -q '?v=101' public/index.html
+          grep -q 'next.searchParams.set("v", "101")' public/learn.html
+          ! grep -q '?v=100' public/index.html
+          ! grep -q '?v=100' public/sw.js
+          grep -q 'Solar System' public/index.html
+          grep -q 'Atomic Structure' public/index.html
+          grep -q '3D Geometry' public/index.html
+          grep -q 'Neural Networks' public/index.html
+          grep -q 'Physics Waves' public/index.html
+          grep -q 'Start from Beginning' public/ai-learning.js
+          grep -q 'Test First' public/ai-learning.js
+          grep -q 'batchLearningProgress' functions/server.js
+          grep -q 'practicalSubmission' functions/server.js
+          grep -q 'vivaSubmission' functions/server.js
+          grep -q 'certificateStudioPage' public/app.js
+          grep -q 'smBatchSwitcher' public/app.js
