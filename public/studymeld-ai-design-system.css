@@ -208,9 +208,9 @@ html,body{background:#f4fbf7!important;color:#0f172a!important}
 #app .ef-chat-compose{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:12px;border:1px solid #d1fae5;border-radius:20px;background:#fff;overflow:visible}
 #app .ef-chat-compose #tutorMic,#app .ef-chat-compose #tutorAttach,#app .ef-chat-compose #smHandwritingPreset{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-width:0;height:36px;padding:6px 14px;border:1.5px solid #6ee7b7!important;border-radius:999px!important;background:#fff!important;color:#065f46!important;box-shadow:none!important;font-size:12px!important;line-height:1.25;white-space:nowrap}
 #app .ef-chat-compose #tutorMic{font-size:0!important}
-#app .ef-chat-compose #tutorMic:after{content:"🎤 Voice";font-size:12px}
+#app .ef-chat-compose #tutorMic:after{content:"Voice";font-size:12px}
 #app .ef-chat-compose #tutorAttach{font-size:0!important}
-#app .ef-chat-compose #tutorAttach:after{content:"📎 File / Image";font-size:12px}
+#app .ef-chat-compose #tutorAttach:after{content:"File / Image";font-size:12px}
 #app .ef-chat-compose #smHandwritingPreset{font-size:12px!important}
 #app .ef-chat-compose #tutorQuestion{flex:1 1 100%;order:5;min-height:48px;width:100%;padding:10px 12px;border:1px solid #d1fae5!important;border-radius:14px;background:#f8fffa}
 #app .ef-chat-compose #tutorSend{margin-left:auto;order:7;width:44px;height:44px;flex:0 0 44px;border-radius:999px!important;background:#059669!important;color:#fff!important}
