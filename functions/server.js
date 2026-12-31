@@ -1893,7 +1893,7 @@ function launchTeachingBlueprint(batch) {
   const chapter=(chapterTitle,concept,diagramDescription,practiceTask,videoSearchQuery,question,options,answer,explanation)=>({
     title:chapterTitle,concept,diagramDescription,practiceTask,videoSearchQuery,
     teacherVoiceGuide:"Explain one idea at a time in the learner's selected language. Keep English technical terms accurate, pause for a check-in question, and invite a learner question without changing the shared core lesson.",
-    quiz:[quiz(question,options,answer,explanation)]
+    quiz:[quiz(title+": "+question,options,answer,explanation)]
   });
   const modules=school?[
     {title:"Mathematics & Geometry Visual Reasoning",chapters:[
