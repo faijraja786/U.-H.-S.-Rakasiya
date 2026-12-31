@@ -403,6 +403,7 @@ async function run(name, req) {
       const linkedBatchSnap=await db.collection("batches").where("quizId","==",quizId).limit(1).get();
       const linkedBatch=linkedBatchSnap.empty?null:linkedBatchSnap.docs[0].data();
       const linkedBatchId=linkedBatchSnap.empty?null:linkedBatchSnap.docs[0].id;
+      if(linkedBatch&&linkedBatchId)await requireBatchEnrollment(uid,linkedBatchId);
       const isScheduledBatch=linkedBatch?.batchMode==="scheduled-quiz";
       const batchStart=linkedBatch?.startAt?.toMillis?.()||0;
       const batchQuizStart=Number(linkedBatch?.quizStartAt||0),batchQuizClose=Number(linkedBatch?.quizCloseAt||0);
