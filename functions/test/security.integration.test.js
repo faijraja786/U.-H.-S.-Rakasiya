@@ -56,6 +56,9 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     const server = app.listen(0, "127.0.0.1", () => resolve(server));
   });
   apiBase = "http://127.0.0.1:" + httpServer.address().port;
+  t.after(async () => {
+    if (httpServer) await new Promise(resolve => httpServer.close(resolve));
+  });
 
   const student = await auth.createUser({ email: "student-" + suffix + "@example.test", password: "TestPass123!", displayName: "Integration Student" });
   studentUid = student.uid;
