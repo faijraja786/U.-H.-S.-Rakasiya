@@ -1266,7 +1266,7 @@ async function run(name, req) {
         "You are EduFuture Study Tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
         "If the request is unrelated to studies, politely say you can only help with school learning and invite a study question.",
-        "Use very simple everyday Hindi suitable for the declared class. Prefer familiar school textbook terms used in Bihar/NCERT books. Avoid difficult, artificial or machine-translated Hindi. Explain every new term in one short sentence.",
+        "Automatically detect the latest user message language, dialect, script and tone. Reply naturally in the same language and script: Hindi in Devanagari, Roman Hindi/Hinglish in Roman script, Bhojpuri, Maithili or English. Switch immediately when asked. Do not force Hindi when the user writes in another language. Preserve accurate English technical terms and explain unfamiliar terms simply.",
         "Keep the answer clear and not unnecessarily long. Use short headings, numbered steps and one simple example. For maths, show the standard school-book formula first, then substitute values step by step. End with one short practice question.",
         "Do not invent textbook page numbers, board syllabus claims, citations or facts. If unsure, clearly say so.",
         "For mathematics, preserve exact mathematical notation. Write inline formulas as \\( ... \\) and display formulas as \\[ ... \\]. Use standard LaTeX commands such as \\frac{a}{b}, \\sqrt{x}, x^2, \\times, \div, \\le and \\ge; never replace formulas with vague words or malformed symbols.",
@@ -1833,6 +1833,90 @@ async function ensureLaunchBatches() {
     tx.set(lockRef, { completed: true, count: official.length, inserted, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
 }
+
+function launchTeachingBlueprint(batch) {
+  const title=String(batch.batchName||batch.title||batch.subject||batch.skill||"StudyMeld Course");
+  const level=String(batch.className||batch.level||"Class 6–12");
+  const subject=String(batch.subject||batch.skill||"General Learning");
+  const school=batch.type==="school-board";
+  const taskForSkill=(()=>{
+    const rules=[
+      [/full.stack|web development/i,"Build a responsive multi-page website, validate forms, and document the deployment steps."],
+      [/mobile app/i,"Design and prototype a small mobile app with accessible navigation and a documented user flow."],
+      [/machine learning|deep learning|ai & machine/i,"Prepare a small, privacy-safe dataset, train a baseline model, evaluate it, and explain its limitations."],
+      [/prompt engineering/i,"Create a prompt library, test variants against a fixed rubric, and record failure cases."],
+      [/data analysis/i,"Clean a sample dataset, calculate descriptive summaries, and present a chart with a written interpretation."],
+      [/cybersecurity/i,"Complete a defensive security checklist for a toy/local environment and write a risk-remediation report."],
+      [/ui.?ux/i,"Create a user journey, low-fidelity wireframe, and accessible high-fidelity prototype."],
+      [/cloud computing/i,"Draw a cloud architecture for a sample app and explain identity, storage, availability and cost trade-offs."],
+      [/digital marketing|seo/i,"Build a content brief, keyword-intent map and measurement plan using a fictional business."],
+      [/content|copywriting/i,"Write and revise a short content set for a fictional brief, documenting audience, tone and fact checks."],
+      [/video editing/i,"Create a short storyboard and edit a royalty-free sample clip with captions and a clear export checklist."],
+      [/graphic design/i,"Produce a small visual identity board and accessible social graphic using original assets."],
+      [/social media/i,"Prepare a one-week content calendar for a fictional organization and define safety/moderation rules."],
+      [/podcast|audio/i,"Plan and edit a short original audio segment with an outline, clean transitions and transcript."],
+      [/sales|negotiation/i,"Write an ethical discovery-question script and practice a scenario using transparent claims."],
+      [/project management/i,"Create a project brief, work breakdown, timeline, risk log and retrospective."],
+      [/finance|investing/i,"Build a fictional budget and compare risk, diversification and long-term financial concepts without personal investment recommendations."],
+      [/e-commerce/i,"Design a fictional store journey, product information checklist and customer-support workflow."],
+      [/excel/i,"Create a spreadsheet using formulas, data validation, filters and a clearly labelled summary dashboard."],
+      [/python|rag|vector|fine.?tuning|natural language|computer vision|voice|mlops|ai agents/i,"Build a small educational prototype with synthetic/sample data, test it, document privacy and safety limits, and explain the result."]
+    ];
+    return rules.find(([re])=>re.test(subject))?.[1]||("Complete a guided "+subject+" mini-project using a safe sample scenario, document each step, and explain the result.");
+  })();
+  const quiz=(question,options,answer,explanation)=>({question,options,answer,explanation,marks:1,difficulty:"foundation"});
+  const chapter=(chapterTitle,concept,diagramDescription,practiceTask,videoSearchQuery,question,options,answer,explanation)=>({
+    title:chapterTitle,concept,diagramDescription,practiceTask,videoSearchQuery,
+    teacherVoiceGuide:"Explain one idea at a time in the learner's selected language. Keep English technical terms accurate, pause for a check-in question, and invite a learner question without changing the shared core lesson.",
+    quiz:[quiz(question,options,answer,explanation)]
+  });
+  const modules=school?[
+    {title:"Mathematics & Geometry Visual Reasoning",chapters:[
+      chapter("Number and pattern models","Use age-appropriate number representations, patterns, worked examples and step-by-step reasoning for "+level+".","Number line, place-value blocks, ratio bars and labelled geometry figures.","Solve two class-level examples and explain why each step is valid.",""+batch.board+" "+level+" mathematics visual lesson number patterns geometry","Which approach best supports a new mathematical idea?",["A labelled model followed by a worked example","Guessing without checking","Skipping the definitions","Memorising an unrelated answer"],0,"A visual model and worked example connect the idea to its steps."),
+      chapter("Geometry and measurement diagrams","Explore shapes, measurements, properties and diagrams at the learner's class level. Use only the definitions and results in the approved board syllabus.","Labelled 2D/3D shapes, angle marks, parallel lines and measurement units.","Draw one labelled figure, list its known values and solve a matching practice question.",""+batch.board+" "+level+" geometry measurement diagrams explained","What should a clear geometry diagram include?",["Labels and the given measurements","Decorative marks only","Unrelated values","No labels"],0,"Labels and given measurements make the reasoning verifiable.")
+    ]},
+    {title:"Science: Physics, Chemistry & Biology",chapters:[
+      chapter("Physics machines and circuits","Explain a class-appropriate physical system using a labelled machine, force diagram or simple circuit. Keep any practical activity supervised and non-hazardous.","A labelled simple circuit with cell, switch, lamp and connecting wires; show conventional current direction only where appropriate.","Label the components in a provided circuit diagram and describe the role of each part. Do not build or connect mains-powered circuits.",""+batch.board+" "+level+" physics simple machines electric circuit diagram lesson","What is the purpose of a circuit diagram?",["To show components and their connections clearly","To replace all measurements with guesses","To hide the circuit path","To show unrelated objects"],0,"A circuit diagram communicates components and their connections."),
+      chapter("Chemistry reactions and biology diagrams","Introduce reaction symbols and conservation ideas at textbook level, alongside labelled biology diagrams. No unsupervised chemical mixing or laboratory procedure is included.","Balanced textbook reaction equation, particle model, and labelled cell/organ-system diagram appropriate to the class.","Identify reactants and products in a provided textbook equation, then label a supplied biology diagram.",""+batch.board+" "+level+" chemistry reaction equation biology labelled diagram","In a chemical equation, what do the arrow and sides represent?",["Reactants change into products","The page number and chapter title","Only the temperature","A list of laboratory tools"],0,"The left side lists reactants and the right side lists products.")
+    ]},
+    {title:"Guided Revision & Exam Readiness",chapters:[
+      chapter("AI voice walkthrough and concept check","Review the approved chapter concepts with a narrated step-by-step explanation and a unique check-in question after each concept.","Concept map linking definition, diagram, worked example and common misconception.","Write a short explanation of one concept and answer the mid-lesson check-in.",""+batch.board+" "+level+" chapter revision voice walkthrough","When should a learner ask a mid-lesson question?",["As soon as a concept is unclear","Only after the whole course ends","Never","Only after guessing"],0,"Asking at the point of confusion helps clarify the current concept."),
+      chapter("Mixed practice and mistake analysis","Use a short, class-appropriate practice set, then explain the reasoning behind corrections.","A simple revision cycle: recall → solve → check → correct.","Complete the teacher-provided practice set and write one correction for each mistake.",""+batch.board+" "+level+" exam practice worked solutions","What is the most useful next step after finding a mistake?",["Understand the reason and correct the method","Hide the mistake","Repeat the same guess","Skip the topic"],0,"Understanding the reason helps prevent the same error.")
+    ]}
+  ]:[
+    {title:"Foundation, Tools & Core Concepts",chapters:[
+      chapter(subject+" foundations","Introduce the purpose, key vocabulary, common tools and core workflow for "+subject+". Level: "+level+".","Concept map: goal → core terms → tools → simple example.","Create a glossary of five terms and explain one example in your own words.",""+subject+" beginner foundations and tools tutorial","What should a learner establish before a practical project?",["The goal, key terms and required tools","A final result without a plan","A random tool list","An untested assumption"],0,"A clear goal and shared vocabulary make the project understandable."),
+      chapter("Guided workflow and safe practice","Demonstrate the basic workflow with a small, reversible sample task. Explain quality, privacy and safety checks.","Workflow diagram: brief → prepare → build → test → reflect.","Follow the guided sample task and record the result, one issue and one improvement.",""+subject+" beginner step by step guided project","Why should a learner test a small sample first?",["To find issues early and reduce avoidable errors","To avoid understanding the task","To publish unfinished work","To skip feedback"],0,"A small test reveals problems before they affect a larger project.")
+    ]},
+    {title:"Practical Projects & Applied Learning",chapters:[
+      chapter(subject+" hands-on project","Apply the concepts in a small, clearly scoped project. Use synthetic or public sample data and avoid sharing private information.","Project map: requirements → implementation → validation → evidence.",""+taskForSkill,""+subject+" practical project beginner tutorial","What makes practical evidence useful?",["A clear result with steps and explanation","Only a screenshot without context","An unsupported claim","A copied answer with no understanding"],0,"Useful evidence shows what was done and why."),
+      chapter("Troubleshooting and improvement","Identify common failure modes, compare alternatives and improve the project using a simple checklist.","Issue → cause → test → correction → retest.","Document two test cases, one limitation and one improvement.",""+subject+" troubleshooting and project improvement","What should happen after a change is made?",["Retest the result against the requirement","Assume it works","Delete the evidence","Skip validation"],0,"Retesting checks that the change solved the issue.")
+    ]},
+    {title:"Portfolio, Review & Next Steps",chapters:[
+      chapter("Portfolio and explanation","Prepare a concise portfolio entry explaining the brief, process, tools, result and limitations.","Portfolio outline: problem → process → outcome → reflection.","Prepare a one-page project summary and a short concept explanation.",""+subject+" portfolio project presentation","What should a portfolio explanation include?",["The problem, process, result and limitations","Only a claim of success","Private credentials","Unverified statistics"],0,"A credible portfolio explains both the work and its limits."),
+      chapter("Concept viva and reflection practice","Practise explaining key decisions and responding to follow-up questions. This is preparation only; official assessment requires admin review.","Question → explanation → follow-up → reflection.","Record a written answer to three concept questions and reflect on one improvement.",""+subject+" concept viva interview practice","What does a concept viva check?",["Whether the learner can explain ideas and decisions","Only typing speed","Only attendance","A memorised title"],0,"A concept viva checks understanding and reasoning.")
+    ]}
+  ];
+  return {version:"v102",contentStatus:"admin-review-required",reviewNote:"Starter blueprint generated for launch. Admin must verify exact board syllabus, lesson media and subject-specific assessment before treating it as a curated course.",modules};
+}
+async function ensureLaunchBatchBlueprints() {
+  const lockRef=db.doc("system/batchBlueprintSeedV102");
+  await db.runTransaction(async tx=>{
+    const lock=await tx.get(lockRef);if(lock.exists&&lock.data().completed)return;
+    const official=launchBatches(),refs=official.map(batch=>db.collection("batches").doc(batch.key));
+    const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
+    let updated=0;
+    official.forEach((batch,index)=>{
+      const snap=snapshots[index];if(!snap.exists)return;
+      const data=snap.data()||{};
+      if(data.syllabus&&Array.isArray(data.syllabus.modules)&&data.syllabus.modules.length)return;
+      tx.set(refs[index],{syllabus:launchTeachingBlueprint(batch),blueprintVersion:"v102",blueprintUpdatedAt:FieldValue.serverTimestamp()},{merge:true});
+      updated++;
+    });
+    tx.set(lockRef,{completed:true,expected:official.length,updated,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+  });
+}
+
 function batchSafeId(value) {
   const id = String(value || "").trim();
   if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) fail("invalid-argument", "Batch ID मान्य नहीं है।");
@@ -2013,6 +2097,7 @@ app.post("/api/admin/certificate-requests/:requestId/assessment", authenticate, 
 app.get("/api/batches", async (_req, res) => {
   try {
     await ensureLaunchBatches();
+    await ensureLaunchBatchBlueprints();
     const snap = await db.collection("batches").where("published", "==", true).get();
     const batches = snap.docs.map(publicBatch).sort((a, b) =>
       String(a.startDate || "").localeCompare(String(b.startDate || "")) ||
