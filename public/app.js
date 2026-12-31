@@ -266,7 +266,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"?"Teacher":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
-    if(!u.isAnonymous){try{const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,batchName:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){const batch=catalog.find(x=>x.key===pendingEnroll);if(batch&&!hydrated.some(x=>x.key===pendingEnroll)){await window.studyMeldBatchApi.enroll({batchId:pendingEnroll,studentName:u.displayName||u.email||"Student"});hydrated.push(batch);localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));}localStorage.setItem("sm-ai-active-batch",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
+    if(!u.isAnonymous){try{const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,batchName:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){sessionStorage.setItem("sm-enroll-pending-details",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
     openApp();
     const requestedTab=new URLSearchParams(location.search).get("studymeldTab");
     const sharedChallenge=new URLSearchParams(location.search).get("challenge");
@@ -276,6 +276,7 @@ onAuthStateChanged(auth,async u=>{
     if(role==="student"&&!u.isAnonymous&&(!profile.displayName||!profile.className||!profile.board||!profile.medium)){showStudentProfileSetup(u,profile);return;}
     if(u.isAnonymous){const target=sessionStorage.getItem("ef_guest_target");sessionStorage.removeItem("ef_guest_target");sessionStorage.removeItem("ef_guest_class");sessionStorage.removeItem("ef_guest_board");sessionStorage.removeItem("ef_guest_medium");if(["batches","aichat","lab"].includes(target))tab=target;}
     render();
+    const pendingDetails=sessionStorage.getItem("sm-enroll-pending-details");if(pendingDetails)setTimeout(()=>window.studyMeldCollectEnrollmentDetails?.(pendingDetails),0);
   }catch(e){
     console.warn("StudyMeld AI role verification is temporarily unavailable; opening the learner workspace:",e);
     role=isStudyMeldOwner(u)?"superadmin":"student";
@@ -308,6 +309,7 @@ async function showStudentProfileSetup(current,profile={}){
       $("identity").textContent=saved.displayName;$("avatarInitial").textContent=saved.displayName.charAt(0).toLocaleUpperCase("hi-IN");$("profileName").textContent=saved.displayName;
       if($("profileClass"))$("profileClass").textContent=[saved.className,board,medium].filter(Boolean).join(" • ");
       render();
+      const pendingDetails=sessionStorage.getItem("sm-enroll-pending-details");if(pendingDetails)setTimeout(()=>window.studyMeldCollectEnrollmentDetails?.(pendingDetails),0);
     }catch(e){$("profileSetupStatus").textContent=e.message;button.disabled=false}
   };
 }
@@ -317,6 +319,29 @@ async function managerSettingsPage(){
  $("smManagerSignOut")?.addEventListener("click",()=>signOut(auth));
 }
 const studentTabs=[["home","Dashboard"],["progress","My Progress"],["aichat","Chat"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
+window.studyMeldCollectEnrollmentDetails=async function(batchId){
+ const current=auth.currentUser,batch=(window.studyMeldBatchCatalog?.list?.()||[]).find(x=>x.key===String(batchId));
+ if(!current||current.isAnonymous){sessionStorage.setItem("sm-pending-enroll",String(batchId));window.studyMeldRequestAuth?.("signup");return;}
+ if(!batch)return;
+ document.getElementById("smEnrollmentDetailsModal")?.remove();
+ const modal=document.createElement("div");modal.id="smEnrollmentDetailsModal";modal.className="sm-v100-enroll-backdrop";
+ modal.innerHTML='<form class="sm-v100-enroll-dialog" id="smEnrollmentDetailsForm"><button type="button" class="sm-v100-enroll-close" aria-label="Close">×</button><span class="sm-classroom-kicker">BATCH ENROLLMENT</span><h2>Complete Student Details</h2><p>'+esc(batch.batchName||batch.title||"Selected Batch")+'</p><label for="smEnrollStudentName">Student Name</label><input id="smEnrollStudentName" name="studentName" maxlength="100" required value="'+esc(window.studymeldUserProfile?.displayName||current.displayName||"")+'"><label for="smEnrollFatherName">Father's Name</label><input id="smEnrollFatherName" name="fatherName" maxlength="100" required value="'+esc(window.studymeldUserProfile?.fatherName||"")+'"><label for="smEnrollParentMobile">Parent's 10-digit Mobile Number</label><input id="smEnrollParentMobile" name="parentMobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[0-9]{10}" required value="'+esc(window.studymeldUserProfile?.parentMobile||"")+'"><label for="smEnrollCity">City / District</label><input id="smEnrollCity" name="city" maxlength="100" required value="'+esc(window.studymeldUserProfile?.city||window.studymeldUserProfile?.district||"")+'"><p id="smEnrollStatus" role="status"></p><button type="submit" class="sm-classroom-primary" id="smEnrollSubmit">Confirm Enrollment</button></form>';
+ document.body.append(modal);
+ const close=()=>modal.remove();modal.querySelector(".sm-v100-enroll-close").onclick=close;modal.addEventListener("click",e=>{if(e.target===modal)close();});
+ modal.querySelector("form").onsubmit=async event=>{
+  event.preventDefault();const form=event.currentTarget,status=modal.querySelector("#smEnrollStatus"),button=modal.querySelector("#smEnrollSubmit");
+  const data={batchId:String(batchId),studentName:form.studentName.value.trim(),fatherName:form.fatherName.value.trim(),parentMobile:form.parentMobile.value.replace(/\D/g,""),city:form.city.value.trim()};
+  if(data.studentName.length<2||data.fatherName.length<2||!/^\d{10}$/.test(data.parentMobile)||data.city.length<2){status.textContent="सभी विवरण सही भरें। Parent mobile ठीक 10 digits होना चाहिए।";return;}
+  button.disabled=true;status.textContent="Enrollment सुरक्षित रूप से save हो रहा है…";
+  try{
+   const result=await window.studyMeldBatchApi.enroll(data),saved=result.enrollment||{},all=window.studyMeldBatchContext?.list?.()||[];
+   const enrolled={...batch,...saved,key:String(batchId),batchName:batch.batchName||batch.title};
+   const next=all.filter(x=>x.key!==String(batchId));next.push(enrolled);
+   localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(next));localStorage.setItem("sm-ai-active-batch",String(batchId));
+   window.dispatchEvent(new CustomEvent("studymeld:batchchange",{detail:{batch:enrolled}}));sessionStorage.removeItem("sm-enroll-pending-details");close();tab="batchclassroom";render();
+  }catch(error){status.textContent=error.message;button.disabled=false;}
+ };
+};
 function closeWorkspaceMenu(){
   $("app").classList.remove("menu-open");
   $("menuToggle").setAttribute("aria-expanded","false");
