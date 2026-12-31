@@ -1861,7 +1861,21 @@ function defaultBatchThumbnail(batch = {}) {
 function publicBatch(docSnap) {
   const data = docSnap.data(), custom = String(data.thumbnail || data.thumbnailUrl || "").trim();
   const thumbnail = custom || defaultBatchThumbnail({ ...data, key: docSnap.id });
-  return { ...data, thumbnail, thumbnailUrl: thumbnail, startAt: data.startAt?.toDate ? data.startAt.toDate().toISOString() : (data.startAt || null), key: docSnap.id };
+  const { quizQuestions, privateAnswers, ...publicData } = data;
+  const syllabus = data.syllabus && Array.isArray(data.syllabus.modules) ? {
+    ...data.syllabus,
+    modules: data.syllabus.modules.map(module => ({
+      ...module,
+      chapters: (Array.isArray(module.chapters) ? module.chapters : []).map(chapter => ({
+        ...chapter,
+        quiz: (Array.isArray(chapter.quiz) ? chapter.quiz : []).map(question => {
+          const { answer, correctAnswer, ...safeQuestion } = question || {};
+          return safeQuestion;
+        })
+      }))
+    }))
+  } : data.syllabus;
+  return { ...publicData, syllabus, thumbnail, thumbnailUrl: thumbnail, startAt: data.startAt?.toDate ? data.startAt.toDate().toISOString() : (data.startAt || null), key: docSnap.id };
 }
 function cleanBatch(input, uid) {
   const key = batchSafeId(input.key || input.id);
