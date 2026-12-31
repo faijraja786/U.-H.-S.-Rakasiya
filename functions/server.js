@@ -1957,7 +1957,7 @@ function defaultBatchThumbnail(batch = {}) {
     [/data|excel|finance/i,"#063d50","#0b9b75","▥","DATA & ANALYTICS"],
     [/cyber|security/i,"#101d43","#087e87","⬡","CYBER SECURITY"],
     [/ui|ux|graphic|design/i,"#541c75","#d34b83","◈","CREATIVE DESIGN"],
-    [/cloud/i,"#104078","#08a2aa","☁","CLOUD"],
+    [/cloud/i,"#104078","#08a2aa","C","CLOUD"],
     [/market|seo|social|sales|e-commerce|commerce/i,"#6b2454","#db713b","↗","DIGITAL GROWTH"],
     [/video|editing|podcast|copy|content/i,"#602b26","#bc4e66","▶","MEDIA STUDIO"],
     [/project|management/i,"#17475c","#4c9a78","◇","PROJECT MANAGEMENT"]
