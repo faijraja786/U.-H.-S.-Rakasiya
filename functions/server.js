@@ -2041,6 +2041,11 @@ function batchChapterRows(batch){
  const modules=Array.isArray(batch?.syllabus?.modules)?batch.syllabus.modules:[];
  return modules.flatMap((module,mi)=>(Array.isArray(module.chapters)?module.chapters:[]).map((chapter,ci)=>({id:"m"+mi+"c"+ci,moduleTitle:String(module.title||"Module "+(mi+1)),chapter})));
 }
+function requireBatchStarted(batch){
+ const raw=batch?.startAt||batch?.startDate||"";
+ const start=raw?.toDate?raw.toDate().getTime():new Date(raw).getTime();
+ if(Number.isFinite(start)&&start>Date.now())fail("failed-precondition","यह Study Batch 1 February 2027 को खुलेगा।");
+}
 function batchProgressSummary(batch,progress={}){
  const chapters=batchChapterRows(batch),done=new Set(Array.isArray(progress.completedLessonIds)?progress.completedLessonIds:[]);
  return {lessonCount:chapters.length,completedLessonCount:chapters.filter(x=>done.has(x.id)).length,completedLessonIds:[...done],allLessonsComplete:chapters.length>0&&chapters.every(x=>done.has(x.id)),practicalStatus:progress.practicalSubmission?.status||"not_submitted",vivaStatus:progress.vivaSubmission?.status||"not_submitted",practicalSubmitted:Boolean(progress.practicalSubmission?.text),vivaSubmitted:Boolean(progress.vivaSubmission?.text)};
@@ -2050,6 +2055,7 @@ app.get("/api/batches/:batchId/progress", authenticate, async (req,res)=>{
   requireRegisteredStudent(req);const uid=req.user.uid,batchId=batchSafeId(req.params.batchId);
   await requireBatchEnrollment(uid,batchId);
   const batchSnap=await db.collection("batches").doc(batchId).get();if(!batchSnap.exists)fail("not-found","Batch नहीं मिला।");
+  requireBatchStarted(batchSnap.data());
   const progressSnap=await db.collection("batchLearningProgress").doc(uid+"_"+batchId).get(),progress=progressSnap.exists?progressSnap.data():{};
   return res.json({data:{progress:batchProgressSummary(batchSnap.data(),progress)}});
  }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:400;return res.status(status).json({error:{code,message:error.message}});}
@@ -2059,6 +2065,7 @@ app.post("/api/batches/progress/lesson", authenticate, async (req,res)=>{
   requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
   await requireBatchEnrollment(uid,batchId);
   const batchSnap=await db.collection("batches").doc(batchId).get();if(!batchSnap.exists||batchSnap.data().published!==true)fail("not-found","Batch उपलब्ध नहीं है。");
+  requireBatchStarted(batchSnap.data());
   const batch=batchSnap.data(),chapters=batchChapterRows(batch),chapter=chapters.find(x=>x.id===String(d.chapterId||""));
   if(!chapter)fail("invalid-argument","यह lesson इस batch के syllabus में नहीं है।");
   const practiceText=String(d.practiceText||"").trim();if(practiceText.length<20)fail("invalid-argument","Practice response कम-से-कम 20 characters का होना चाहिए।");
@@ -2080,6 +2087,7 @@ app.post("/api/batches/progress/practical", authenticate, async (req,res)=>{
   requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
   await requireBatchEnrollment(uid,batchId);const batchSnap=await db.collection("batches").doc(batchId).get();
   if(!batchSnap.exists||batchSnap.data().certificateEligible!==true||batchSnap.data().type==="school-board")fail("failed-precondition","Practical assessment केवल certificate-enabled skill batches के लिए है।");
+  requireBatchStarted(batchSnap.data());
   const text=String(d.submission||"").trim();if(text.length<80)fail("invalid-argument","Practical submission में कम-से-कम 80 characters लिखें।");
   const ref=db.collection("batchLearningProgress").doc(uid+"_"+batchId);
   await ref.set({uid,batchId,practicalSubmission:{text:text.slice(0,12000),status:"submitted",submittedAt:FieldValue.serverTimestamp()},updatedAt:FieldValue.serverTimestamp()},{merge:true});
@@ -2091,6 +2099,7 @@ app.post("/api/batches/progress/viva", authenticate, async (req,res)=>{
   requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
   await requireBatchEnrollment(uid,batchId);const batchSnap=await db.collection("batches").doc(batchId).get();
   if(!batchSnap.exists||batchSnap.data().certificateEligible!==true||batchSnap.data().type==="school-board")fail("failed-precondition","Concept viva केवल certificate-enabled skill batches के लिए है।");
+  requireBatchStarted(batchSnap.data());
   const text=String(d.answer||"").trim();if(text.length<80)fail("invalid-argument","Concept viva answer में कम-से-कम 80 characters लिखें।");
   const prompt=String(d.prompt||"Explain the main concepts, one practical application, and one limitation of this skill.").slice(0,500);
   const ref=db.collection("batchLearningProgress").doc(uid+"_"+batchId);
