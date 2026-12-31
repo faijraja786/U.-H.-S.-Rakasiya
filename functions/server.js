@@ -1921,6 +1921,16 @@ app.get("/api/batches", async (_req, res) => {
     return res.status(503).json({ error: { code: "unavailable", message: "Batch catalog अभी उपलब्ध नहीं है।" } });
   }
 });
+app.get("/api/admin/batches/:batchId",authenticate,async(req,res)=>{
+  try{
+    await requireAdmin(req);
+    const id=batchSafeId(req.params.batchId),snap=await db.collection("batches").doc(id).get();
+    if(!snap.exists)fail("not-found","Batch नहीं मिला।");
+    const batch={...snap.data(),key:id};
+    if(batch.certificateTemplate?.storagePath){try{batch.certificateTemplate={...batch.certificateTemplate,previewUrl:await signedStorageUrl(batch.certificateTemplate.storagePath,1800)};}catch(error){console.warn("Batch certificate preview signing failed:",error.message);}}
+    return res.json({data:{batch}});
+  }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:500;return res.status(status).json({error:{code,message:error.message}});}
+});
 app.post("/api/admin/batches", authenticate, async (req, res) => {
   try {
     const uid = await requireAdmin(req);
