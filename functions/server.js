@@ -1915,16 +1915,22 @@ app.post("/api/admin/batches", authenticate, async (req, res) => {
     const ref = db.collection("batches").doc(batch.key);
     const previous = await ref.get();
     const generatedQuestions = Array.isArray(input.quizQuestions) ? input.quizQuestions : [];
-    if (batch.batchMode === "scheduled-quiz" && generatedQuestions.length) {
-      if (generatedQuestions.length < 5 || generatedQuestions.length > 200) fail("invalid-argument", "Quiz batch में 5 से 200 generated MCQs जरूरी हैं।");
+    const needsFinalQuiz=batch.batchMode==="scheduled-quiz"||batch.certificateEligible===true;
+    if(needsFinalQuiz&&!generatedQuestions.length&&!batch.quizId)fail("failed-precondition","इस batch के लिए generated final MCQ paper जरूरी है।");
+    if (generatedQuestions.length && needsFinalQuiz) {
+      if (generatedQuestions.length < 5 || generatedQuestions.length > 200) fail("invalid-argument", "Final MCQ paper में 5 से 200 questions जरूरी हैं।");
       const quizRef = db.collection("quizzes").doc();
       let totalMarks = 0;
       generatedQuestions.forEach((q,i)=>{const opts=Array.isArray(q.options)?q.options:[];if(!String(q.question||q.text||"").trim()||opts.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3)fail("invalid-argument","Generated MCQ "+(i+1)+" की question, four options या answer जाँचें।");totalMarks+=Number(q.marks||1);});
-      const startMs=Number(batch.quizStartAt),closeMs=Number(batch.quizCloseAt);
-      await quizRef.set({title:batch.batchName,subject:batch.subject||batch.skill||"General",topic:batch.subject||batch.skill||"",className:batch.className||"General",duration:batch.quizDuration,questionCount:generatedQuestions.length,totalMarks,quizType:"objective",status:"published",createdBy:uid,createdAt:FieldValue.serverTimestamp(),publishedAt:Timestamp.fromMillis(startMs),closesAt:Timestamp.fromMillis(closeMs),resultsAt:Timestamp.fromMillis(closeMs)});
+      const scheduled=batch.batchMode==="scheduled-quiz",startMs=scheduled?Number(batch.quizStartAt):Date.now(),closeMs=scheduled?Number(batch.quizCloseAt):null;
+      const quizData={title:batch.batchName,subject:batch.subject||batch.skill||"General",topic:batch.subject||batch.skill||"",className:batch.className||"General",duration:batch.quizDuration,questionCount:generatedQuestions.length,totalMarks,quizType:"objective",status:"published",batchOnly:true,batchId:batch.key,createdBy:uid,createdAt:FieldValue.serverTimestamp(),publishedAt:Timestamp.fromMillis(startMs),...(scheduled?{closesAt:Timestamp.fromMillis(closeMs),resultsAt:Timestamp.fromMillis(closeMs)}:{})};
+      await quizRef.set(quizData);
       const writer=db.bulkWriter();
       generatedQuestions.forEach((q,i)=>{const text=String(q.question||q.text||"").trim(),options=q.options.map(x=>String(x).trim()),answer=Number(q.answer),marks=Number(q.marks||1);if(!Number.isFinite(marks)||marks<=0||marks>100)fail("invalid-argument","MCQ marks must be between 1 and 100.");writer.set(quizRef.collection("publicQuestions").doc(String(i)),{text,type:"objective",options,marks,index:i,topic:String(q.topic||batch.subject||batch.skill||"General"),difficulty:["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium"});writer.set(quizRef.collection("privateAnswers").doc(String(i)),{answer,explanation:String(q.explanation||"").slice(0,2000),marks,type:"objective"});});
-      await writer.close();batch.quizId=quizRef.id;
+      await writer.close();
+      const oldQuizId=String(previous.exists?previous.data().quizId||"":"");
+      if(oldQuizId&&oldQuizId!==quizRef.id){await db.collection("quizzes").doc(oldQuizId).set({status:"archived",archivedAt:FieldValue.serverTimestamp()},{merge:true});}
+      batch.quizId=quizRef.id;
     }
     await ref.set({ ...batch, ...(previous.exists ? {} : { createdBy: uid, createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
     await recordAdminActivity(uid, previous.exists ? "update" : "create", "batch", batch.key, { title: batch.batchName || batch.title });
