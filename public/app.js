@@ -634,7 +634,7 @@ async function submitQuiz(){
     if(q.batchId){
       const result=await window.studyMeldBatchApi.submitExam({batchId:q.batchId,quizId:q.id,answers:answers});
       activeQuiz=null;
-      panel("Batch Final Exam Submitted",'<div class="success-box"><h3>Your server-verified attempt has been saved.</h3><p>Score: <b>'+result.score+'/'+result.totalMarks+' ('+result.percentage+'%)</b></p><p>Attempt: <b>'+result.attemptCount+'/2</b> · Remaining: '+result.attemptsRemaining+'</p><p>Best percentage: '+result.bestPercentage+'%</p>'+(result.certificateRequestId?'<p>🎓 Certificate request sent to Admin approval queue.</p>':'')+'</div>');
+      panel("Batch Final Exam Submitted",'<div class="success-box"><h3>Your server-verified attempt has been saved.</h3><p>Score: <b>'+result.score+'/'+result.totalMarks+' ('+result.percentage+'%)</b></p><p>Attempt: <b>'+result.attemptCount+'/'+result.maxAttempts+'</b> · Remaining: '+result.attemptsRemaining+'</p><p>Best percentage: '+result.bestPercentage+'%</p>'+(result.certificateRequestId?'<p>🎓 Certificate request sent to Admin approval queue.</p>':'')+'</div>');
       return;
     }
     const r=await call("submitQuiz",{id:q.id,attemptId:q.attemptId,answers:answers});
