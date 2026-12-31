@@ -190,7 +190,7 @@
 #app .ef-chat-compose #tutorMic::after{content:" Voice"!important;display:inline!important}
 #app .ef-chat-compose #tutorAttach::after{content:" File / Image"!important;display:inline!important}
 #app .ef-chat-compose #smHandwritingPreset{font-size:0!important}
-#app .ef-chat-compose #smHandwritingPreset::after{content:"✍️ Handwritten Check"!important;display:inline!important;font-size:13px!important}
+#app .ef-chat-compose #smHandwritingPreset::after{content:"Handwritten Check"!important;display:inline!important;font-size:13px!important}
 #app .ef-chat-compose textarea#tutorQuestion{order:2!important;flex:1 1 100%!important;width:100%!important;min-width:0!important}
 #app .ef-chat-compose #tutorStop,#app .ef-chat-compose #tutorSend{order:3!important}
 #app .ef-chat-compose #tutorMic:hover,#app .ef-chat-compose #tutorAttach:hover,#app .ef-chat-compose #smHandwritingPreset:hover{background:#ecfdf5!important;border-color:#34d399!important;color:#064e3b!important}

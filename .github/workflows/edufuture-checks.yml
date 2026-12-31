@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - feature/complete-dashboards
+      - feature/studymeld-v102-master-rebuild
   pull_request:
     branches:
       - main
@@ -31,11 +32,11 @@ jobs:
           else
             echo "public/manifest.webmanifest not present; skipping manifest validation."
           fi
-      - name: Verify StudyMeld v101 assets and launch contracts
+      - name: Verify StudyMeld v102 assets and launch contracts
         run: |
-          grep -q 'studymeld-ai-static-v101' public/sw.js
-          grep -q '?v=101' public/index.html
-          grep -q 'next.searchParams.set("v", "101")' public/learn.html
+          grep -q 'studymeld-ai-static-v102' public/sw.js
+          grep -q '?v=102' public/index.html
+          grep -q 'next.searchParams.set("v", "102")' public/learn.html
           ! grep -q '?v=100' public/index.html
           ! grep -q '?v=100' public/sw.js
           grep -q 'Solar System' public/index.html
@@ -49,4 +50,24 @@ jobs:
           grep -q 'practicalSubmission' functions/server.js
           grep -q 'vivaSubmission' functions/server.js
           grep -q 'certificateStudioPage' public/app.js
-          grep -q 'smBatchSwitcher' public/app.js
+          grep -q 'smSettingsActiveBatch' public/app.js
+          grep -q 'smGuestCoreMount' public/app.js
+          grep -q 'sm-v102-student-hub' public/app.js
+          grep -q 'Preview Classroom' public/ai-learning.js
+          grep -q 'data-preview-batch' public/ai-learning.js
+          grep -q 'smEditDeleteConfirm' public/ai-learning.js
+          grep -q 'smEditSyllabusJson' public/ai-learning.js
+          grep -q 'ensureLaunchBatchBlueprints' functions/server.js
+          grep -q 'batchBlueprintSeedV102' functions/server.js
+          grep -q 'Automatically detect the latest user message' functions/server.js
+          grep -q 'getBatchEnrollmentCount' functions/server.js
+          grep -q 'listTeachers' functions/server.js
+          grep -q 'removeTeacher' functions/server.js
+          grep -q 'requireBatchStarted' functions/server.js
+          grep -q 'smV102ApprovalQueue' public/app.js
+          grep -q 'smFacultyRoster' public/app.js
+          grep -q 'studyMeldCollectEnrollmentDetails' public/studymeld-v67-journey.js
+          grep -q 'sm-v102-diagram' public/ai-learning.js
+          grep -q 'smChapterSpeak' public/ai-learning.js
+          ! grep -q 'data-delete-batch' public/ai-learning.js
+          ! grep -q 'data-delete-editor' public/app.js

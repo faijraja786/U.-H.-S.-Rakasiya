@@ -285,6 +285,17 @@ async function run(name, req) {
       const snap = await db.collection("roles").where("role", "in", ["admin", "superadmin"]).get();
       return { admins: snap.docs.map(x => ({ uid: x.id, ...x.data() })) };
     }
+    case "listTeachers": {
+      await requireAdmin(req);
+      const snap = await db.collection("teacherAssignments").limit(500).get();
+      const teachers = await Promise.all(snap.docs.map(async item => {
+        const uid=item.id, assignment=item.data()||{}, currentRole=await roleOf(uid);
+        if(currentRole!=="teacher") return null;
+        let account={};try{account=await auth.getUser(uid);}catch{}
+        return {uid,email:account.email||"",displayName:account.displayName||"",subjects:Array.isArray(assignment.subjects)?assignment.subjects:[],classes:Array.isArray(assignment.classes)?assignment.classes:[]};
+      }));
+      return { teachers: teachers.filter(Boolean) };
+    }
     case "saveQuiz": {
       await requireAdmin(req);
       const questions = Array.isArray(d.questions) ? d.questions : [];
@@ -808,6 +819,11 @@ async function run(name, req) {
       const snap = await db.collection("roles").where("role", "==", "student").limit(500).get();
       return { students: snap.docs.map(x => ({ uid: x.id, email: x.data().email || "", displayName: x.data().displayName || "", className: x.data().className || "" })) };
     }
+    case "getBatchEnrollmentCount": {
+      await requireAdmin(req);
+      const snap = await db.collection("batchEnrollments").select("uid").get();
+      return { enrolledStudents: new Set(snap.docs.map(item => String(item.data().uid || "")).filter(Boolean)).size };
+    }
     case "assignTeacher": {
       await requireAdmin(req);
       const email = String(d.email || "").trim().toLowerCase();
@@ -821,6 +837,15 @@ async function run(name, req) {
       await setRole(target.uid, "teacher", { assignedBy: uid });
       await db.doc("teacherAssignments/" + target.uid).set({ subjects, classes, updatedAt: FieldValue.serverTimestamp(), updatedBy: uid }, { merge: true });
       return { ok: true, uid: target.uid, subjects, classes };
+    }
+    case "removeTeacher": {
+      await requireAdmin(req);
+      const targetUid=String(d.uid||"").trim();
+      if(!targetUid)fail("invalid-argument","Teacher UID required.");
+      if(await roleOf(targetUid)!=="teacher")fail("failed-precondition","This account is not assigned as a Teacher.");
+      await setRole(targetUid,"student",{removedBy:uid});
+      await db.doc("teacherAssignments/"+targetUid).delete();
+      return {success:true};
     }
     case "createDoubt": {
       if (await roleOf(uid) !== "student") fail("permission-denied", "केवल Student Teacher को Doubt भेज सकता है।");
@@ -1243,7 +1268,7 @@ async function run(name, req) {
     }
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
-      if (!["student","admin","superadmin"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
+      if (!["student","admin","superadmin","headteacher"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
       const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
       if (!apiKey) fail("failed-precondition","Gemini API Key Render में उपलब्ध नहीं है।");
       const profileSnap = await db.doc("roles/" + uid).get();
@@ -1266,7 +1291,7 @@ async function run(name, req) {
         "You are EduFuture Study Tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
         "If the request is unrelated to studies, politely say you can only help with school learning and invite a study question.",
-        "Use very simple everyday Hindi suitable for the declared class. Prefer familiar school textbook terms used in Bihar/NCERT books. Avoid difficult, artificial or machine-translated Hindi. Explain every new term in one short sentence.",
+        "Automatically detect the latest user message language, dialect, script and tone. Reply naturally in the same language and script: Hindi in Devanagari, Roman Hindi/Hinglish in Roman script, Bhojpuri, Maithili or English. Switch immediately when asked. Do not force Hindi when the user writes in another language. Preserve accurate English technical terms and explain unfamiliar terms simply.",
         "Keep the answer clear and not unnecessarily long. Use short headings, numbered steps and one simple example. For maths, show the standard school-book formula first, then substitute values step by step. End with one short practice question.",
         "Do not invent textbook page numbers, board syllabus claims, citations or facts. If unsure, clearly say so.",
         "For mathematics, preserve exact mathematical notation. Write inline formulas as \\( ... \\) and display formulas as \\[ ... \\]. Use standard LaTeX commands such as \\frac{a}{b}, \\sqrt{x}, x^2, \\times, \div, \\le and \\ge; never replace formulas with vague words or malformed symbols.",
@@ -1833,6 +1858,90 @@ async function ensureLaunchBatches() {
     tx.set(lockRef, { completed: true, count: official.length, inserted, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
 }
+
+function launchTeachingBlueprint(batch) {
+  const title=String(batch.batchName||batch.title||batch.subject||batch.skill||"StudyMeld Course");
+  const level=String(batch.className||batch.level||"Class 6–12");
+  const subject=String(batch.subject||batch.skill||"General Learning");
+  const school=batch.type==="school-board";
+  const taskForSkill=(()=>{
+    const rules=[
+      [/full.stack|web development/i,"Build a responsive multi-page website, validate forms, and document the deployment steps."],
+      [/mobile app/i,"Design and prototype a small mobile app with accessible navigation and a documented user flow."],
+      [/machine learning|deep learning|ai & machine/i,"Prepare a small, privacy-safe dataset, train a baseline model, evaluate it, and explain its limitations."],
+      [/prompt engineering/i,"Create a prompt library, test variants against a fixed rubric, and record failure cases."],
+      [/data analysis/i,"Clean a sample dataset, calculate descriptive summaries, and present a chart with a written interpretation."],
+      [/cybersecurity/i,"Complete a defensive security checklist for a toy/local environment and write a risk-remediation report."],
+      [/ui.?ux/i,"Create a user journey, low-fidelity wireframe, and accessible high-fidelity prototype."],
+      [/cloud computing/i,"Draw a cloud architecture for a sample app and explain identity, storage, availability and cost trade-offs."],
+      [/digital marketing|seo/i,"Build a content brief, keyword-intent map and measurement plan using a fictional business."],
+      [/content|copywriting/i,"Write and revise a short content set for a fictional brief, documenting audience, tone and fact checks."],
+      [/video editing/i,"Create a short storyboard and edit a royalty-free sample clip with captions and a clear export checklist."],
+      [/graphic design/i,"Produce a small visual identity board and accessible social graphic using original assets."],
+      [/social media/i,"Prepare a one-week content calendar for a fictional organization and define safety/moderation rules."],
+      [/podcast|audio/i,"Plan and edit a short original audio segment with an outline, clean transitions and transcript."],
+      [/sales|negotiation/i,"Write an ethical discovery-question script and practice a scenario using transparent claims."],
+      [/project management/i,"Create a project brief, work breakdown, timeline, risk log and retrospective."],
+      [/finance|investing/i,"Build a fictional budget and compare risk, diversification and long-term financial concepts without personal investment recommendations."],
+      [/e-commerce/i,"Design a fictional store journey, product information checklist and customer-support workflow."],
+      [/excel/i,"Create a spreadsheet using formulas, data validation, filters and a clearly labelled summary dashboard."],
+      [/python|rag|vector|fine.?tuning|natural language|computer vision|voice|mlops|ai agents/i,"Build a small educational prototype with synthetic/sample data, test it, document privacy and safety limits, and explain the result."]
+    ];
+    return rules.find(([re])=>re.test(subject))?.[1]||("Complete a guided "+subject+" mini-project using a safe sample scenario, document each step, and explain the result.");
+  })();
+  const quiz=(question,options,answer,explanation)=>({question,options,answer,explanation,marks:1,difficulty:"foundation"});
+  const chapter=(chapterTitle,concept,diagramDescription,practiceTask,videoSearchQuery,question,options,answer,explanation)=>({
+    title:chapterTitle,concept,diagramDescription,practiceTask,videoSearchQuery,
+    teacherVoiceGuide:"Explain one idea at a time in the learner's selected language. Keep English technical terms accurate, pause for a check-in question, and invite a learner question without changing the shared core lesson.",
+    quiz:[quiz(title+": "+question,options,answer,explanation)]
+  });
+  const modules=school?[
+    {title:"Mathematics & Geometry Visual Reasoning",chapters:[
+      chapter("Number and pattern models","Use age-appropriate number representations, patterns, worked examples and step-by-step reasoning for "+level+".","Number line, place-value blocks, ratio bars and labelled geometry figures.","Solve two class-level examples and explain why each step is valid.",""+batch.board+" "+level+" mathematics visual lesson number patterns geometry","Which approach best supports a new mathematical idea?",["A labelled model followed by a worked example","Guessing without checking","Skipping the definitions","Memorising an unrelated answer"],0,"A visual model and worked example connect the idea to its steps."),
+      chapter("Geometry and measurement diagrams","Explore shapes, measurements, properties and diagrams at the learner's class level. Use only the definitions and results in the approved board syllabus.","Labelled 2D/3D shapes, angle marks, parallel lines and measurement units.","Draw one labelled figure, list its known values and solve a matching practice question.",""+batch.board+" "+level+" geometry measurement diagrams explained","What should a clear geometry diagram include?",["Labels and the given measurements","Decorative marks only","Unrelated values","No labels"],0,"Labels and given measurements make the reasoning verifiable.")
+    ]},
+    {title:"Science: Physics, Chemistry & Biology",chapters:[
+      chapter("Physics machines and circuits","Explain a class-appropriate physical system using a labelled machine, force diagram or simple circuit. Keep any practical activity supervised and non-hazardous.","A labelled simple circuit with cell, switch, lamp and connecting wires; show conventional current direction only where appropriate.","Label the components in a provided circuit diagram and describe the role of each part. Do not build or connect mains-powered circuits.",""+batch.board+" "+level+" physics simple machines electric circuit diagram lesson","What is the purpose of a circuit diagram?",["To show components and their connections clearly","To replace all measurements with guesses","To hide the circuit path","To show unrelated objects"],0,"A circuit diagram communicates components and their connections."),
+      chapter("Chemistry reactions and biology diagrams","Introduce reaction symbols and conservation ideas at textbook level, alongside labelled biology diagrams. No unsupervised chemical mixing or laboratory procedure is included.","Balanced textbook reaction equation, particle model, and labelled cell/organ-system diagram appropriate to the class.","Identify reactants and products in a provided textbook equation, then label a supplied biology diagram.",""+batch.board+" "+level+" chemistry reaction equation biology labelled diagram","In a chemical equation, what do the arrow and sides represent?",["Reactants change into products","The page number and chapter title","Only the temperature","A list of laboratory tools"],0,"The left side lists reactants and the right side lists products.")
+    ]},
+    {title:"Guided Revision & Exam Readiness",chapters:[
+      chapter("AI voice walkthrough and concept check","Review the approved chapter concepts with a narrated step-by-step explanation and a unique check-in question after each concept.","Concept map linking definition, diagram, worked example and common misconception.","Write a short explanation of one concept and answer the mid-lesson check-in.",""+batch.board+" "+level+" chapter revision voice walkthrough","When should a learner ask a mid-lesson question?",["As soon as a concept is unclear","Only after the whole course ends","Never","Only after guessing"],0,"Asking at the point of confusion helps clarify the current concept."),
+      chapter("Mixed practice and mistake analysis","Use a short, class-appropriate practice set, then explain the reasoning behind corrections.","A simple revision cycle: recall → solve → check → correct.","Complete the teacher-provided practice set and write one correction for each mistake.",""+batch.board+" "+level+" exam practice worked solutions","What is the most useful next step after finding a mistake?",["Understand the reason and correct the method","Hide the mistake","Repeat the same guess","Skip the topic"],0,"Understanding the reason helps prevent the same error.")
+    ]}
+  ]:[
+    {title:"Foundation, Tools & Core Concepts",chapters:[
+      chapter(subject+" foundations","Introduce the purpose, key vocabulary, common tools and core workflow for "+subject+". Level: "+level+".","Concept map: goal → core terms → tools → simple example.","Create a glossary of five terms and explain one example in your own words.",""+subject+" beginner foundations and tools tutorial","What should a learner establish before a practical project?",["The goal, key terms and required tools","A final result without a plan","A random tool list","An untested assumption"],0,"A clear goal and shared vocabulary make the project understandable."),
+      chapter("Guided workflow and safe practice","Demonstrate the basic workflow with a small, reversible sample task. Explain quality, privacy and safety checks.","Workflow diagram: brief → prepare → build → test → reflect.","Follow the guided sample task and record the result, one issue and one improvement.",""+subject+" beginner step by step guided project","Why should a learner test a small sample first?",["To find issues early and reduce avoidable errors","To avoid understanding the task","To publish unfinished work","To skip feedback"],0,"A small test reveals problems before they affect a larger project.")
+    ]},
+    {title:"Practical Projects & Applied Learning",chapters:[
+      chapter(subject+" hands-on project","Apply the concepts in a small, clearly scoped project. Use synthetic or public sample data and avoid sharing private information.","Project map: requirements → implementation → validation → evidence.",""+taskForSkill,""+subject+" practical project beginner tutorial","What makes practical evidence useful?",["A clear result with steps and explanation","Only a screenshot without context","An unsupported claim","A copied answer with no understanding"],0,"Useful evidence shows what was done and why."),
+      chapter("Troubleshooting and improvement","Identify common failure modes, compare alternatives and improve the project using a simple checklist.","Issue → cause → test → correction → retest.","Document two test cases, one limitation and one improvement.",""+subject+" troubleshooting and project improvement","What should happen after a change is made?",["Retest the result against the requirement","Assume it works","Delete the evidence","Skip validation"],0,"Retesting checks that the change solved the issue.")
+    ]},
+    {title:"Portfolio, Review & Next Steps",chapters:[
+      chapter("Portfolio and explanation","Prepare a concise portfolio entry explaining the brief, process, tools, result and limitations.","Portfolio outline: problem → process → outcome → reflection.","Prepare a one-page project summary and a short concept explanation.",""+subject+" portfolio project presentation","What should a portfolio explanation include?",["The problem, process, result and limitations","Only a claim of success","Private credentials","Unverified statistics"],0,"A credible portfolio explains both the work and its limits."),
+      chapter("Concept viva and reflection practice","Practise explaining key decisions and responding to follow-up questions. This is preparation only; official assessment requires admin review.","Question → explanation → follow-up → reflection.","Record a written answer to three concept questions and reflect on one improvement.",""+subject+" concept viva interview practice","What does a concept viva check?",["Whether the learner can explain ideas and decisions","Only typing speed","Only attendance","A memorised title"],0,"A concept viva checks understanding and reasoning.")
+    ]}
+  ];
+  return {version:"v102",contentStatus:"admin-review-required",reviewNote:"Starter blueprint generated for launch. Admin must verify exact board syllabus, lesson media and subject-specific assessment before treating it as a curated course.",modules};
+}
+async function ensureLaunchBatchBlueprints() {
+  const lockRef=db.doc("system/batchBlueprintSeedV102");
+  await db.runTransaction(async tx=>{
+    const lock=await tx.get(lockRef);if(lock.exists&&lock.data().completed)return;
+    const official=launchBatches(),refs=official.map(batch=>db.collection("batches").doc(batch.key));
+    const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
+    let updated=0;
+    official.forEach((batch,index)=>{
+      const snap=snapshots[index];if(!snap.exists)return;
+      const data=snap.data()||{};
+      if(data.syllabus&&Array.isArray(data.syllabus.modules)&&data.syllabus.modules.length)return;
+      tx.set(refs[index],{syllabus:launchTeachingBlueprint(batch),blueprintVersion:"v102",blueprintUpdatedAt:FieldValue.serverTimestamp()},{merge:true});
+      updated++;
+    });
+    tx.set(lockRef,{completed:true,expected:official.length,updated,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+  });
+}
+
 function batchSafeId(value) {
   const id = String(value || "").trim();
   if (!/^[A-Za-z0-9_-]{1,120}$/.test(id)) fail("invalid-argument", "Batch ID मान्य नहीं है।");
@@ -1844,16 +1953,16 @@ function defaultBatchThumbnail(batch = {}) {
   const themes = [
     [/web|coding|program|developer/i,"#071b4b","#087e8b","</>","WEB DEVELOPMENT"],
     [/mobile|app/i,"#16245d","#0b9b9a","▣","MOBILE APP"],
-    [/ai|machine|ml|prompt/i,"#25105d","#087e9b","✦","AI & INTELLIGENCE"],
+    [/ai|machine|ml|prompt/i,"#25105d","#087e9b","·","AI & INTELLIGENCE"],
     [/data|excel|finance/i,"#063d50","#0b9b75","▥","DATA & ANALYTICS"],
     [/cyber|security/i,"#101d43","#087e87","⬡","CYBER SECURITY"],
     [/ui|ux|graphic|design/i,"#541c75","#d34b83","◈","CREATIVE DESIGN"],
-    [/cloud/i,"#104078","#08a2aa","☁","CLOUD"],
+    [/cloud/i,"#104078","#08a2aa","C","CLOUD"],
     [/market|seo|social|sales|e-commerce|commerce/i,"#6b2454","#db713b","↗","DIGITAL GROWTH"],
     [/video|editing|podcast|copy|content/i,"#602b26","#bc4e66","▶","MEDIA STUDIO"],
     [/project|management/i,"#17475c","#4c9a78","◇","PROJECT MANAGEMENT"]
   ];
-  const theme = school ? {a:bihar?"#064e3b":"#082f68",b:bihar?"#b58a26":"#087e83",icon:bihar?"✦":"∑",tag:bihar?"BIHAR BOARD":"CBSE BOARD"} : (themes.find(x=>x[0].test(title)) ? {a:themes.find(x=>x[0].test(title))[1],b:themes.find(x=>x[0].test(title))[2],icon:themes.find(x=>x[0].test(title))[3],tag:themes.find(x=>x[0].test(title))[4]} : {a:"#25105d",b:"#087e9b",icon:"✦",tag:"SKILL COURSE"});
+  const theme = school ? {a:bihar?"#064e3b":"#082f68",b:bihar?"#b58a26":"#087e83",icon:bihar?"·":"∑",tag:bihar?"BIHAR BOARD":"CBSE BOARD"} : (themes.find(x=>x[0].test(title)) ? {a:themes.find(x=>x[0].test(title))[1],b:themes.find(x=>x[0].test(title))[2],icon:themes.find(x=>x[0].test(title))[3],tag:themes.find(x=>x[0].test(title))[4]} : {a:"#25105d",b:"#087e9b",icon:"·",tag:"SKILL COURSE"});
   const safe = value => String(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const sub = school ? String(batch.className || batch.level || "Class 6–12") + " • " + (bihar?"BSEB":"CBSE") : "BASIC → ADVANCE PRO";
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+theme.a+'"/><stop offset="1" stop-color="'+theme.b+'"/></linearGradient><radialGradient id="gl"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="960" height="540" rx="28" fill="url(#g)"/><circle cx="760" cy="230" r="260" fill="url(#gl)"/><g fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"><circle cx="770" cy="250" r="170"/><circle cx="770" cy="250" r="125"/><path d="M590 250H950M770 70V430M645 125L895 375M895 125L645 375"/></g><rect x="48" y="42" width="230" height="42" rx="21" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".28"/><text x="70" y="70" fill="#fff" font-size="18" font-weight="800" letter-spacing="2">STUDYMELD AI</text><text x="52" y="185" fill="#fff" font-size="48" font-weight="900">'+safe(title)+'</text><text x="54" y="230" fill="#d9fff6" font-size="23" font-weight="700">'+safe(sub)+'</text><g transform="translate(770 250)"><circle r="100" fill="#fff" fill-opacity=".13" stroke="#fff" stroke-opacity=".65" stroke-width="4"/><circle r="78" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/><text text-anchor="middle" y="25" font-size="82" font-weight="900" fill="#fff">'+safe(theme.icon)+'</text></g><rect x="52" y="365" width="285" height="58" rx="14" fill="#f8d46a"/><text x="72" y="402" fill="#142d39" font-size="20" font-weight="900">'+safe(theme.tag)+'</text><rect x="52" y="452" width="856" height="2" fill="#fff" opacity=".3"/><text x="54" y="493" fill="#fff" font-size="19" font-weight="800">LAUNCH • 1 FEB 2027</text><text x="906" y="493" text-anchor="end" fill="#fff" font-size="16" font-weight="700">LEARN • BUILD • GROW</text></svg>';
@@ -1932,6 +2041,11 @@ function batchChapterRows(batch){
  const modules=Array.isArray(batch?.syllabus?.modules)?batch.syllabus.modules:[];
  return modules.flatMap((module,mi)=>(Array.isArray(module.chapters)?module.chapters:[]).map((chapter,ci)=>({id:"m"+mi+"c"+ci,moduleTitle:String(module.title||"Module "+(mi+1)),chapter})));
 }
+function requireBatchStarted(batch){
+ const raw=batch?.startAt||batch?.startDate||"";
+ const start=raw?.toDate?raw.toDate().getTime():new Date(raw).getTime();
+ if(Number.isFinite(start)&&start>Date.now())fail("failed-precondition","यह Study Batch 1 February 2027 को खुलेगा।");
+}
 function batchProgressSummary(batch,progress={}){
  const chapters=batchChapterRows(batch),done=new Set(Array.isArray(progress.completedLessonIds)?progress.completedLessonIds:[]);
  return {lessonCount:chapters.length,completedLessonCount:chapters.filter(x=>done.has(x.id)).length,completedLessonIds:[...done],allLessonsComplete:chapters.length>0&&chapters.every(x=>done.has(x.id)),practicalStatus:progress.practicalSubmission?.status||"not_submitted",vivaStatus:progress.vivaSubmission?.status||"not_submitted",practicalSubmitted:Boolean(progress.practicalSubmission?.text),vivaSubmitted:Boolean(progress.vivaSubmission?.text)};
@@ -1941,6 +2055,7 @@ app.get("/api/batches/:batchId/progress", authenticate, async (req,res)=>{
   requireRegisteredStudent(req);const uid=req.user.uid,batchId=batchSafeId(req.params.batchId);
   await requireBatchEnrollment(uid,batchId);
   const batchSnap=await db.collection("batches").doc(batchId).get();if(!batchSnap.exists)fail("not-found","Batch नहीं मिला।");
+  requireBatchStarted(batchSnap.data());
   const progressSnap=await db.collection("batchLearningProgress").doc(uid+"_"+batchId).get(),progress=progressSnap.exists?progressSnap.data():{};
   return res.json({data:{progress:batchProgressSummary(batchSnap.data(),progress)}});
  }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:400;return res.status(status).json({error:{code,message:error.message}});}
@@ -1950,6 +2065,7 @@ app.post("/api/batches/progress/lesson", authenticate, async (req,res)=>{
   requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
   await requireBatchEnrollment(uid,batchId);
   const batchSnap=await db.collection("batches").doc(batchId).get();if(!batchSnap.exists||batchSnap.data().published!==true)fail("not-found","Batch उपलब्ध नहीं है。");
+  requireBatchStarted(batchSnap.data());
   const batch=batchSnap.data(),chapters=batchChapterRows(batch),chapter=chapters.find(x=>x.id===String(d.chapterId||""));
   if(!chapter)fail("invalid-argument","यह lesson इस batch के syllabus में नहीं है।");
   const practiceText=String(d.practiceText||"").trim();if(practiceText.length<20)fail("invalid-argument","Practice response कम-से-कम 20 characters का होना चाहिए।");
@@ -1971,6 +2087,7 @@ app.post("/api/batches/progress/practical", authenticate, async (req,res)=>{
   requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
   await requireBatchEnrollment(uid,batchId);const batchSnap=await db.collection("batches").doc(batchId).get();
   if(!batchSnap.exists||batchSnap.data().certificateEligible!==true||batchSnap.data().type==="school-board")fail("failed-precondition","Practical assessment केवल certificate-enabled skill batches के लिए है।");
+  requireBatchStarted(batchSnap.data());
   const text=String(d.submission||"").trim();if(text.length<80)fail("invalid-argument","Practical submission में कम-से-कम 80 characters लिखें।");
   const ref=db.collection("batchLearningProgress").doc(uid+"_"+batchId);
   await ref.set({uid,batchId,practicalSubmission:{text:text.slice(0,12000),status:"submitted",submittedAt:FieldValue.serverTimestamp()},updatedAt:FieldValue.serverTimestamp()},{merge:true});
@@ -1982,6 +2099,7 @@ app.post("/api/batches/progress/viva", authenticate, async (req,res)=>{
   requireRegisteredStudent(req);const uid=req.user.uid,d=req.body?.data||req.body||{},batchId=batchSafeId(d.batchId);
   await requireBatchEnrollment(uid,batchId);const batchSnap=await db.collection("batches").doc(batchId).get();
   if(!batchSnap.exists||batchSnap.data().certificateEligible!==true||batchSnap.data().type==="school-board")fail("failed-precondition","Concept viva केवल certificate-enabled skill batches के लिए है।");
+  requireBatchStarted(batchSnap.data());
   const text=String(d.answer||"").trim();if(text.length<80)fail("invalid-argument","Concept viva answer में कम-से-कम 80 characters लिखें।");
   const prompt=String(d.prompt||"Explain the main concepts, one practical application, and one limitation of this skill.").slice(0,500);
   const ref=db.collection("batchLearningProgress").doc(uid+"_"+batchId);
@@ -2013,6 +2131,7 @@ app.post("/api/admin/certificate-requests/:requestId/assessment", authenticate, 
 app.get("/api/batches", async (_req, res) => {
   try {
     await ensureLaunchBatches();
+    await ensureLaunchBatchBlueprints();
     const snap = await db.collection("batches").where("published", "==", true).get();
     const batches = snap.docs.map(publicBatch).sort((a, b) =>
       String(a.startDate || "").localeCompare(String(b.startDate || "")) ||
@@ -2134,6 +2253,7 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     const batchSnap = await db.collection("batches").doc(batchId).get();
     if (!batchSnap.exists || batchSnap.data().published !== true) fail("not-found", "Batch उपलब्ध नहीं है।");
     const batch = batchSnap.data();
+    if (batch.batchMode !== "scheduled-quiz") requireBatchStarted(batch);
     if (batch.batchMode === "scheduled-quiz" && (Date.now() < Number(batch.quizStartAt || 0) || Date.now() > Number(batch.quizCloseAt || 0))) fail("failed-precondition", "यह scheduled exam अभी खुला नहीं है या इसकी 48-hour window बंद हो चुकी है।");
     const quizId = String(batch.quizId || "").trim();
     if (!quizId) fail("failed-precondition", "इस batch के साथ published final exam link नहीं है।");
@@ -2210,7 +2330,7 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         }, { merge: true });
       }
     }
-    return res.json({ data: { attemptCount, maxAttempts: batch.certificateEligible === true && batch.batchMode !== "scheduled-quiz" ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Number(batch.maxAttempts||1), attemptsRemaining: Math.max(0, (batch.certificateEligible === true && batch.batchMode !== "scheduled-quiz" ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Number(batch.maxAttempts||1)) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
+    return res.json({ data: { attemptCount, maxAttempts: batch.batchMode==="scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Math.max(1,Number(batch.maxAttempts||1)), attemptsRemaining: Math.max(0, (batch.batchMode==="scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Math.max(1,Number(batch.maxAttempts||1))) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
