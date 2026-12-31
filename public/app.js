@@ -320,7 +320,7 @@ async function showStudentProfileSetup(current,profile={}){
 }
 async function managerSettingsPage(){
  const current=auth.currentUser,profile=window.studymeldUserProfile||{};
- panel("Settings",'<section class="sm-v76-admin-panel"><h2>Account Settings</h2><p><b>Account:</b> '+esc(current?.email||"Signed in")+'</p><p><b>Role:</b> '+esc(String(role||profile.role||"manager").toUpperCase())+'</p><button type="button" id="smManagerSignOut">Sign Out</button></section>');
+ panel("System Settings",'<section class="sm-v76-admin-panel"><span class="sm-classroom-kicker">ADMIN PROFILE</span><h2>Admin Profile &amp; System Settings</h2><p><b>Name:</b> '+esc(profile.displayName||current?.displayName||"Management account")+'</p><p><b>Email:</b> '+esc(current?.email||"Signed in")+'</p><p><b>Role:</b> '+esc(String(role||profile.role||"manager").toUpperCase())+'</p><button type="button" id="smManagerSignOut">Sign Out</button></section>');
  $("smManagerSignOut")?.addEventListener("click",()=>signOut(auth));
 }
 const studentTabs=[["home","Dashboard"],["progress","My Progress"],["aichat","Chat"],["jack","Jack • Spoken English"],["adaptive","Adaptive Tutor"],["notesmaker","AI Notes & PDF"],["studyvault","Study Vault"],["textbook","Textbook QR Scanner"],["studyplan","Personal Study Plan"],["notices","Notices"],["quiz","Online Tests"],["notes","Study Notes"],["pyq","Previous Year Papers"],["leaderboard","Leaderboard"],["results","My Results"],["doubts","Ask a Question"],["tasks","Daily Goals"],["planner","Study Planner"],["cards","Flashcards"]];
