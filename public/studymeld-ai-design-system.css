@@ -392,3 +392,28 @@ html,body{background:var(--sm102-canvas);color:var(--sm102-ink);overflow-x:hidde
  #app .sm-v102-student-batch{align-items:flex-start;flex-direction:column}
  #app .sm-v102-student-batch button{width:100%}
 }
+
+
+/* v102 final layout refinements */
+#app .ef-chat-compose.sm69-composer.sm-v102-pill-composer{padding:6px 10px 6px 18px}
+#app #sidebarOverlay{position:fixed;inset:0;z-index:10030;background:rgba(15,23,42,.42);opacity:0;pointer-events:none;border:0}
+#app.menu-open #sidebarOverlay{display:block;opacity:1;pointer-events:auto}
+#app .sm-v85-edit-backdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(15,23,42,.55)}
+#app .sm-v85-batch-dialog{width:min(760px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+#app .sm-v102-faculty{max-width:1000px;margin:0 auto;padding:20px;border:1px solid #d1fae5;border-radius:18px;background:#fff}
+#app .sm-v102-faculty h2{margin:8px 0;color:#064e3b}
+#app .sm-v102-faculty-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 22px;padding:16px;border:1px solid #d1fae5;border-radius:14px;background:#f8fffb}
+#app .sm-v102-faculty-form label{grid-column:span 2;color:#334155;font-size:13px;font-weight:750}
+#app .sm-v102-faculty-form input,#app .sm-v102-faculty-form select{grid-column:span 2;min-height:42px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a}
+#app .sm-v102-faculty-form button{width:max-content}
+#app .sm-v102-faculty-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid #e2e8f0}
+#app .sm-v102-faculty-row div{display:grid;gap:4px;min-width:0}
+#app .sm-v102-faculty-row small{color:#64748b;overflow-wrap:anywhere}
+#app .sm-v102-faculty-row button{min-height:36px;padding:7px 11px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#b91c1c}
+@media(max-width:820px){
+ #app .sm-v102-faculty-form{grid-template-columns:1fr}
+ #app .sm-v102-faculty-form label,#app .sm-v102-faculty-form input,#app .sm-v102-faculty-form select{grid-column:1}
+ #app .sm-v102-faculty-row{align-items:flex-start;flex-direction:column}
+ #app .sm-v85-edit-backdrop{padding:8px}
+ #app .sm-v85-batch-dialog{max-height:calc(100dvh - 16px)}
+}
