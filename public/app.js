@@ -268,7 +268,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileName").textContent=displayName;
     $("profileEmail").textContent=u.email||"";
     if($("profileClass"))$("profileClass").textContent=[profile.className,profile.board,profile.medium].filter(Boolean).join(" • ");
-    $("profileRole").textContent=role==="superadmin"?"Head Teacher":role==="admin"?"Teacher":role==="teacher"?"Teacher":"Student";
+    $("profileRole").textContent=role==="superadmin"||role==="headteacher"?"Head Teacher":role==="admin"?"Admin":role==="teacher"?"Teacher":"Student";
     $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
     if(!u.isAnonymous){try{await window.studyMeldBatchStore?.refresh?.();const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,batchName:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){sessionStorage.setItem("sm-enroll-pending-details",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
