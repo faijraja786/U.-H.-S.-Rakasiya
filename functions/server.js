@@ -2068,7 +2068,10 @@ function batchChapterRows(batch){
 function requireBatchStarted(batch){
  const raw=batch?.startAt||batch?.startDate||"";
  const start=raw?.toDate?raw.toDate().getTime():new Date(raw).getTime();
- if(Number.isFinite(start)&&start>Date.now())fail("failed-precondition","यह Study Batch 1 February 2027 को खुलेगा।");
+ if(Number.isFinite(start)&&start>Date.now()){
+  const date=new Date(start).toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"});
+  fail("failed-precondition","यह Study Batch "+date+" को खुलेगा।");
+ }
 }
 function batchProgressSummary(batch,progress={}){
  const chapters=batchChapterRows(batch),done=new Set(Array.isArray(progress.completedLessonIds)?progress.completedLessonIds:[]);
