@@ -2253,6 +2253,7 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     const batchSnap = await db.collection("batches").doc(batchId).get();
     if (!batchSnap.exists || batchSnap.data().published !== true) fail("not-found", "Batch उपलब्ध नहीं है।");
     const batch = batchSnap.data();
+    if (batch.batchMode !== "scheduled-quiz") requireBatchStarted(batch);
     if (batch.batchMode === "scheduled-quiz" && (Date.now() < Number(batch.quizStartAt || 0) || Date.now() > Number(batch.quizCloseAt || 0))) fail("failed-precondition", "यह scheduled exam अभी खुला नहीं है या इसकी 48-hour window बंद हो चुकी है।");
     const quizId = String(batch.quizId || "").trim();
     if (!quizId) fail("failed-precondition", "इस batch के साथ published final exam link नहीं है।");
