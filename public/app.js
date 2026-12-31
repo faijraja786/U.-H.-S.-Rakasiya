@@ -54,6 +54,7 @@ window.studyMeldBatchApi = {
   enroll: data => window.studyMeldBatchApi.request("/api/batches/enroll", "POST", data),
   myEnrollments: async () => (await window.studyMeldBatchApi.request("/api/batches/my-enrollments")).enrollments || [],
   submitExam: data => window.studyMeldBatchApi.request("/api/batches/submit-exam", "POST", data),
+  myExamResults: async () => (await window.studyMeldBatchApi.request("/api/batches/my-exam-results")).results || [],
   leaderboard: batchId => window.studyMeldBatchApi.request("/api/batches/" + encodeURIComponent(batchId) + "/leaderboard"),
   myCertificates: async () => (await window.studyMeldBatchApi.request("/api/batches/my-certificates")).certificates || [],
   saveBatch: data => window.studyMeldBatchApi.request("/api/admin/batches", "POST", data),
