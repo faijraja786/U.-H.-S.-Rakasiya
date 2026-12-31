@@ -808,6 +808,11 @@ async function run(name, req) {
       const snap = await db.collection("roles").where("role", "==", "student").limit(500).get();
       return { students: snap.docs.map(x => ({ uid: x.id, email: x.data().email || "", displayName: x.data().displayName || "", className: x.data().className || "" })) };
     }
+    case "getBatchEnrollmentCount": {
+      await requireAdmin(req);
+      const result = await db.collection("batchEnrollments").count().get();
+      return { enrolledStudents: Number(result.data().count || 0) };
+    }
     case "assignTeacher": {
       await requireAdmin(req);
       const email = String(d.email || "").trim().toLowerCase();
