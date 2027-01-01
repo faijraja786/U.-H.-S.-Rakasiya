@@ -178,8 +178,8 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     });
     assert.equal(submitted.status, 200);
     assert.equal(submitted.body.data.attemptsRemaining, 0);
-    assert.equal(submitted.body.data.feedbackReleased, false);
-    assert.equal(Object.hasOwn(submitted.body.data, "mistakes"), false);
+    assert.deepEqual(submitted.body.data,{submitted:true,attemptNumber:1,feedbackReleased:false,releaseAt});
+    for(const field of ["score","totalMarks","percentage","bestScore","bestPercentage","bestTotalMarks","bestAttemptNumber","mistakes"])assert.equal(Object.hasOwn(submitted.body.data,field),false,field+" must remain sealed");
     const earlyBoard = await api("/api/batches/" + scheduledBatchId + "/leaderboard", { token: studentToken });
     assert.equal(earlyBoard.status, 423);
     const waitMs = Math.max(0, releaseAt - Date.now() + 150);
