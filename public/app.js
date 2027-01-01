@@ -460,7 +460,8 @@ async function studentCertificateHubPage(){
  let profile=window.studymeldUserProfile||{};
  try{const snap=await getDoc(doc(db,"roles",current.uid));if(snap.exists())profile={...profile,...snap.data()};}catch(e){console.warn("Settings profile read:",e);}
  const arr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
- const courses=arr(profile.enrolledCourses).concat(arr(profile.courses),arr(profile.courseProgress)).filter(x=>x&&typeof x==="object");
+ let courses=arr(profile.enrolledCourses).concat(arr(profile.courses),arr(profile.courseProgress)).filter(x=>x&&typeof x==="object");
+ if(!current.isAnonymous){try{const remote=await window.studyMeldBatchApi.myEnrollments(),catalog=window.studyMeldBatchCatalog?.list?.()||[];courses=remote.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,title:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName||"Enrolled Batch",batchName:e.batchTitle||""}));}catch(error){console.warn("Settings batch enrollment sync unavailable:",error.message);}}
  let certificates=arr(profile.skillCertificates).concat(arr(profile.certificates)).filter(x=>x&&typeof x==="object");
  if(!current.isAnonymous){try{const issued=await window.studyMeldBatchApi.myCertificates();certificates=certificates.concat(issued.map(c=>({...c,courseName:c.batchTitle||"StudyMeld Skill Batch",status:c.status==="issued"?"approved":c.status,certificateId:c.verificationId})));}catch(error){console.warn("Issued certificate sync unavailable:",error.message);}}
  const badges=arr(profile.badges).filter(x=>x&&typeof x==="object"||typeof x==="string");
