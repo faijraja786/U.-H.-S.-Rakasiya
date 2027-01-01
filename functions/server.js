@@ -166,11 +166,11 @@ async function roleOf(uid) {
 
 async function consumeAiTutorDailyQuota(uid, ipAddress, isGuest = false) {
   const day = new Date().toISOString().slice(0, 10);
-  const userLimit = Math.max(1, Math.min(500, Number(process.env.AI_TUTOR_DAILY_USER_LIMIT) || 30));
+  const userLimit = isGuest ? 12 : Math.max(1, Math.min(500, Number(process.env.AI_TUTOR_DAILY_USER_LIMIT) || 30));
   const ipLimit = isGuest ? 12 : Math.max(1, Math.min(2000, Number(process.env.AI_TUTOR_DAILY_IP_LIMIT) || 60));
   const hash = value => crypto.createHash("sha256").update(String(value || "unknown")).digest("hex");
   const userRef = db.doc("rateLimits/aiTutor_user_" + hash(uid));
-  const ipRef = db.doc("rateLimits/aiTutor_ip_" + hash(ipAddress));
+  const ipRef = db.doc("rateLimits/aiTutor_" + (isGuest ? "guest_ip_" : "ip_") + hash(ipAddress));
   await db.runTransaction(async tx => {
     const [userSnap, ipSnap] = await Promise.all([tx.get(userRef), tx.get(ipRef)]);
     const userCount = userSnap.exists && userSnap.data().day === day ? Number(userSnap.data().count || 0) : 0;
