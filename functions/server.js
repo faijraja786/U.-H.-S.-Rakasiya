@@ -2408,7 +2408,7 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     const attemptsRemaining = Math.max(0, responseMaxAttempts - attemptCount);
     const scheduledResultsAt = Number(batch.quizResultsAt || batch.quizCloseAt || 0);
     const feedbackReleased = attemptsRemaining === 0
-      && (batch.batchMode !== "scheduled-quiz" || (scheduledResultsAt > 0 && Date.now() >= scheduledResultsAt));
+      && (!["scheduled-quiz","quiz"].includes(batch.batchMode) || (scheduledResultsAt > 0 && Date.now() >= scheduledResultsAt));
     if(batch.batchMode==="scheduled-quiz"||batch.batchMode==="quiz"){
       if(!feedbackReleased)return res.json({data:{submitted:true,attemptNumber:1,feedbackReleased:false,releaseAt:scheduledResultsAt}});
       return res.json({data:{submitted:true,attemptNumber:1,feedbackReleased:true,releaseAt:scheduledResultsAt,score:earnedMarks,totalMarks,percentage,bestScore,bestPercentage,bestTotalMarks,bestAttemptNumber,mistakes}});
