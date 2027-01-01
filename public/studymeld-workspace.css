@@ -652,7 +652,7 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 /* v105 — final P1/P2 layout and mobile drawer corrections */
 #app .ef-chat-compose.sm-v102-pill-composer,#app .ef-chat-compose.sm69-composer{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;}
 #app .ef-chat-compose.sm-v102-pill-composer>.sm69-plus-wrap,#app .ef-chat-compose.sm69-composer>.sm69-plus-wrap{align-self:center!important;flex:0 0 36px!important;width:36px!important;}
-#app .ef-chat-compose.sm-v102-pill-composer>.sm69-composer-bar,#app .ef-chat-compose.sm69-composer>.sm69-composer-bar,#app .ef-chat-compose .sm69-composer-actions{display:contents!important;}
+#app .ef-chat-compose.sm-v102-pill-composer>.sm69-composer-bar,#app .ef-chat-compose.sm69-composer>.sm69-composer-bar{display:flex!important;flex:0 0 auto!important;align-items:center!important;min-width:0!important;gap:7px!important;}#app .ef-chat-compose.sm-v102-pill-composer .sm69-composer-actions,#app .ef-chat-compose.sm69-composer .sm69-composer-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;min-width:0!important;}
 #app .ef-chat-compose.sm-v102-pill-composer>#tutorQuestion,#app .ef-chat-compose.sm69-composer>#tutorQuestion{flex:1 1 auto!important;min-width:0!important;width:auto!important;}
 #app .ef-chat-compose #tutorMic{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;white-space:nowrap!important;}
 #app .ef-chat-compose #tutorMic::before{display:none!important;}
@@ -683,3 +683,19 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 #app .sidebar,#app .topbar,#app .content{font-family:Inter,sans-serif}
 #app h1,#app h2,#app h3,#app h4{font-family:'Plus Jakarta Sans',sans-serif;color:#064E3B}
 @media(max-width:768px){#app .sidebar{z-index:10045!important}#app .content{min-width:0}}
+
+
+/* v106 final audit: light sidebar batch switcher and semantic composer layout */
+#app .sidebar .sm-batch-switcher,#app #nav .sm-batch-switcher,#app .smw-batch-switcher,#app .batch-switcher,#app .your-batch-card,#app .smw-batch-switcher .sm-batch-switcher{background:#FFFFFF!important;border:1px solid #A7F3D0!important;border-radius:10px!important;color:#064E3B!important;box-shadow:none!important;}
+#app .sidebar .sm-batch-switcher>label,#app .sidebar .sm-batch-switcher small,#app #nav .sm-batch-switcher>label,#app #nav .sm-batch-switcher small{color:#064E3B!important;}
+#app .sidebar .sm-batch-switcher select,#app #nav .sm-batch-switcher select,#app .smw-batch-switcher select,#app .batch-switcher select,#app .your-batch-card select{background:#FFFFFF!important;border:1px solid #A7F3D0!important;border-radius:10px!important;color:#064E3B!important;}
+#app .sidebar .sm-batch-switcher .sm-batch-open-classroom{background:#FFFFFF!important;border:1px solid #A7F3D0!important;border-radius:10px!important;color:#064E3B!important;}
+#app .ef-chat-compose.sm69-composer{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:10px!important;}
+#app .ef-chat-compose.sm69-composer>.sm69-plus-wrap{display:flex!important;flex:0 0 36px!important;align-items:center!important;}
+#app .ef-chat-compose.sm69-composer>#tutorQuestion{display:block!important;flex:1 1 0%!important;width:auto!important;min-width:0!important;}
+#app .ef-chat-compose.sm69-composer>.sm69-composer-bar{display:flex!important;flex:0 0 auto!important;align-items:center!important;min-width:0!important;}
+#app .ef-chat-compose.sm69-composer .sm69-composer-tools{display:flex!important;flex:0 0 auto!important;align-items:center!important;}
+#app .ef-chat-compose.sm69-composer .sm69-composer-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:7px!important;}
+#app .ef-chat-compose.sm69-composer #tutorMic{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:36px!important;min-width:36px!important;}
+#app .ef-chat-compose.sm69-composer #tutorSend[hidden],#app .ef-chat-compose.sm69-composer #tutorStop[hidden],#app .ef-chat-compose.sm69-composer [hidden]{display:none!important;}
+@media(max-width:700px){#app .ef-chat-compose.sm69-composer{gap:6px!important;padding:10px!important}#app .ef-chat-compose.sm69-composer .sm69-composer-actions{gap:4px!important}#app .ef-chat-compose.sm69-composer .sm69-composer-actions .smw-model-pill{display:none!important}}
