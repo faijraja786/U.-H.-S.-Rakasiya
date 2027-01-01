@@ -37,11 +37,11 @@ jobs:
           else
             echo "public/manifest.webmanifest not present; skipping manifest validation."
           fi
-      - name: Verify StudyMeld v102 assets and launch contracts
+      - name: Verify StudyMeld v103 assets and launch contracts
         run: |
-          grep -q 'studymeld-ai-static-v102' public/sw.js
-          grep -q '?v=102' public/index.html
-          grep -q 'next.searchParams.set("v", "102")' public/learn.html
+          grep -q 'studymeld-ai-static-v103' public/sw.js
+          grep -q '?v=103' public/index.html
+          grep -q 'next.searchParams.set("v", "103")' public/learn.html
           ! grep -q '?v=100' public/index.html
           ! grep -q '?v=100' public/sw.js
           grep -q 'Solar System' public/index.html

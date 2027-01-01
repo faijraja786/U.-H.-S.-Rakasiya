@@ -164,19 +164,19 @@ async function roleOf(uid) {
   return snap.exists ? snap.data().role : "student";
 }
 
-async function consumeAiTutorDailyQuota(uid, ipAddress) {
+async function consumeAiTutorDailyQuota(uid, ipAddress, isGuest = false) {
   const day = new Date().toISOString().slice(0, 10);
-  const userLimit = Math.max(1, Math.min(500, Number(process.env.AI_TUTOR_DAILY_USER_LIMIT) || 30));
-  const ipLimit = Math.max(1, Math.min(2000, Number(process.env.AI_TUTOR_DAILY_IP_LIMIT) || 60));
+  const userLimit = isGuest ? 12 : Math.max(1, Math.min(500, Number(process.env.AI_TUTOR_DAILY_USER_LIMIT) || 30));
+  const ipLimit = isGuest ? 12 : Math.max(1, Math.min(2000, Number(process.env.AI_TUTOR_DAILY_IP_LIMIT) || 60));
   const hash = value => crypto.createHash("sha256").update(String(value || "unknown")).digest("hex");
   const userRef = db.doc("rateLimits/aiTutor_user_" + hash(uid));
-  const ipRef = db.doc("rateLimits/aiTutor_ip_" + hash(ipAddress));
+  const ipRef = db.doc("rateLimits/aiTutor_" + (isGuest ? "guest_ip_" : "ip_") + hash(ipAddress));
   await db.runTransaction(async tx => {
     const [userSnap, ipSnap] = await Promise.all([tx.get(userRef), tx.get(ipRef)]);
     const userCount = userSnap.exists && userSnap.data().day === day ? Number(userSnap.data().count || 0) : 0;
     const ipCount = ipSnap.exists && ipSnap.data().day === day ? Number(ipSnap.data().count || 0) : 0;
     if (userCount >= userLimit) fail("resource-exhausted", "आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
-    if (ipCount >= ipLimit) fail("resource-exhausted", "इस नेटवर्क से आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
+    if (ipCount >= ipLimit) fail("resource-exhausted", isGuest ? "इस नेटवर्क से आज के 12 free Guest AI सवाल पूरे हो गए हैं। अगले सवाल के लिए Sign In करें या कल फिर कोशिश करें।" : "इस नेटवर्क से आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
     tx.set(userRef, { day, count: userCount + 1, updatedAt: FieldValue.serverTimestamp() });
     tx.set(ipRef, { day, count: ipCount + 1, updatedAt: FieldValue.serverTimestamp() });
   });
@@ -1291,7 +1291,6 @@ async function run(name, req) {
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin","headteacher"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
-      if (req.user?.firebase?.sign_in_provider === "anonymous") fail("permission-denied", "AI Study Chat के लिए registered account से login करें।");
       const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
       if (!apiKey) fail("failed-precondition","Gemini API Key Render में उपलब्ध नहीं है।");
       const profileSnap = await db.doc("roles/" + uid).get();
@@ -1310,12 +1309,12 @@ async function run(name, req) {
       })).filter(x => x.parts[0].text) : [];
       if (student && !className) fail("failed-precondition","पहले Student Profile में अपनी कक्षा भरें।");
       if (!question) fail("invalid-argument","अपना पढ़ाई से जुड़ा सवाल लिखें।");
-      await consumeAiTutorDailyQuota(uid, req.ip);
+      await consumeAiTutorDailyQuota(uid, req.ip, req.user?.firebase?.sign_in_provider === "anonymous");
       const prompt = [
-        "You are EduFuture Study Tutor for a school student in India.",
+        "You are StudyMeld AI, a safe and accurate learning tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
         "If the request is unrelated to studies, politely say you can only help with school learning and invite a study question.",
-        "Automatically detect the latest user message language, dialect, script and tone. Reply naturally in the same language and script: Hindi in Devanagari, Roman Hindi/Hinglish in Roman script, Bhojpuri, Maithili or English. Switch immediately when asked. Do not force Hindi when the user writes in another language. Preserve accurate English technical terms and explain unfamiliar terms simply.",
+        "Automatically detect the latest user message language, dialect, script and conversational style, including Roman-script Hindi, Hinglish, Bhojpuri and Maithili. Mirror the language, dialect, script and tone the student actually used: Devanagari Hindi when they write Devanagari, Roman Hindi/Hinglish when they write Roman script, and natural Bhojpuri, Maithili or English when detected. Do not convert Roman-script messages into Devanagari unless asked. Switch immediately when the student changes language. Preserve accurate English technical terms and explain unfamiliar terms simply.",
         "Keep the answer clear and not unnecessarily long. Use short headings, numbered steps and one simple example. For maths, show the standard school-book formula first, then substitute values step by step. End with one short practice question.",
         "Do not invent textbook page numbers, board syllabus claims, citations or facts. If unsure, clearly say so.",
         "For mathematics, preserve exact mathematical notation. Write inline formulas as \\( ... \\) and display formulas as \\[ ... \\]. Use standard LaTeX commands such as \\frac{a}{b}, \\sqrt{x}, x^2, \\times, \div, \\le and \\ge; never replace formulas with vague words or malformed symbols.",
@@ -2544,7 +2543,7 @@ app.post("/api/:name", authenticate, async (req, res) => {
     const known = new Set(["invalid-argument", "unauthenticated", "permission-denied", "not-found", "already-exists", "failed-precondition", "deadline-exceeded", "resource-exhausted", "unavailable"]);
     const code = known.has(error.code) ? error.code : "internal";
     if (code === "internal") console.error("API error:", error);
-    return res.status(code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "already-exists" ? 409 : code === "deadline-exceeded" ? 408 : code === "unavailable" ? 503 : code === "resource-exhausted" ? 429 : 500)
+    return res.status(code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "already-exists" ? 409 : code === "deadline-exceeded" ? 408 : code === "unavailable" ? 503 : code === "resource-exhausted" ? 429 : 500)
       .json({ error: { code, message: code === "internal" ? "Server में समस्या आई। कृपया बाद में कोशिश करें।" : error.message } });
   }
 });

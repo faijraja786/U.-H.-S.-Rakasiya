@@ -467,3 +467,14 @@ html,body{background:var(--sm102-canvas);color:var(--sm102-ink);overflow-x:hidde
 .sm-v102-danger-zone button:disabled{opacity:.45;cursor:not-allowed}
 .sm-v102-voice-guide{padding:12px 14px;border-left:3px solid #059669;background:#ecfdf5;color:#064e3b;border-radius:0 10px 10px 0}
 @media(max-width:820px){#smEditBatchModal{padding:8px;align-items:start}#smEditBatchModal .sm-add-batch-dialog{max-height:calc(100dvh - 16px);padding:16px;border-radius:16px}}
+
+/* v103 — one-row pill composer and subtle reply audio control */
+#app .ef-chat-compose.sm69-composer.sm-v102-pill-composer{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;min-height:54px;padding:6px 10px 6px 18px;border-radius:999px;background:#fff;border:1px solid #cbd5e1}
+#app .sm69-composer-tools{order:0;flex:0 0 auto}
+#app .sm69-composer-actions{order:2;display:flex;align-items:center;gap:6px;flex:0 0 auto}
+#app .sm69-plus-wrap{order:0}
+#app .sm69-mic-button{order:0;flex:0 0 36px;width:36px;height:36px;color:#475569}
+#app .ef-chat-compose #tutorQuestion{flex:1 1 auto;min-width:0}
+#app .ef-answer-actions [data-speak-answer]{width:30px;height:30px;min-height:30px;padding:5px;border:0;border-radius:50%;background:transparent;color:#64748b;opacity:.78}
+#app .ef-answer-actions [data-speak-answer]:hover{background:#ecfdf5;color:#047857;opacity:1}
+@media(max-width:820px){#app .ef-chat-compose.sm69-composer.sm-v102-pill-composer{gap:5px;padding:5px 7px 5px 9px}#app .sm69-mic-button{width:34px;height:34px;min-width:34px;min-height:34px}}

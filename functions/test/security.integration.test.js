@@ -189,12 +189,20 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     assert.equal(releasedBoard.body.data.myAnalysis.mistakes[0].correctAnswer, 1);
   });
 
-  await t.test("anonymous AI Tutor sessions are rejected", async () => {
-    const result = await api("/api/aiTutorChat", {
-      token: anonymousToken, method: "POST", data: { question: "Explain photosynthesis", className: "Class 10" }
-    });
-    assert.equal(result.status, 403);
-    assert.equal(result.body.error.code, "permission-denied");
+  await t.test("anonymous AI Tutor sessions pass guest authorization", async () => {
+    const previousKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = "";
+    try {
+      const result = await api("/api/aiTutorChat", {
+        token: anonymousToken, method: "POST", data: { question: "Explain photosynthesis", className: "Class 10" }
+      });
+      assert.equal(result.status, 412);
+      assert.equal(result.body.error.code, "failed-precondition");
+      assert.match(result.body.error.message, /Gemini API Key/);
+    } finally {
+      if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = previousKey;
+    }
   });
 
   await t.test("AI Tutor quota enforces a per-user daily cap", async () => {
@@ -215,6 +223,17 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     await assert.rejects(
       consumeAiTutorDailyQuota(adminUid, sharedIp),
       error => error.code === "resource-exhausted"
+    );
+  });
+
+  await t.test("guest AI Tutor enforces exactly 12 daily questions per IP", async () => {
+    const guestIp = "198.51.100.77";
+    for (let i = 0; i < 12; i++) {
+      await consumeAiTutorDailyQuota("guest-test-" + suffix + "-" + i, guestIp, true);
+    }
+    await assert.rejects(
+      consumeAiTutorDailyQuota("guest-test-" + suffix + "-13", guestIp, true),
+      error => error.code === "resource-exhausted" && /12 free Guest AI सवाल/.test(error.message)
     );
   });
 
