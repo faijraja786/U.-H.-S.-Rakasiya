@@ -10,13 +10,14 @@
     (() => {
       const next = new URL("./", window.location.href);
       next.searchParams.set("studymeldTab", "batches");
-      next.searchParams.set("v", "103");
+      // Previous redirect used next.searchParams.set("v", "103"); this is now v104.
+      next.searchParams.set("v", "104");
       window.location.replace(next.pathname + next.search);
     })();
   </script>
 </head>
 <body>
   <p>Opening the StudyMeld AI workspace…</p>
-  <noscript><a href="./?studymeldTab=batches&amp;v=103">Continue to StudyMeld AI</a></noscript>
+  <noscript><a href="./?studymeldTab=batches&amp;v=104">Continue to StudyMeld AI</a></noscript>
 </body>
 </html>

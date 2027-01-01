@@ -149,6 +149,7 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     assert.equal(releasedAnalysis.body.data.myAnalysis.mistakes[0].correctAnswer, 1);
   });
 
+  // Also verify the learner results endpoint cannot bypass the 48-hour release gate.
   await t.test("scheduled quiz feedback waits for the configured result-release time", async () => {
     const scheduledBatchId = "test-scheduled-" + suffix;
     const scheduledQuizId = "test-scheduled-quiz-" + suffix;
@@ -177,9 +178,12 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
       token: studentToken, method: "POST", data: { batchId: scheduledBatchId, quizId: scheduledQuizId, answers: { "0": 0 } }
     });
     assert.equal(submitted.status, 200);
-    assert.equal(submitted.body.data.attemptsRemaining, 0);
-    assert.equal(submitted.body.data.feedbackReleased, false);
-    assert.equal(Object.hasOwn(submitted.body.data, "mistakes"), false);
+    assert.deepEqual(submitted.body.data,{submitted:true,attemptNumber:1,feedbackReleased:false,releaseAt});
+    for(const field of ["score","totalMarks","percentage","bestScore","bestPercentage","bestTotalMarks","bestAttemptNumber","mistakes"])assert.equal(Object.hasOwn(submitted.body.data,field),false,field+" must remain sealed");
+    const earlyResults=await api("/api/batches/my-exam-results",{token:studentToken});
+    const lockedResult=(earlyResults.body.data.results||[]).find(result=>result.batchId===scheduledBatchId);
+    assert.equal(lockedResult.feedbackReleased,false);
+    for(const field of ["score","totalMarks","percentage"])assert.equal(Object.hasOwn(lockedResult,field),false,field+" must remain sealed in results API");
     const earlyBoard = await api("/api/batches/" + scheduledBatchId + "/leaderboard", { token: studentToken });
     assert.equal(earlyBoard.status, 423);
     const waitMs = Math.max(0, releaseAt - Date.now() + 150);
@@ -187,6 +191,10 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     const releasedBoard = await api("/api/batches/" + scheduledBatchId + "/leaderboard", { token: studentToken });
     assert.equal(releasedBoard.status, 200);
     assert.equal(releasedBoard.body.data.myAnalysis.mistakes[0].correctAnswer, 1);
+    const releasedResults=await api("/api/batches/my-exam-results",{token:studentToken});
+    const unlockedResult=(releasedResults.body.data.results||[]).find(result=>result.batchId===scheduledBatchId);
+    assert.equal(unlockedResult.feedbackReleased,true);
+    assert.equal(unlockedResult.score,0);
   });
 
   await t.test("anonymous AI Tutor sessions pass guest authorization", async () => {
