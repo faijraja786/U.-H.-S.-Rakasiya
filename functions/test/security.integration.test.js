@@ -149,6 +149,7 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
     assert.equal(releasedAnalysis.body.data.myAnalysis.mistakes[0].correctAnswer, 1);
   });
 
+  // Also verify the learner results endpoint cannot bypass the 48-hour release gate.
   await t.test("scheduled quiz feedback waits for the configured result-release time", async () => {
     const scheduledBatchId = "test-scheduled-" + suffix;
     const scheduledQuizId = "test-scheduled-quiz-" + suffix;
