@@ -4,6 +4,7 @@ const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, FieldValue, Timestamp, FieldPath } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const https = require("https");
+const crypto = require("crypto");
 
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON environment variable is required.");
@@ -13,6 +14,8 @@ if (!getApps().length) initializeApp({ credential: cert(serviceAccount) });
 const db = getFirestore();
 const auth = getAuth();
 const app = express();
+// Render terminates TLS at its proxy; trust only the nearest proxy for req.ip.
+app.set("trust proxy", 1);
 const allowedOrigins = new Set([
   "https://edufuture-1c3dd.web.app",
   "https://edufuture-1c3dd.firebaseapp.com",
@@ -160,12 +163,31 @@ async function roleOf(uid) {
   const snap = await db.doc("roles/" + uid).get();
   return snap.exists ? snap.data().role : "student";
 }
+
+async function consumeAiTutorDailyQuota(uid, ipAddress) {
+  const day = new Date().toISOString().slice(0, 10);
+  const userLimit = Math.max(1, Math.min(500, Number(process.env.AI_TUTOR_DAILY_USER_LIMIT) || 30));
+  const ipLimit = Math.max(1, Math.min(2000, Number(process.env.AI_TUTOR_DAILY_IP_LIMIT) || 60));
+  const hash = value => crypto.createHash("sha256").update(String(value || "unknown")).digest("hex");
+  const userRef = db.doc("rateLimits/aiTutor_user_" + hash(uid));
+  const ipRef = db.doc("rateLimits/aiTutor_ip_" + hash(ipAddress));
+  await db.runTransaction(async tx => {
+    const [userSnap, ipSnap] = await Promise.all([tx.get(userRef), tx.get(ipRef)]);
+    const userCount = userSnap.exists && userSnap.data().day === day ? Number(userSnap.data().count || 0) : 0;
+    const ipCount = ipSnap.exists && ipSnap.data().day === day ? Number(ipSnap.data().count || 0) : 0;
+    if (userCount >= userLimit) fail("resource-exhausted", "आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
+    if (ipCount >= ipLimit) fail("resource-exhausted", "इस नेटवर्क से आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
+    tx.set(userRef, { day, count: userCount + 1, updatedAt: FieldValue.serverTimestamp() });
+    tx.set(ipRef, { day, count: ipCount + 1, updatedAt: FieldValue.serverTimestamp() });
+  });
+}
+
 function requireRegisteredStudent(req){
   if(req.user?.firebase?.sign_in_provider==="anonymous")fail("permission-denied","Official Quiz, Question Reports और Ranking के लिए Sign In या account बनाना जरूरी है।");
 }
 async function requireAdmin(req, superOnly = false) {
-  const role = await roleOf(req.user.uid);
-  const manager = ["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase()) || String(req.user.email||"").toLowerCase()==="faijraja28@gmail.com";
+  const role = String(await roleOf(req.user.uid) || "").trim().toLowerCase();
+  const manager = ["admin", "superadmin", "headteacher"].includes(role);
   if (!manager || (superOnly && role !== "superadmin")) {
     fail("permission-denied", superOnly ? "यह सुविधा केवल Super Admin के लिए है।" : "केवल verified management उपयोग कर सकता है।");
   }
@@ -1269,6 +1291,7 @@ async function run(name, req) {
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin","headteacher"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
+      if (req.user?.firebase?.sign_in_provider === "anonymous") fail("permission-denied", "AI Study Chat के लिए registered account से login करें।");
       const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
       if (!apiKey) fail("failed-precondition","Gemini API Key Render में उपलब्ध नहीं है।");
       const profileSnap = await db.doc("roles/" + uid).get();
@@ -1287,6 +1310,7 @@ async function run(name, req) {
       })).filter(x => x.parts[0].text) : [];
       if (student && !className) fail("failed-precondition","पहले Student Profile में अपनी कक्षा भरें।");
       if (!question) fail("invalid-argument","अपना पढ़ाई से जुड़ा सवाल लिखें।");
+      await consumeAiTutorDailyQuota(uid, req.ip);
       const prompt = [
         "You are EduFuture Study Tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
@@ -1971,9 +1995,10 @@ function defaultBatchThumbnail(batch = {}) {
 function publicBatch(docSnap) {
   const data = docSnap.data(), custom = String(data.thumbnail || data.thumbnailUrl || "").trim();
   const thumbnail = custom || defaultBatchThumbnail({ ...data, key: docSnap.id });
-  const { quizQuestions, privateAnswers, ...publicData } = data;
-  const syllabus = data.syllabus && Array.isArray(data.syllabus.modules) ? {
-    ...data.syllabus,
+  const { quizQuestions, privateAnswers, syllabus: storedSyllabus, ...publicData } = data;
+  // Generated v102 blueprints remain admin-only until an authorized reviewer approves them.
+  const syllabus = storedSyllabus?.contentStatus === "admin-review-required" ? null : (storedSyllabus && Array.isArray(storedSyllabus.modules) ? {
+    ...storedSyllabus,
     modules: data.syllabus.modules.map(module => ({
       ...module,
       chapters: (Array.isArray(module.chapters) ? module.chapters : []).map(chapter => ({
@@ -1984,7 +2009,7 @@ function publicBatch(docSnap) {
         })
       }))
     }))
-  } : data.syllabus;
+  } : storedSyllabus);
   return { ...publicData, syllabus, thumbnail, thumbnailUrl: thumbnail, startAt: data.startAt?.toDate ? data.startAt.toDate().toISOString() : (data.startAt || null), key: docSnap.id };
 }
 function cleanBatch(input, uid) {
@@ -2044,7 +2069,10 @@ function batchChapterRows(batch){
 function requireBatchStarted(batch){
  const raw=batch?.startAt||batch?.startDate||"";
  const start=raw?.toDate?raw.toDate().getTime():new Date(raw).getTime();
- if(Number.isFinite(start)&&start>Date.now())fail("failed-precondition","यह Study Batch 1 February 2027 को खुलेगा।");
+ if(Number.isFinite(start)&&start>Date.now()){
+  const date=new Date(start).toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kolkata"});
+  fail("failed-precondition","यह Study Batch "+date+" को खुलेगा।");
+ }
 }
 function batchProgressSummary(batch,progress={}){
  const chapters=batchChapterRows(batch),done=new Set(Array.isArray(progress.completedLessonIds)?progress.completedLessonIds:[]);
@@ -2152,6 +2180,28 @@ app.get("/api/admin/batches/:batchId",authenticate,async(req,res)=>{
     return res.json({data:{batch}});
   }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:500;return res.status(status).json({error:{code,message:error.message}});}
 });
+app.post("/api/admin/batches/:batchId/syllabus-approval", authenticate, async (req, res) => {
+  try {
+    const uid = req.user.uid;
+    if (!["admin", "superadmin"].includes(String(await roleOf(uid) || "").toLowerCase())) fail("permission-denied", "केवल Admin या Super Admin syllabus approve कर सकता है।");
+    const batchId = batchSafeId(req.params.batchId);
+    const ref = db.collection("batches").doc(batchId), snap = await ref.get();
+    if (!snap.exists) fail("not-found", "Batch नहीं मिला।");
+    const syllabus = snap.data().syllabus;
+    if (!syllabus || !Array.isArray(syllabus.modules) || !syllabus.modules.length) fail("failed-precondition", "Review के लिए syllabus उपलब्ध नहीं है।");
+    if (syllabus.contentStatus !== "admin-review-required") fail("failed-precondition", "यह syllabus pending admin review में नहीं है।");
+    await ref.update({
+      "syllabus.contentStatus": "approved",
+      "syllabus.reviewedBy": uid,
+      "syllabus.reviewedAt": FieldValue.serverTimestamp()
+    });
+    await recordAdminActivity(uid, "approve-syllabus", "batch", batchId, { title: snap.data().batchName || snap.data().title || "" });
+    return res.json({ data: { ok: true, batchId, contentStatus: "approved" } });
+  } catch (error) {
+    const code = error.code || "internal", status = code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "failed-precondition" ? 412 : 500;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
+});
 app.post("/api/admin/batches", authenticate, async (req, res) => {
   try {
     const uid = await requireAdmin(req);
@@ -2178,6 +2228,14 @@ app.post("/api/admin/batches", authenticate, async (req, res) => {
       const oldQuizId=String(previous.exists?previous.data().quizId||"":"");
       if(oldQuizId&&oldQuizId!==quizRef.id){await db.collection("quizzes").doc(oldQuizId).set({status:"archived",archivedAt:FieldValue.serverTimestamp()},{merge:true});}
       batch.quizId=quizRef.id;
+    }
+    // Public catalog responses intentionally omit pending blueprints; preserve the server copy on routine edits.
+    if (previous.exists) {
+      const existingSyllabus = previous.data().syllabus || null;
+      const emptyPlaceholder = batch.syllabus && Array.isArray(batch.syllabus.modules) && batch.syllabus.modules.length === 0;
+      if (!batch.syllabus || (emptyPlaceholder && existingSyllabus?.contentStatus === "admin-review-required")) {
+        batch.syllabus = existingSyllabus;
+      }
     }
     await ref.set({ ...batch, ...(previous.exists ? {} : { createdBy: uid, createdAt: FieldValue.serverTimestamp() }) }, { merge: true });
     await recordAdminActivity(uid, previous.exists ? "update" : "create", "batch", batch.key, { title: batch.batchName || batch.title });
@@ -2330,7 +2388,12 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
         }, { merge: true });
       }
     }
-    return res.json({ data: { attemptCount, maxAttempts: batch.batchMode==="scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Math.max(1,Number(batch.maxAttempts||1)), attemptsRemaining: Math.max(0, (batch.batchMode==="scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2,Math.max(1,Number(batch.maxAttempts||2))) : Math.max(1,Number(batch.maxAttempts||1))) - attemptCount), score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, mistakes, certificateRequestId } });
+    const responseMaxAttempts = batch.batchMode === "scheduled-quiz" ? 1 : batch.certificateEligible === true ? Math.min(2, Math.max(1, Number(batch.maxAttempts || 2))) : Math.max(1, Number(batch.maxAttempts || 1));
+    const attemptsRemaining = Math.max(0, responseMaxAttempts - attemptCount);
+    const scheduledResultsAt = Number(batch.quizResultsAt || batch.quizCloseAt || 0);
+    const feedbackReleased = attemptsRemaining === 0
+      && (batch.batchMode !== "scheduled-quiz" || (scheduledResultsAt > 0 && Date.now() >= scheduledResultsAt));
+    return res.json({ data: { attemptCount, maxAttempts: responseMaxAttempts, attemptsRemaining, score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, ...(feedbackReleased ? { mistakes } : {}), feedbackReleased, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
     return res.status(status).json({ error: { code, message: error.message } });
@@ -2354,12 +2417,12 @@ app.get("/api/batches/my-certificates", authenticate, async (req, res) => {
     return res.status(status).json({ error: { code, message: error.message } });
   }
 });
-app.get("/api/batches/:batchId/leaderboard", async (req, res) => {
+app.get("/api/batches/:batchId/leaderboard", authenticate, async (req, res) => {
   try {
+    requireRegisteredStudent(req);
     const batchId = batchSafeId(req.params.batchId);
-    let viewerUid = null;
-    const token = String(req.headers.authorization || "").match(/^Bearer (.+)$/i);
-    if (token) { try { viewerUid = (await auth.verifyIdToken(token[1])).uid; } catch {} }
+    const viewerUid = req.user.uid;
+    await requireBatchEnrollment(viewerUid, batchId);
     const batchSnap=await db.collection("batches").doc(batchId).get();
     if(!batchSnap.exists)fail("not-found","Batch नहीं मिला।");
     const batch=batchSnap.data(),releaseAt=Number(batch.quizResultsAt||batch.quizCloseAt||0);
@@ -2371,8 +2434,16 @@ app.get("/api/batches/:batchId/leaderboard", async (req, res) => {
       .sort((a, b) => b.percentage - a.percentage || b.score - a.score || a.studentName.localeCompare(b.studentName))
       .slice(0, 100).map((x, i) => ({ ...x, rank: i + 1 }));
     const mine=viewerUid?all.find(x=>x.uid===viewerUid):null;
-    return res.json({ data: { batchId, rows, resultsReleased: true, myAnalysis: mine?{score:mine.bestScore??mine.score,totalMarks:mine.bestTotalMarks??mine.totalMarks,percentage:mine.bestPercentage??mine.percentage,mistakes:mine.mistakes||[],attemptCount:mine.attemptCount,maxAttempts:mine.maxAttempts||batch.maxAttempts||1}:null } });
-  } catch (error) { return res.status(400).json({ error: { code: error.code || "invalid-argument", message: error.message } }); }
+    const mineMaxAttempts = Number(mine?.maxAttempts || batch.maxAttempts || 1);
+    const mineAttemptsComplete = Boolean(mine && Number(mine.attemptCount || 0) >= mineMaxAttempts);
+    const scheduledAnalysisReleased = batch.batchMode !== "scheduled-quiz" || (releaseAt > 0 && Date.now() >= releaseAt);
+    const revealMyAnalysis = Boolean(mine && mineAttemptsComplete && scheduledAnalysisReleased);
+    return res.json({ data: { batchId, rows, resultsReleased: true, myAnalysis: revealMyAnalysis?{score:mine.bestScore??mine.score,totalMarks:mine.bestTotalMarks??mine.totalMarks,percentage:mine.bestPercentage??mine.percentage,mistakes:mine.mistakes||[],attemptCount:mine.attemptCount,maxAttempts:mineMaxAttempts}:null } });
+  } catch (error) {
+    const code = error.code || "invalid-argument";
+    const status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : 400;
+    return res.status(status).json({ error: { code, message: error.message } });
+  }
 });
 app.get("/api/admin/certificate-requests", authenticate, async (req, res) => {
   try {
@@ -2483,4 +2554,8 @@ app.use((error, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT || 10000);
-app.listen(port, "0.0.0.0", () => console.log("EduFuture API listening on", port));
+if (require.main === module) {
+  app.listen(port, "0.0.0.0", () => console.log("EduFuture API listening on", port));
+}
+
+module.exports = { app, db, auth, consumeAiTutorDailyQuota };

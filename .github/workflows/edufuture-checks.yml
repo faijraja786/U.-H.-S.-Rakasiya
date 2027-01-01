@@ -12,6 +12,7 @@ on:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +26,10 @@ jobs:
           node --input-type=module --check < public/app.js
           node --input-type=module --check < public/ai-learning.js
           node --check public/sw.js
+      - name: Install backend dependencies
+        run: npm ci --prefix functions
+      - name: Run Firestore and Auth emulator integration tests
+        run: npx --yes firebase-tools emulators:exec --project demo-studymeld --only auth,firestore "cd functions && npm test"
       - name: Validate web app manifest when present
         run: |
           if [ -f public/manifest.webmanifest ]; then
