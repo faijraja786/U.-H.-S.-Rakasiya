@@ -241,7 +241,9 @@ window.studyMeldOpenAuthModal=openAuthModal;
 window.studyMeldRequestAuth=mode=>openAuthModal(mode||"signup");
 window.studyMeldIsAuthenticated=()=>isAuthenticated();
 onAuthStateChanged(auth,async u=>{
-  user=u;window.studymeldAuthUser=u;if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
+  user=u;window.studymeldAuthUser=u;
+  if(!u||u.isAnonymous){try{localStorage.removeItem("sm-ai-course-enrollments");localStorage.removeItem("sm-ai-active-batch");}catch{}}
+  if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
   try{
     const roleInfo=await call("ensureStudentRole",{}, {signal:AbortSignal.timeout(12000)});
     role=roleInfo?.role||"student";
@@ -270,7 +272,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileEmail").textContent=u.email||"";
     if($("profileClass"))$("profileClass").textContent=[profile.className,profile.board,profile.medium].filter(Boolean).join(" • ");
     $("profileRole").textContent=role==="superadmin"||role==="headteacher"?"Head Teacher":role==="admin"?"Admin":role==="teacher"?"Teacher":"Student";
-    $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
+    $("roleBadge").textContent=u.isAnonymous?"GUEST MODE":"✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
     if(!u.isAnonymous){try{await window.studyMeldBatchStore?.refresh?.();const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,batchName:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){sessionStorage.setItem("sm-enroll-pending-details",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
     openApp();
