@@ -858,25 +858,29 @@ async function leaderboardPage(){
   });
 }
 async function resultsPage(){
+  let batchResults=[];
+  try{batchResults=await window.studyMeldBatchApi.myExamResults();}catch(error){console.warn("Batch results unavailable:",error.message);}
+  if(batchResults.length){
+    const rows=await Promise.all(batchResults.map(async x=>{
+      const title=window.studyMeldBatchContext?.list?.().find(b=>b.key===x.batchId)?.batchName||x.batchTitle||"Scheduled Batch Quiz";
+      if(!x.feedbackReleased)return '<article class="item"><h3>'+esc(title)+'</h3><p class="locked-note">Marks and question analysis are locked until '+dateText(x.releaseAt)+'.</p></article>';
+      let rankText="Rank unavailable";
+      try{const board=await window.studyMeldBatchApi.leaderboard(x.batchId);const mine=(board.rows||[]).find(row=>row.uid===user.uid);if(mine)rankText="#"+mine.rank;}catch{}
+      const mistakes=Array.isArray(x.mistakes)?x.mistakes:[];
+      const review=mistakes.length?'<details class="review-details"><summary>Question-by-question mistake analysis ('+mistakes.length+')</summary>'+mistakes.map((q,i)=>'<section class="review-question review-wrong"><h4>Q'+(i+1)+'. '+esc(q.question||q.prompt||"Question")+'</h4><p><b>Your answer:</b> '+esc(q.selectedAnswer??q.answer??"Not available")+'</p><p><b>Correct answer:</b> '+esc(q.correctAnswer??q.answerKey??"Not available")+'</p>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':"")+'</section>').join("")+'</details>':'<p class="hint">No item-level mistake records were returned for this attempt.</p>';
+      return '<article class="result-card"><div class="result-head"><div><span class="eyebrow">STUDYMELD BATCH RESULT</span><h3>'+esc(title)+'</h3><p>'+esc(rankText)+' · '+Number(x.percentage||0)+'%</p></div><div class="score-ring"><strong>'+Number(x.score||0)+'/'+Number(x.totalMarks||0)+'</strong><small>Score</small></div></div>'+review+'</article>';
+    }));
+    panel("My Results",rows.join(""));
+    return;
+  }
   const r=await call("getMyResults");
   panel("My Results",r.results.length?r.results.map(x=>{
     if(!x.released)return '<article class="item"><h3>'+esc(x.title)+'</h3><p class="locked-note"> Result और Rank 72 घंटे बाद खुलेंगे — '+dateText(x.releaseAt)+'</p></article>';
     const correct=x.review.filter(q=>q.type!=="subjective"&&q.isCorrect).length, wrong=x.review.filter(q=>q.type!=="subjective"&&q.selectedAnswer!==null&&!q.isCorrect).length, skipped=x.review.filter(q=>q.selectedAnswer===null||q.selectedAnswer==="").length, pending=x.review.filter(q=>q.type==="subjective"&&q.awardedMarks===null).length;
     const topicMap={};x.review.forEach(q=>{const t=q.topic||"General";if(!topicMap[t])topicMap[t]={total:0,correct:0};topicMap[t].total++;if(q.isCorrect)topicMap[t].correct++});
     const topicHtml=Object.entries(topicMap).map(([t,v])=>'<div class="topic-progress"><span>'+esc(t)+'</span><b>'+v.correct+'/'+v.total+'</b><div><i style="width:'+Math.round(v.correct/v.total*100)+'%"></i></div></div>').join("");
-    return '<article class="result-card"><div class="result-head"><div><span class="eyebrow">StudyMeld AI PERFORMANCE REPORT</span><h3>'+esc(x.title)+'</h3></div><div class="score-ring"><strong>'+x.score+'/'+x.total+'</strong><small>Score</small></div></div><div class="result-stats"><div><b>'+correct+'</b><span>सही</span></div><div><b>'+wrong+'</b><span>गलत</span></div><div><b>'+skipped+'</b><span>छूटे</span></div><div><b>'+pending+'</b><span>जाँच बाकी</span></div><div><b>'+Math.round(x.total?correct/x.total*100:0)+'%</b><span>Objective Accuracy</span></div></div><div class="topic-analysis"><h4>Topic-wise Performance</h4>'+topicHtml+'</div><details class="review-details"><summary>हर प्रश्न का Answer Analysis देखें</summary>'+x.review.map((q,i)=>{const subjective=q.type==="subjective";const selected=subjective?(q.selectedAnswer||"उत्तर नहीं दिया"):(q.selectedAnswer===null?"उत्तर नहीं दिया":(q.options[q.selectedAnswer]??"Invalid option"));const status=subjective?(q.awardedMarks===null?"Teacher review pending":"जाँचा गया: "+q.awardedMarks+"/"+q.marks):(q.isCorrect?"सही ✓":q.selectedAnswer===null?"छूटा":"गलत ✕");return '<section class="review-question '+(q.isCorrect?'review-correct':q.selectedAnswer===null?'review-skipped':'review-wrong')+'"><h4>Q'+(i+1)+'. '+esc(q.question)+'</h4><p class="hint">Topic: '+esc(q.topic)+' • Difficulty: '+esc(q.difficulty)+' • '+esc(q.type||"objective")+'</p><p><b>आपका उत्तर:</b> '+esc(selected)+'</p>'+(subjective?'<p><b>Model Answer:</b> '+esc(q.modelAnswer||"Teacher review")+'</p>':'<p><b>सही उत्तर:</b> '+(q.correctAnswer===null?'—':esc(q.options[q.correctAnswer]??"—"))+'</p>')+'<p><b>Status:</b> '+esc(status)+'</p>'+(q.explanation?'<p><b>समझें:</b> '+esc(q.explanation)+'</p>':'')+'</section>'}).join("")+'</details></article>';
-  }).join(""):"<p>No quiz attempts yet.</p>");
-}
-function formatAiNotesContent(source){
-  return String(source||"").split(/\r?\n/).map(line=>{
-    const safe=esc(line).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>");
-    if(/^###\s/.test(line))return "<h3>"+safe.replace(/^###\s/,"")+"</h3>";
-    if(/^##\s/.test(line))return "<h2>"+safe.replace(/^##\s/,"")+"</h2>";
-    if(/^#\s/.test(line))return "<h1>"+safe.replace(/^#\s/,"")+"</h1>";
-    if(/^\s*[-*]\s/.test(line))return "<p class=\"pdf-bullet\">• "+safe.replace(/^\s*[-*]\s/,"")+"</p>";
-    if(/^\d+[.)]\s/.test(line))return "<p class=\"pdf-bullet\">"+safe+"</p>";
-    return line.trim()?"<p>"+safe+"</p>":"<div class=\"pdf-gap\"></div>";
-  }).join("");
+    return '<article class="result-card"><div class="result-head"><div><span class="eyebrow">StudyMeld AI PERFORMANCE REPORT</span><h3>'+esc(x.title)+'</h3></div><div class="score-ring"><strong>'+x.score+'/'+x.total+'</strong><small>Score</small></div></div><div class="result-stats"><div><b>'+correct+'</b><span>सही</span></div><div><b>'+wrong+'</b><span>गलत</span></div><div><b>'+skipped+'</b><span>छूटे</span></div><div><b>'+pending+'</b><span>जाँच बाकी</span></div><div><b>'+Math.round(x.total?correct/x.total*100:0)+'%</b><span>Objective Accuracy</span></div></div><div class="topic-analysis"><h4>Topic-wise Performance</h4>'+topicHtml+'</div><details class="review-details"><summary>हर प्रश्न का Answer Analysis देखें</summary>'+x.review.map((q,i)=>{const subjective=q.type==="subjective";const selected=subjective?(q.selectedAnswer||"उत्तर नहीं दिया"):(q.selectedAnswer===null?"उत्तर नहीं दिया":(q.options[q.selectedAnswer]??"Invalid option"));const status=subjective?(q.awardedMarks===null?"Teacher review pending":"जाँचा गया: "+q.awardedMarks+"/"+q.marks):(q.isCorrect?"सही ✓":q.selectedAnswer===null?"छूटा":"गलत ✕");return '<section class="review-question '+(q.isCorrect?'review-correct':q.selectedAnswer===null?'review-skipped':'review-wrong')+'"><h4>Q'+(i+1)+'. '+esc(q.question)+'</h4><p class="hint">Topic: '+esc(q.topic)+' • Difficulty: '+esc(q.difficulty)+' • '+esc(q.type||"objective")+'</p><p><b>आपका उत्तर:</b> '+esc(selected)+'</p>'+(subjective?'<p><b>Model Answer:</b> '+esc(q.modelAnswer||"Teacher review")+'</p>':'<p><b>सही उत्तर:</b> '+esc(q.options[q.correctAnswer]??"")+'</p>')+'<p>'+esc(status)+'</p></section>';}).join("")+'</details></article>';
+  }).join(""):'<p class="hint">अभी कोई परिणाम उपलब्ध नहीं है।</p>');
 }
 async function contentLibraryPage(kind,title){
   const s=await getDocs(query(collection(db,"content"),where("published","==",true)));
