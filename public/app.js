@@ -166,7 +166,7 @@ function scheduleRoleRetry(current){
       const normalizedRole=String(verified.role||"").toLowerCase();const verifiedRole=validRoles.includes(normalizedRole)?normalizedRole:"student";
       role=verifiedRole==="student"&&isStudyMeldOwner(current)?"superadmin":verifiedRole;window.studymeldUserRole=role;window.studymeldUserProfile=verified;window.studymeldRoleFallback=false;
       const displayName=verified.displayName||current.displayName||current.email||"Learner";
-      $("identity").textContent=displayName;$("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");$("profileName").textContent=displayName;$("profileEmail").textContent=current.email||"";$("profileClass").textContent=[verified.className,verified.board,verified.medium].filter(Boolean).join(" • ");$("profileRole").textContent=role==="superadmin"||role==="headteacher"?"Head Teacher":role==="admin"||role==="teacher"?"Teacher":"Student";$("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
+      $("identity").textContent=displayName;$("avatarInitial").textContent=(displayName.trim().charAt(0)||"U").toLocaleUpperCase("hi-IN");$("profileName").textContent=displayName;$("profileEmail").textContent=current.email||"";$("profileClass").textContent=[verified.className,verified.board,verified.medium].filter(Boolean).join(" • ");$("profileRole").textContent=role==="superadmin"||role==="headteacher"?"Head Teacher":role==="admin"||role==="teacher"?"Teacher":"Student";$("roleBadge").textContent=current.isAnonymous?"GUEST MODE":"✓ "+$("profileRole").textContent.toUpperCase();
       hideWorkspaceToast();clearRoleRetry();
       if(verifiedRole==="student"&&!current.isAnonymous&&(!verified.displayName||!verified.className||!verified.board||!verified.medium)){await showStudentProfileSetup(current,verified);return;}
       render();
@@ -241,7 +241,9 @@ window.studyMeldOpenAuthModal=openAuthModal;
 window.studyMeldRequestAuth=mode=>openAuthModal(mode||"signup");
 window.studyMeldIsAuthenticated=()=>isAuthenticated();
 onAuthStateChanged(auth,async u=>{
-  user=u;window.studymeldAuthUser=u;if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
+  user=u;window.studymeldAuthUser=u;
+  try{localStorage.removeItem("sm-ai-course-enrollments");localStorage.removeItem("sm-ai-active-batch");}catch{}
+  if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
   try{
     const roleInfo=await call("ensureStudentRole",{}, {signal:AbortSignal.timeout(12000)});
     role=roleInfo?.role||"student";
@@ -270,7 +272,7 @@ onAuthStateChanged(auth,async u=>{
     $("profileEmail").textContent=u.email||"";
     if($("profileClass"))$("profileClass").textContent=[profile.className,profile.board,profile.medium].filter(Boolean).join(" • ");
     $("profileRole").textContent=role==="superadmin"||role==="headteacher"?"Head Teacher":role==="admin"?"Admin":role==="teacher"?"Teacher":"Student";
-    $("roleBadge").textContent="✓ "+$("profileRole").textContent.toUpperCase();
+    $("roleBadge").textContent=u.isAnonymous?"GUEST MODE":"✓ "+$("profileRole").textContent.toUpperCase();
     $("profileMenu").hidden=true;
     if(!u.isAnonymous){try{await window.studyMeldBatchStore?.refresh?.();const remoteEnrollments=await window.studyMeldBatchApi.myEnrollments();const catalog=window.studyMeldBatchCatalog?.list?.()||[];const hydrated=remoteEnrollments.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,batchName:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName}));localStorage.setItem("sm-ai-course-enrollments",JSON.stringify(hydrated));const pendingEnroll=sessionStorage.getItem("sm-pending-enroll");if(pendingEnroll){sessionStorage.setItem("sm-enroll-pending-details",pendingEnroll);sessionStorage.removeItem("sm-pending-enroll");}}catch(error){console.warn("Enrollment sync unavailable:",error.message);}}
     openApp();
@@ -458,7 +460,8 @@ async function studentCertificateHubPage(){
  let profile=window.studymeldUserProfile||{};
  try{const snap=await getDoc(doc(db,"roles",current.uid));if(snap.exists())profile={...profile,...snap.data()};}catch(e){console.warn("Settings profile read:",e);}
  const arr=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
- const courses=arr(profile.enrolledCourses).concat(arr(profile.courses),arr(profile.courseProgress)).filter(x=>x&&typeof x==="object");
+ let courses=arr(profile.enrolledCourses).concat(arr(profile.courses),arr(profile.courseProgress)).filter(x=>x&&typeof x==="object");
+ if(!current.isAnonymous){try{const remote=await window.studyMeldBatchApi.myEnrollments(),catalog=window.studyMeldBatchCatalog?.list?.()||[];courses=remote.map(e=>({...catalog.find(b=>b.key===e.batchId),...e,key:e.batchId,title:e.batchTitle||catalog.find(b=>b.key===e.batchId)?.batchName||"Enrolled Batch",batchName:e.batchTitle||""}));}catch(error){console.warn("Settings batch enrollment sync unavailable:",error.message);}}
  let certificates=arr(profile.skillCertificates).concat(arr(profile.certificates)).filter(x=>x&&typeof x==="object");
  if(!current.isAnonymous){try{const issued=await window.studyMeldBatchApi.myCertificates();certificates=certificates.concat(issued.map(c=>({...c,courseName:c.batchTitle||"StudyMeld Skill Batch",status:c.status==="issued"?"approved":c.status,certificateId:c.verificationId})));}catch(error){console.warn("Issued certificate sync unavailable:",error.message);}}
  const badges=arr(profile.badges).filter(x=>x&&typeof x==="object"||typeof x==="string");
@@ -669,16 +672,23 @@ async function membershipAdminPage(){
 }
 
 async function studentProgressPage(){
-  const [stats,results]=await Promise.all([call("getStudentProgress"),call("getMyResults")]);
+  const [stats,results,batchResults,enrollments]=await Promise.all([
+    call("getStudentProgress"),call("getMyResults"),
+    window.studyMeldBatchApi.myExamResults().catch(()=>[]),
+    window.studyMeldBatchApi.myEnrollments().catch(()=>[])
+  ]);
   const weak=stats.weakTopics||[];
   const topics=weak.map(x=>{
     const accuracy=Math.min(100,Math.max(0,Number(x.accuracy)||0));
     const status=accuracy>=85?"Mastered":accuracy>=65?"Building confidence":"Needs review";
     return '<article class="ef-mastery-row"><div class="ef-mastery-head"><b>'+esc(x.topic)+'</b><span>'+accuracy+'% • '+status+'</span></div><div class="ef-mastery-track"><span style="width:'+accuracy+'%"></span></div><small>'+esc(x.correct)+' correct of '+esc(x.total)+' attempts</small></article>';
   }).join("");
+  const batchProgress=await Promise.all(enrollments.map(async e=>{try{return {enrollment:e,progress:await window.studyMeldBatchApi.progress(e.batchId||e.key)}}catch{return {enrollment:e,progress:null}}}));
+  const batchHtml=batchProgress.map(({enrollment:e,progress:p})=>'<article class="item"><b>'+esc(e.batchTitle||e.batchName||"Enrolled batch")+'</b>'+(p?'<p>'+Number(p.completedLessonCount||0)+' / '+Number(p.lessonCount||0)+' lessons complete · '+Number(p.completionPercent||0)+'%</p>':'<p class="hint">Progress is not available yet.</p>')+'</article>').join("");
   const recent=(results.results||[]).slice(0,12).map(x=>'<article class="item"><b>'+esc(x.title||"Quiz")+'</b><p>'+(x.released?esc(x.score)+' / '+esc(x.total)+' Marks':"Result अभी जारी नहीं हुआ")+'</p></article>').join("");
+  const batchRecent=batchResults.map(x=>'<article class="item"><b>'+esc(enrollments.find(e=>(e.batchId||e.key)===x.batchId)?.batchTitle||"Batch Quiz")+'</b><p>'+(x.feedbackReleased?Number(x.score||0)+' / '+Number(x.totalMarks||0)+' Marks · '+Number(x.percentage||0)+'%':"Marks locked until "+dateText(x.releaseAt))+'</p></article>').join("");
   const recommended=weak.length?'<section class="ef-focus-recommendation"><span class="eyebrow">YOUR NEXT FOCUS</span><h3>'+esc(weak[0].topic)+'</h3><p>इस topic के notes दोबारा पढ़ें, फिर 5–10 practice questions हल करें। इसके बाद Progress फिर देखें।</p></section>':'<section class="ef-focus-recommendation"><span class="eyebrow">YOUR NEXT FOCUS</span><h3>Keep building your mastery</h3><p>एक chapter चुनें, थोड़ा अभ्यास करें और अपनी समझ को नियमित रूप से जाँचें।</p></section>';
-  panel("मेरी पढ़ाई की Progress",'<div class="grid"><div class="stat"><strong>'+stats.attempts+'</strong><span>Quiz शुरू किए</span></div><div class="stat"><strong>'+stats.completed+'</strong><span>Quiz पूरे किए</span></div><div class="stat"><strong>'+stats.score+'/'+stats.total+'</strong><span>कुल Marks</span></div><div class="stat"><strong>'+stats.accuracy+'%</strong><span>सही उत्तर</span></div></div>'+recommended+'<section class="item"><h3>Topic Mastery</h3><p class="hint">प्रदर्शन के आधार पर topics की स्थिति। यह अभ्यास के परिणामों पर आधारित है, कोई परीक्षा-गारंटी नहीं।</p>'+(topics||'<p>अभी पर्याप्त विषय-आधारित परिणाम उपलब्ध नहीं हैं। Quiz पूरा करने के बाद यहाँ mastery दिखाई देगी।</p>')+'</section><section class="item"><h3>हाल के Quiz</h3>'+(recent||'<p>अभी कोई Quiz Attempt नहीं किया।</p>')+'</section>');
+  panel("मेरी पढ़ाई की Progress",'<div class="grid"><div class="stat"><strong>'+stats.attempts+'</strong><span>Quiz शुरू किए</span></div><div class="stat"><strong>'+stats.completed+'</strong><span>Quiz पूरे किए</span></div><div class="stat"><strong>'+stats.score+'/'+stats.total+'</strong><span>कुल Marks</span></div><div class="stat"><strong>'+stats.accuracy+'%</strong><span>सही उत्तर</span></div></div>'+recommended+'<section class="item"><h3>Batch Lesson Progress</h3>'+(batchHtml||'<p>No enrolled batch progress is available yet.</p>')+'</section><section class="item"><h3>Topic Mastery</h3><p class="hint">प्रदर्शन के आधार पर topics की स्थिति। यह अभ्यास के परिणामों पर आधारित है, कोई परीक्षा-गारंटी नहीं।</p>'+(topics||'<p>अभी पर्याप्त विषय-आधारित परिणाम उपलब्ध नहीं हैं। Quiz पूरा करने के बाद यहाँ mastery दिखाई देगी।</p>')+'</section><section class="item"><h3>हाल के Quiz</h3>'+(batchRecent+recent||'<p>अभी कोई Quiz Attempt नहीं किया।</p>')+'</section>');
 }
 async function teacherAnalyticsPage(){
   const a=await call("getTeacherAnalytics");
@@ -856,25 +866,29 @@ async function leaderboardPage(){
   });
 }
 async function resultsPage(){
+  let batchResults=[];
+  try{batchResults=await window.studyMeldBatchApi.myExamResults();}catch(error){console.warn("Batch results unavailable:",error.message);}
+  if(batchResults.length){
+    const rows=await Promise.all(batchResults.map(async x=>{
+      const title=window.studyMeldBatchContext?.list?.().find(b=>b.key===x.batchId)?.batchName||x.batchTitle||"Scheduled Batch Quiz";
+      if(!x.feedbackReleased)return '<article class="item"><h3>'+esc(title)+'</h3><p class="locked-note">Marks and question analysis are locked until '+dateText(x.releaseAt)+'.</p></article>';
+      let rankText="Rank unavailable";
+      try{const board=await window.studyMeldBatchApi.leaderboard(x.batchId);const mine=(board.rows||[]).find(row=>row.uid===user.uid);if(mine)rankText="#"+mine.rank;}catch{}
+      const mistakes=Array.isArray(x.mistakes)?x.mistakes:[];
+      const review=mistakes.length?'<details class="review-details"><summary>Question-by-question mistake analysis ('+mistakes.length+')</summary>'+mistakes.map((q,i)=>'<section class="review-question review-wrong"><h4>Q'+(i+1)+'. '+esc(q.question||q.prompt||"Question")+'</h4><p><b>Your answer:</b> '+esc(q.selectedAnswer??q.answer??"Not available")+'</p><p><b>Correct answer:</b> '+esc(q.correctAnswer??q.answerKey??"Not available")+'</p>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':"")+'</section>').join("")+'</details>':'<p class="hint">No item-level mistake records were returned for this attempt.</p>';
+      return '<article class="result-card"><div class="result-head"><div><span class="eyebrow">STUDYMELD BATCH RESULT</span><h3>'+esc(title)+'</h3><p>'+esc(rankText)+' · '+Number(x.percentage||0)+'%</p></div><div class="score-ring"><strong>'+Number(x.score||0)+'/'+Number(x.totalMarks||0)+'</strong><small>Score</small></div></div>'+review+'</article>';
+    }));
+    panel("My Results",rows.join(""));
+    return;
+  }
   const r=await call("getMyResults");
   panel("My Results",r.results.length?r.results.map(x=>{
     if(!x.released)return '<article class="item"><h3>'+esc(x.title)+'</h3><p class="locked-note"> Result और Rank 72 घंटे बाद खुलेंगे — '+dateText(x.releaseAt)+'</p></article>';
     const correct=x.review.filter(q=>q.type!=="subjective"&&q.isCorrect).length, wrong=x.review.filter(q=>q.type!=="subjective"&&q.selectedAnswer!==null&&!q.isCorrect).length, skipped=x.review.filter(q=>q.selectedAnswer===null||q.selectedAnswer==="").length, pending=x.review.filter(q=>q.type==="subjective"&&q.awardedMarks===null).length;
     const topicMap={};x.review.forEach(q=>{const t=q.topic||"General";if(!topicMap[t])topicMap[t]={total:0,correct:0};topicMap[t].total++;if(q.isCorrect)topicMap[t].correct++});
     const topicHtml=Object.entries(topicMap).map(([t,v])=>'<div class="topic-progress"><span>'+esc(t)+'</span><b>'+v.correct+'/'+v.total+'</b><div><i style="width:'+Math.round(v.correct/v.total*100)+'%"></i></div></div>').join("");
-    return '<article class="result-card"><div class="result-head"><div><span class="eyebrow">StudyMeld AI PERFORMANCE REPORT</span><h3>'+esc(x.title)+'</h3></div><div class="score-ring"><strong>'+x.score+'/'+x.total+'</strong><small>Score</small></div></div><div class="result-stats"><div><b>'+correct+'</b><span>सही</span></div><div><b>'+wrong+'</b><span>गलत</span></div><div><b>'+skipped+'</b><span>छूटे</span></div><div><b>'+pending+'</b><span>जाँच बाकी</span></div><div><b>'+Math.round(x.total?correct/x.total*100:0)+'%</b><span>Objective Accuracy</span></div></div><div class="topic-analysis"><h4>Topic-wise Performance</h4>'+topicHtml+'</div><details class="review-details"><summary>हर प्रश्न का Answer Analysis देखें</summary>'+x.review.map((q,i)=>{const subjective=q.type==="subjective";const selected=subjective?(q.selectedAnswer||"उत्तर नहीं दिया"):(q.selectedAnswer===null?"उत्तर नहीं दिया":(q.options[q.selectedAnswer]??"Invalid option"));const status=subjective?(q.awardedMarks===null?"Teacher review pending":"जाँचा गया: "+q.awardedMarks+"/"+q.marks):(q.isCorrect?"सही ✓":q.selectedAnswer===null?"छूटा":"गलत ✕");return '<section class="review-question '+(q.isCorrect?'review-correct':q.selectedAnswer===null?'review-skipped':'review-wrong')+'"><h4>Q'+(i+1)+'. '+esc(q.question)+'</h4><p class="hint">Topic: '+esc(q.topic)+' • Difficulty: '+esc(q.difficulty)+' • '+esc(q.type||"objective")+'</p><p><b>आपका उत्तर:</b> '+esc(selected)+'</p>'+(subjective?'<p><b>Model Answer:</b> '+esc(q.modelAnswer||"Teacher review")+'</p>':'<p><b>सही उत्तर:</b> '+(q.correctAnswer===null?'—':esc(q.options[q.correctAnswer]??"—"))+'</p>')+'<p><b>Status:</b> '+esc(status)+'</p>'+(q.explanation?'<p><b>समझें:</b> '+esc(q.explanation)+'</p>':'')+'</section>'}).join("")+'</details></article>';
-  }).join(""):"<p>No quiz attempts yet.</p>");
-}
-function formatAiNotesContent(source){
-  return String(source||"").split(/\r?\n/).map(line=>{
-    const safe=esc(line).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>");
-    if(/^###\s/.test(line))return "<h3>"+safe.replace(/^###\s/,"")+"</h3>";
-    if(/^##\s/.test(line))return "<h2>"+safe.replace(/^##\s/,"")+"</h2>";
-    if(/^#\s/.test(line))return "<h1>"+safe.replace(/^#\s/,"")+"</h1>";
-    if(/^\s*[-*]\s/.test(line))return "<p class=\"pdf-bullet\">• "+safe.replace(/^\s*[-*]\s/,"")+"</p>";
-    if(/^\d+[.)]\s/.test(line))return "<p class=\"pdf-bullet\">"+safe+"</p>";
-    return line.trim()?"<p>"+safe+"</p>":"<div class=\"pdf-gap\"></div>";
-  }).join("");
+    return '<article class="result-card"><div class="result-head"><div><span class="eyebrow">StudyMeld AI PERFORMANCE REPORT</span><h3>'+esc(x.title)+'</h3></div><div class="score-ring"><strong>'+x.score+'/'+x.total+'</strong><small>Score</small></div></div><div class="result-stats"><div><b>'+correct+'</b><span>सही</span></div><div><b>'+wrong+'</b><span>गलत</span></div><div><b>'+skipped+'</b><span>छूटे</span></div><div><b>'+pending+'</b><span>जाँच बाकी</span></div><div><b>'+Math.round(x.total?correct/x.total*100:0)+'%</b><span>Objective Accuracy</span></div></div><div class="topic-analysis"><h4>Topic-wise Performance</h4>'+topicHtml+'</div><details class="review-details"><summary>हर प्रश्न का Answer Analysis देखें</summary>'+x.review.map((q,i)=>{const subjective=q.type==="subjective";const selected=subjective?(q.selectedAnswer||"उत्तर नहीं दिया"):(q.selectedAnswer===null?"उत्तर नहीं दिया":(q.options[q.selectedAnswer]??"Invalid option"));const status=subjective?(q.awardedMarks===null?"Teacher review pending":"जाँचा गया: "+q.awardedMarks+"/"+q.marks):(q.isCorrect?"सही ✓":q.selectedAnswer===null?"छूटा":"गलत ✕");return '<section class="review-question '+(q.isCorrect?'review-correct':q.selectedAnswer===null?'review-skipped':'review-wrong')+'"><h4>Q'+(i+1)+'. '+esc(q.question)+'</h4><p class="hint">Topic: '+esc(q.topic)+' • Difficulty: '+esc(q.difficulty)+' • '+esc(q.type||"objective")+'</p><p><b>आपका उत्तर:</b> '+esc(selected)+'</p>'+(subjective?'<p><b>Model Answer:</b> '+esc(q.modelAnswer||"Teacher review")+'</p>':'<p><b>सही उत्तर:</b> '+esc(q.options[q.correctAnswer]??"")+'</p>')+'<p>'+esc(status)+'</p></section>';}).join("")+'</details></article>';
+  }).join(""):'<p class="hint">अभी कोई परिणाम उपलब्ध नहीं है।</p>');
 }
 async function contentLibraryPage(kind,title){
   const s=await getDocs(query(collection(db,"content"),where("published","==",true)));
@@ -1352,7 +1366,7 @@ async function superPage(){
   panel("Faculty & Admin Access",'<section class="sm-v102-faculty"><span class="sm-classroom-kicker">PEOPLE &amp; PERMISSIONS</span><h2>Faculty &amp; Admin Access</h2><p>Assign existing registered accounts to a controlled staff role.</p><div class="sm-v102-faculty-form"><label for="smFacultyEmail">Registered account email</label><input id="smFacultyEmail" type="email" placeholder="name@example.com"><label for="smFacultyRole">Role</label><select id="smFacultyRole"><option value="teacher">Teacher</option><option value="admin">Admin</option></select><div id="smFacultyTeacherFields"><label for="smFacultySubjects">Subjects (comma-separated)</label><input id="smFacultySubjects" placeholder="Mathematics, Science"><label for="smFacultyClasses">Classes (comma-separated)</label><input id="smFacultyClasses" placeholder="Class 9, Class 10"></div><button id="smFacultyAssign" class="sm-classroom-primary">Assign Staff Role</button><button id="smFacultyRefresh" class="sm-classroom-secondary">Refresh Staff Roster</button><p id="smFacultyStatus" role="status"></p></div><h3>Current Admin &amp; Teacher Roster</h3><div id="smFacultyRoster" aria-live="polite">Loading roster…</div></section>');
   const roleSelect=$("smFacultyRole"),teacherFields=$("smFacultyTeacherFields"),status=$("smFacultyStatus"),roster=$("smFacultyRoster");
   roleSelect.onchange=()=>{teacherFields.hidden=roleSelect.value!=="teacher";};
-  const load=async()=>{roster.textContent="Loading roster…";try{const [admins,teachers]=await Promise.all([call("listAdmins"),call("listTeachers")]);const adminRows=(admins.admins||[]).map(x=>({...x,staffType:"Admin"})),teacherRows=(teachers.teachers||[]).map(x=>({...x,role:"teacher",staffType:"Teacher"}));const rows=[...adminRows,...teacherRows];roster.innerHTML=rows.length?rows.map(x=>'<article class="sm-v102-faculty-row"><div><b>'+esc(x.displayName||x.email||x.uid)+'</b><small>'+esc(x.email||"")+' · '+esc(x.staffType)+'</small>'+(x.staffType==="Teacher"?'<small>Subjects: '+esc((x.subjects||[]).join(", "))+' · Classes: '+esc((x.classes||[]).join(", "))+'</small>':'')+'</div><span>'+esc(x.role||x.staffType)+'</span>'+(x.staffType==="Admin"&&x.role==="admin"?'<button type="button" data-remove-staff="admin" data-uid="'+esc(x.uid)+'">Remove Admin</button>':x.staffType==="Teacher"?'<button type="button" data-remove-staff="teacher" data-uid="'+esc(x.uid)+'">Remove Teacher</button>':'')+'</article>').join(""):'<p>No faculty records returned.</p>';roster.querySelectorAll("[data-remove-staff]").forEach(button=>button.onclick=async()=>{if(!confirm("Remove this staff role?"))return;button.disabled=true;try{if(button.dataset.removeStaff==="admin")await call("removeAdmin",{uid:button.dataset.uid});else await call("removeTeacher",{uid:button.dataset.uid});await load();}catch(error){button.disabled=false;status.textContent=error.message;}});}catch(error){roster.textContent="Roster unavailable: "+error.message;}};
+  const load=async()=>{roster.textContent="Loading roster…";try{const settled=await Promise.allSettled([call("listAdmins"),call("listTeachers")]);const admins=settled[0].status==="fulfilled"?settled[0].value:{};const teachers=settled[1].status==="fulfilled"?settled[1].value:{};const adminRows=(admins.admins||[]).map(x=>({...x,staffType:"Admin"})),teacherRows=(teachers.teachers||[]).map(x=>({...x,role:"teacher",staffType:"Teacher"}));const rows=[...adminRows,...teacherRows];if(settled[0].status==="rejected"&&settled[1].status==="rejected")throw new Error("Unable to load staff roster.");roster.innerHTML=rows.length?rows.map(x=>'<article class="sm-v102-faculty-row"><div><b>'+esc(x.displayName||x.email||x.uid)+'</b><small>'+esc(x.email||"")+' · '+esc(x.staffType)+'</small>'+(x.staffType==="Teacher"?'<small>Subjects: '+esc((x.subjects||[]).join(", "))+' · Classes: '+esc((x.classes||[]).join(", "))+'</small>':'')+'</div><span>'+esc(x.role||x.staffType)+'</span>'+(x.staffType==="Admin"&&x.role==="admin"?'<button type="button" data-remove-staff="admin" data-uid="'+esc(x.uid)+'">Remove Admin</button>':x.staffType==="Teacher"?'<button type="button" data-remove-staff="teacher" data-uid="'+esc(x.uid)+'">Remove Teacher</button>':'')+'</article>').join(""):'<p>No faculty records returned.</p>';roster.querySelectorAll("[data-remove-staff]").forEach(button=>button.onclick=async()=>{if(!confirm("Remove this staff role?"))return;button.disabled=true;try{if(button.dataset.removeStaff==="admin")await call("removeAdmin",{uid:button.dataset.uid});else await call("removeTeacher",{uid:button.dataset.uid});await load();}catch(error){button.disabled=false;status.textContent=error.message;}});}catch(error){roster.textContent="Roster unavailable: "+error.message;}};
   $("smFacultyAssign").onclick=async()=>{const email=$("smFacultyEmail").value.trim(),kind=roleSelect.value;try{if(!email)throw Error("Registered email is required.");if(kind==="admin")await call("addAdmin",{email});else{const subjects=$("smFacultySubjects").value.split(",").map(x=>x.trim()).filter(Boolean),classes=$("smFacultyClasses").value.split(",").map(x=>x.trim()).filter(Boolean);if(!subjects.length||!classes.length)throw Error("Add at least one subject and one class for a Teacher.");await call("assignTeacher",{email,subjects,classes});}status.textContent="Staff role assigned successfully.";await load();}catch(error){status.textContent=error.message;}};
   $("smFacultyRefresh").onclick=load;await load();
 }

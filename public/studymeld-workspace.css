@@ -647,3 +647,17 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 .sm-v85-mistake-analysis article{padding:12px 0;border-top:1px solid #dbe3ed}
 .sm-v85-mistake-analysis p{margin:6px 0;color:#334155}
 @media(max-width:600px){.sm-v85-batch-dialog{padding:16px;width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:16px}.sm-v85-batch-dialog .sm-add-batch-actions{position:sticky;bottom:-16px;background:#fff;padding:12px 0;display:flex;gap:8px}.sm-v85-batch-dialog .sm-add-batch-actions button{flex:1;min-width:0}}
+
+
+/* v105 — final P1/P2 layout and mobile drawer corrections */
+#app .ef-chat-compose.sm-v102-pill-composer,#app .ef-chat-compose.sm69-composer{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;}
+#app .ef-chat-compose.sm-v102-pill-composer>.sm69-plus-wrap,#app .ef-chat-compose.sm69-composer>.sm69-plus-wrap{align-self:center!important;flex:0 0 36px!important;width:36px!important;}
+#app .ef-chat-compose.sm-v102-pill-composer>.sm69-composer-bar,#app .ef-chat-compose.sm69-composer>.sm69-composer-bar,#app .ef-chat-compose .sm69-composer-actions{display:contents!important;}
+#app .ef-chat-compose.sm-v102-pill-composer>#tutorQuestion,#app .ef-chat-compose.sm69-composer>#tutorQuestion{flex:1 1 auto!important;min-width:0!important;width:auto!important;}
+#app .ef-chat-compose #tutorMic{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;white-space:nowrap!important;}
+#app .ef-chat-compose #tutorMic::before{display:none!important;}
+#app .ef-chat-compose #tutorSend,#app .ef-chat-compose #tutorStop{flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;}
+#app .ef-chat-compose #tutorSend[hidden],#app .ef-chat-compose #tutorStop[hidden],#app .ef-chat-compose [hidden]{display:none!important;}
+#app .ef-chat-messages{padding-inline:clamp(14px,3vw,28px)!important;overflow-x:hidden!important;}
+#app .ef-user-message{max-width:min(82%,680px)!important;margin-right:4px!important;box-sizing:border-box!important;}
+@media(max-width:820px){#app .sidebar{z-index:10045!important;}#app #roleBadge{display:inline-flex!important;visibility:visible!important;}}

@@ -272,11 +272,15 @@ async function run(name, req) {
       const className = String(d.className || "").trim().slice(0, 30);
       const board = ["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"].includes(d.board) ? d.board : "Other State Board";
       const medium = ["Hindi","English","Hinglish"].includes(d.medium) ? d.medium : "Hindi";
+      const fatherName = String(d.fatherName || "").trim().replace(/\s+/g, " ").slice(0, 100);
+      const parentMobile = String(d.parentMobile || "").replace(/\D/g, "").slice(0, 10);
+      const city = String(d.city || "").trim().replace(/\s+/g, " ").slice(0, 100);
+      const motherTongue = String(d.motherTongue || "").trim().replace(/\s+/g, " ").slice(0, 40);
       if (displayName.length < 2 || !className) fail("invalid-argument", "पूरा नाम और कक्षा भरना जरूरी है।");
       await auth.updateUser(uid, { displayName });
       await db.doc("roles/" + uid).set({
         role: "student", email: (req.user.email || "").toLowerCase(),
-        displayName, className, board, medium, profileCompleted: true,
+        displayName, className, board, medium, fatherName, parentMobile, city, motherTongue, profileCompleted: true,
         updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
       return { ok: true, displayName, className };
@@ -2314,7 +2318,7 @@ app.get("/api/batches/my-exam-results", authenticate, async (req,res)=>{
   try{
     requireRegisteredStudent(req);
     const snap=await db.collection("batchExamResults").where("uid","==",req.user.uid).get();
-    const results=await Promise.all(snap.docs.map(async x=>{const d=x.data(),batchSnap=await db.collection("batches").doc(String(d.batchId||"")).get(),batch=batchSnap.exists?batchSnap.data():{},releaseAt=Number(batch.quizResultsAt||batch.quizCloseAt||0),locked=["scheduled-quiz","quiz"].includes(batch.batchMode)&&(!releaseAt||Date.now()<releaseAt);return locked?{batchId:d.batchId,attemptCount:Number(d.attemptCount||0),maxAttempts:Number(d.maxAttempts||0),feedbackReleased:false,releaseAt}:{batchId:d.batchId,attemptCount:Number(d.attemptCount||0),maxAttempts:Number(d.maxAttempts||0),score:Number(d.bestScore??d.score??0),totalMarks:Number(d.bestTotalMarks??d.totalMarks??0),percentage:Number(d.bestPercentage??d.percentage??0),feedbackReleased:true,lastAttemptAt:d.lastAttemptAt?.toDate?.().toISOString?.()||null};}));
+    const results=await Promise.all(snap.docs.map(async x=>{const d=x.data(),batchSnap=await db.collection("batches").doc(String(d.batchId||"")).get(),batch=batchSnap.exists?batchSnap.data():{},releaseAt=Number(batch.quizResultsAt||batch.quizCloseAt||0),locked=["scheduled-quiz","quiz"].includes(batch.batchMode)&&(!releaseAt||Date.now()<releaseAt);return locked?{batchId:d.batchId,attemptCount:Number(d.attemptCount||0),maxAttempts:Number(d.maxAttempts||0),feedbackReleased:false,releaseAt}:{batchId:d.batchId,attemptCount:Number(d.attemptCount||0),maxAttempts:Number(d.maxAttempts||0),score:Number(d.bestScore??d.score??0),totalMarks:Number(d.bestTotalMarks??d.totalMarks??0),percentage:Number(d.bestPercentage??d.percentage??0),mistakes:Array.isArray(d.mistakes)?d.mistakes:[],feedbackReleased:true,lastAttemptAt:d.lastAttemptAt?.toDate?.().toISOString?.()||null};}));
     return res.json({data:{results}});
   }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:500;return res.status(status).json({error:{code,message:error.message}});}
 });
