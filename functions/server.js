@@ -2314,7 +2314,7 @@ app.get("/api/batches/my-exam-results", authenticate, async (req,res)=>{
   try{
     requireRegisteredStudent(req);
     const snap=await db.collection("batchExamResults").where("uid","==",req.user.uid).get();
-    const results=snap.docs.map(x=>{const d=x.data();return {batchId:d.batchId,attemptCount:Number(d.attemptCount||0),maxAttempts:Number(d.maxAttempts||0),score:Number(d.bestScore??d.score??0),totalMarks:Number(d.bestTotalMarks??d.totalMarks??0),percentage:Number(d.bestPercentage??d.percentage??0),lastAttemptAt:d.lastAttemptAt?.toDate?.().toISOString?.()||null};});
+    const results=await Promise.all(snap.docs.map(async x=>{const d=x.data(),batchSnap=await db.collection("batches").doc(String(d.batchId||"")).get(),batch=batchSnap.exists?batchSnap.data():{},releaseAt=Number(batch.quizResultsAt||batch.quizCloseAt||0),locked=["scheduled-quiz","quiz"].includes(batch.batchMode)&&(!releaseAt||Date.now()<releaseAt);return locked?{batchId:d.batchId,attemptCount:Number(d.attemptCount||0),maxAttempts:Number(d.maxAttempts||0),feedbackReleased:false,releaseAt}:{batchId:d.batchId,attemptCount:Number(d.attemptCount||0),maxAttempts:Number(d.maxAttempts||0),score:Number(d.bestScore??d.score??0),totalMarks:Number(d.bestTotalMarks??d.totalMarks??0),percentage:Number(d.bestPercentage??d.percentage??0),feedbackReleased:true,lastAttemptAt:d.lastAttemptAt?.toDate?.().toISOString?.()||null};}));
     return res.json({data:{results}});
   }catch(error){const code=error.code||"internal",status=code==="permission-denied"?403:500;return res.status(status).json({error:{code,message:error.message}});}
 });
