@@ -164,6 +164,21 @@ async function roleOf(uid) {
   return snap.exists ? snap.data().role : "student";
 }
 
+async function checkAiTutorDailyQuota(uid, ipAddress, isGuest = false) {
+  const day=new Date().toISOString().slice(0,10);
+  const userLimit=isGuest?12:Math.max(1,Math.min(500,Number(process.env.AI_TUTOR_DAILY_USER_LIMIT)||30));
+  const ipLimit=isGuest?12:Math.max(1,Math.min(2000,Number(process.env.AI_TUTOR_DAILY_IP_LIMIT)||60));
+  const hash=value=>crypto.createHash("sha256").update(String(value||"unknown")).digest("hex");
+  const userRef=db.doc("rateLimits/aiTutor_user_"+hash(uid));
+  const ipRef=db.doc("rateLimits/aiTutor_"+(isGuest?"guest_ip_":"ip_")+hash(ipAddress));
+  await db.runTransaction(async tx=>{
+    const [userSnap,ipSnap]=await Promise.all([tx.get(userRef),tx.get(ipRef)]);
+    const userCount=userSnap.exists&&userSnap.data().day===day?Number(userSnap.data().count||0):0;
+    const ipCount=ipSnap.exists&&ipSnap.data().day===day?Number(ipSnap.data().count||0):0;
+    if(userCount>=userLimit)fail("resource-exhausted","आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
+    if(ipCount>=ipLimit)fail("resource-exhausted",isGuest?"इस नेटवर्क से आज के 12 free Guest AI सवाल पूरे हो गए हैं। अगले सवाल के लिए Sign In करें या कल फिर कोशिश करें।":"इस नेटवर्क से आज की AI Tutor सीमा पूरी हो गई है। कल फिर कोशिश करें।");
+  });
+}
 async function consumeAiTutorDailyQuota(uid, ipAddress, isGuest = false) {
   const day = new Date().toISOString().slice(0, 10);
   const userLimit = isGuest ? 12 : Math.max(1, Math.min(500, Number(process.env.AI_TUTOR_DAILY_USER_LIMIT) || 30));
@@ -1309,7 +1324,8 @@ async function run(name, req) {
       })).filter(x => x.parts[0].text) : [];
       if (student && !className) fail("failed-precondition","पहले Student Profile में अपनी कक्षा भरें।");
       if (!question) fail("invalid-argument","अपना पढ़ाई से जुड़ा सवाल लिखें।");
-      await consumeAiTutorDailyQuota(uid, req.ip, req.user?.firebase?.sign_in_provider === "anonymous");
+      const quotaIsGuest=req.user?.firebase?.sign_in_provider==="anonymous";
+      await checkAiTutorDailyQuota(uid,req.ip,quotaIsGuest);
       const prompt = [
         "You are StudyMeld AI, a safe and accurate learning tutor for a school student in India.",
         "Answer school-learning and academic questions suitable for the declared class across school subjects. The student does not need to choose a subject or chapter.",
@@ -1336,6 +1352,7 @@ async function run(name, req) {
       }
       const answer=String(payload.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"").trim();
       if(!answer)fail("unavailable","AI Tutor से खाली जवाब मिला। फिर कोशिश करें।");
+      await consumeAiTutorDailyQuota(uid,req.ip,quotaIsGuest);
       return {answer,className,subject,topic};
     }
     case "adminGenerateMedia": {
@@ -2392,6 +2409,10 @@ app.post("/api/batches/submit-exam", authenticate, async (req, res) => {
     const scheduledResultsAt = Number(batch.quizResultsAt || batch.quizCloseAt || 0);
     const feedbackReleased = attemptsRemaining === 0
       && (batch.batchMode !== "scheduled-quiz" || (scheduledResultsAt > 0 && Date.now() >= scheduledResultsAt));
+    if(batch.batchMode==="scheduled-quiz"||batch.batchMode==="quiz"){
+      if(!feedbackReleased)return res.json({data:{submitted:true,attemptNumber:1,feedbackReleased:false,releaseAt:scheduledResultsAt}});
+      return res.json({data:{submitted:true,attemptNumber:1,feedbackReleased:true,releaseAt:scheduledResultsAt,score:earnedMarks,totalMarks,percentage,bestScore,bestPercentage,bestTotalMarks,bestAttemptNumber,mistakes}});
+    }
     return res.json({ data: { attemptCount, maxAttempts: responseMaxAttempts, attemptsRemaining, score: earnedMarks, totalMarks, percentage, bestPercentage, bestScore, bestTotalMarks, bestAttemptNumber, ...(feedbackReleased ? { mistakes } : {}), feedbackReleased, certificateRequestId } });
   } catch (error) {
     const code = error.code || "internal", status = code === "unauthenticated" ? 401 : code === "permission-denied" ? 403 : code === "not-found" ? 404 : code === "invalid-argument" ? 400 : code === "failed-precondition" ? 412 : code === "resource-exhausted" ? 429 : 500;
