@@ -186,8 +186,8 @@ function requireRegisteredStudent(req){
   if(req.user?.firebase?.sign_in_provider==="anonymous")fail("permission-denied","Official Quiz, Question Reports और Ranking के लिए Sign In या account बनाना जरूरी है।");
 }
 async function requireAdmin(req, superOnly = false) {
-  const role = await roleOf(req.user.uid);
-  const manager = ["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase()) || String(req.user.email||"").toLowerCase()==="faijraja28@gmail.com";
+  const role = String(await roleOf(req.user.uid) || "").trim().toLowerCase();
+  const manager = ["admin", "superadmin", "headteacher"].includes(role);
   if (!manager || (superOnly && role !== "superadmin")) {
     fail("permission-denied", superOnly ? "यह सुविधा केवल Super Admin के लिए है।" : "केवल verified management उपयोग कर सकता है।");
   }
