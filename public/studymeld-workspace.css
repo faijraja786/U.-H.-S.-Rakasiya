@@ -661,3 +661,25 @@ html,body{background:#f4fbf7!important;color:#064e3b!important;max-width:100%;ov
 #app .ef-chat-messages{padding-inline:clamp(14px,3vw,28px)!important;overflow-x:hidden!important;}
 #app .ef-user-message{max-width:min(82%,680px)!important;margin-right:4px!important;box-sizing:border-box!important;}
 @media(max-width:820px){#app .sidebar{z-index:10045!important;}#app #roleBadge{display:inline-flex!important;visibility:visible!important;}}
+
+
+/* StudyMeld v106 — workspace surfaces harmonized with the mint design system */
+#app{background:var(--bg-page,#F4FBF7);color:var(--text-body,#1E293B)}
+#app .sidebar{background:#F4FBF7!important;color:#064E3B!important;border-right:1px solid #D1FAE5!important}
+#app .sidebar-brand,#app .sidebar-brand b{color:#064E3B!important}
+#app .sidebar-brand small,#app .sidebar-footer{color:#475569!important}
+#app #nav .nav-link{color:#334155!important;background:transparent!important;border-radius:12px!important}
+#app #nav .nav-link:hover,#app #nav .nav-link.active{background:#D1FAE5!important;color:#064E3B!important}
+#app #nav .nav-link.active .nav-icon{color:#059669!important}
+#app .sidebar-footer{border-top:1px solid #D1FAE5!important}
+#app .topbar{background:#fff;border-bottom:1px solid #D1FAE5}
+#app .content{background:#F4FBF7;color:#1E293B}
+#app .mobile-bottom-nav{background:#fff;border-top:1px solid #D1FAE5}
+#app .mobile-bottom-nav button{color:#475569}
+#app .mobile-bottom-nav button.active{color:#059669}
+#app .app-main>footer{background:#064E3B;color:#fff}
+#app .ef-chat-compose{border-color:#D1FAE5}
+#app input,#app select,#app textarea{border-radius:11px}
+#app .sidebar,#app .topbar,#app .content{font-family:Inter,sans-serif}
+#app h1,#app h2,#app h3,#app h4{font-family:'Plus Jakarta Sans',sans-serif;color:#064E3B}
+@media(max-width:768px){#app .sidebar{z-index:10045!important}#app .content{min-width:0}}
