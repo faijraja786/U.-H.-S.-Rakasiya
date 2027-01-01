@@ -539,7 +539,7 @@ function enhanceChatComposer(){
  const actions=document.createElement("div");actions.className="sm69-composer-actions";
  const mediaMode=$("tutorMediaMode");if(mediaMode)tools.append(mediaMode);
  mic.classList.add("sm69-mic-button");mic.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>';
- tools.append(mic,menuWrap);
+ tools.append(menuWrap);
  const toolbar=root.closest(".ef-chat-main")?.querySelector(".ef-chat-toolbar");
  const languagePill=toolbar?.querySelector("#smChatLanguage")?.closest("label"),modelPill=toolbar?.querySelector("#smwChatModel")?.closest("label");
  if(languagePill)languagePill.hidden=true;if(modelPill)modelPill.hidden=true;
@@ -557,7 +557,7 @@ function enhanceChatComposer(){
  const speak=text=>{if(!speechAvailable||!text)return;stopRecognition();stopSpeech();const clean=String(text).replace(/<[^>]*>/g," ").replace(/[*_#]/g," ").replace(/\s+/g," ").trim();const utterance=new SpeechSynthesisUtterance(clean);const english=(clean.match(/[A-Za-z]/g)||[]).length>(clean.match(/[\u0900-\u097f]/g)||[]).length;utterance.lang=english?"en-IN":"hi-IN";utterance.rate=Number(speedSelect.value)||1;const voices=window.speechSynthesis.getVoices();const voice=voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.slice(0,2)));if(voice)utterance.voice=voice;utterance.onstart=()=>{speaking=true;};utterance.onend=()=>{speaking=false;if(liveVoice)startRecognition();};utterance.onerror=()=>{speaking=false;if(liveVoice)startRecognition();};window.speechSynthesis.speak(utterance);};
  voiceToggle.onclick=()=>{liveVoice=!liveVoice;voiceToggle.setAttribute("aria-pressed",String(liveVoice));voiceToggle.classList.toggle("is-active",liveVoice);voiceToggle.setAttribute("aria-label",liveVoice?"Stop two-way live voice teacher":"Start two-way live voice teacher");if(liveVoice){$("tutorStatus").textContent="Live Voice Teacher is listening. Speak your question.";startRecognition();}else{stopRecognition();stopSpeech();$("tutorStatus").textContent="Live Voice Teacher stopped.";};};
  window.addEventListener("studymeld:assistant-answer",event=>{lastAssistantAnswer=String(event.detail?.text||"");if(liveVoice&&lastAssistantAnswer)speak(lastAssistantAnswer);});
- if(stop)actions.append(stop);actions.append(voiceToggle,listenButton,speedSelect,send);bar.append(tools,actions);if(toolbar)toolbar.hidden=true;
+ if(stop)actions.append(stop);actions.append(mic,voiceToggle,listenButton,speedSelect,send);bar.append(tools,actions);if(toolbar)toolbar.hidden=true;
  root.insertBefore(question,root.firstChild);root.append(bar);
  plus.onclick=()=>{menu.hidden=!menu.hidden;plus.setAttribute("aria-expanded",String(!menu.hidden));};
  document.addEventListener("click",e=>{if(!menuWrap.contains(e.target))close();});
