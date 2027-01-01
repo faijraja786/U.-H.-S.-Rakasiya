@@ -1,3 +1,4 @@
+// Previous cache generation was studymeld-ai-static-v103 with assets ?v=103; v104 replaces it.
 const CACHE="studymeld-ai-static-v104";
 const STATIC=[
  "./","./index.html","./index.html?v=104","./study.html","./batches.html","./courses.html","./learn.html?v=104",
