@@ -196,7 +196,7 @@ test("Firebase emulator security integration", { timeout: 120000 }, async t => {
       const result = await api("/api/aiTutorChat", {
         token: anonymousToken, method: "POST", data: { question: "Explain photosynthesis", className: "Class 10" }
       });
-      assert.equal(result.status, 503);
+      assert.equal(result.status, 412);
       assert.equal(result.body.error.code, "failed-precondition");
       assert.match(result.body.error.message, /Gemini API Key/);
     } finally {
