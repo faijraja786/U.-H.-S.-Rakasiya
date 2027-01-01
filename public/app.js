@@ -242,7 +242,7 @@ window.studyMeldRequestAuth=mode=>openAuthModal(mode||"signup");
 window.studyMeldIsAuthenticated=()=>isAuthenticated();
 onAuthStateChanged(auth,async u=>{
   user=u;window.studymeldAuthUser=u;
-  if(!u||u.isAnonymous){try{localStorage.removeItem("sm-ai-course-enrollments");localStorage.removeItem("sm-ai-active-batch");}catch{}}
+  try{localStorage.removeItem("sm-ai-course-enrollments");localStorage.removeItem("sm-ai-active-batch");}catch{}
   if(!u){clearRoleRetry();window.studymeldRoleFallback=false;window.studymeldUserProfile=null;if($("landingLogin")){$("landingLogin").textContent="Sign in";$("landingLogin").classList.remove("is-signed-in");}openPublicHome();return}
   try{
     const roleInfo=await call("ensureStudentRole",{}, {signal:AbortSignal.timeout(12000)});
