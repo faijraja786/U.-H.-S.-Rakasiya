@@ -272,10 +272,10 @@ async function run(name, req) {
       const className = String(d.className || "").trim().slice(0, 30);
       const board = ["CBSE","Bihar Board","UP Board","Maharashtra Board","Other State Board"].includes(d.board) ? d.board : "Other State Board";
       const medium = ["Hindi","English","Hinglish"].includes(d.medium) ? d.medium : "Hindi";
-      const fatherName = String(d.fatherName || "").trim().replace(/\\s+/g, " ").slice(0, 100);
-      const parentMobile = String(d.parentMobile || "").replace(/\\D/g, "").slice(0, 10);
-      const city = String(d.city || "").trim().replace(/\\s+/g, " ").slice(0, 100);
-      const motherTongue = String(d.motherTongue || "").trim().replace(/\\s+/g, " ").slice(0, 40);
+      const fatherName = String(d.fatherName || "").trim().replace(/\s+/g, " ").slice(0, 100);
+      const parentMobile = String(d.parentMobile || "").replace(/\D/g, "").slice(0, 10);
+      const city = String(d.city || "").trim().replace(/\s+/g, " ").slice(0, 100);
+      const motherTongue = String(d.motherTongue || "").trim().replace(/\s+/g, " ").slice(0, 40);
       if (displayName.length < 2 || !className) fail("invalid-argument", "पूरा नाम और कक्षा भरना जरूरी है।");
       await auth.updateUser(uid, { displayName });
       await db.doc("roles/" + uid).set({
