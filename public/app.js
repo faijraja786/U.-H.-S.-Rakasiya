@@ -7,6 +7,11 @@ const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestor
 if ("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
 const $ = id => document.getElementById(id);
+function studyMeldApplySavedAppearance(){
+ try{const s=JSON.parse(localStorage.getItem("sm-appearance-v109")||"null");if(!s)return;const root=document.documentElement,p={blue:{bg:"#F4F8FD",card:"#FFFFFF",text:"#1E293B",line:"#DBEAFE",accent:"#2563EB"},emerald:{bg:"#F0FDF8",card:"#FFFFFF",text:"#15352B",line:"#CDEFE0",accent:"#059669"},slate:{bg:"#F1F5F9",card:"#FFFFFF",text:"#1E293B",line:"#CBD5E1",accent:"#475569"},sand:{bg:"#FAF7F0",card:"#FFFEFA",text:"#3F3425",line:"#E8DDC9",accent:"#B7791F"},midnight:{bg:"#0B1220",card:"#111C2E",text:"#E5EDF9",line:"#26364D",accent:"#60A5FA"}}[s.preset||"blue"];if(!p)return;const a={blue:"#2563EB",emerald:"#059669",indigo:"#4F46E5",amber:"#D97706",rose:"#E11D48"};root.style.setProperty("--sm108-bg",s.background||p.bg);root.style.setProperty("--sm108-card",p.card);root.style.setProperty("--sm108-text",s.foreground||p.text);root.style.setProperty("--sm108-line",p.line);root.style.setProperty("--sm108-blue",a[s.accent]||p.accent);root.dataset.smColorMode=s.mode||"system";root.dataset.smContrast=s.contrast||"system";const dark=s.mode==="dark"||s.preset==="midnight";root.style.colorScheme=dark?"dark":"light";root.classList.toggle("sm-high-contrast",s.contrast==="on");}catch(error){console.warn("Saved appearance could not be applied:",error.message);}
+}
+studyMeldApplySavedAppearance();
+
 window.studyMeldBatchContext = window.studyMeldBatchContext || (() => {
   const read = () => { try { const v=JSON.parse(localStorage.getItem("sm-ai-course-enrollments")||"[]"); return Array.isArray(v)?v.filter(item=>item&&typeof item==="object").map(item=>{const title=item.title||item.name||item.batchName||item.skill||"Enrolled Course";const spoken=/spoken\s*english/i.test(String(item.skill||item.title||item.name||item.batchName||""));return {...item,title,skill:item.skill||(item.type==="skill-course"&&spoken?"Spoken English":"")};}):[]; } catch { return []; } };
   const safe = v => String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
