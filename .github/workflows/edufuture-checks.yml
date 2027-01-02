@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - feat/studymeld-v113-clean-architecture
       - feature/complete-dashboards
       - feature/studymeld-v102-master-rebuild
   pull_request:
