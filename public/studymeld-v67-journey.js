@@ -81,14 +81,14 @@ function renderCatalog() {
  [boardFilter,classFilter].forEach(el=>el.addEventListener("change",filter));search.addEventListener("input",filter);
  document.querySelectorAll("[data-syllabus]").forEach(btn=>btn.addEventListener("click",()=>openSyllabus(btn.dataset.syllabus)));
  document.querySelectorAll("[data-enroll]").forEach(btn=>btn.addEventListener("click",()=>openEnrollment(btn.dataset.enroll)));
- document.getElementById("smSyllabusClose")?.onclick=closeSyllabus;
+ const smSyllabusClose=document.getElementById("smSyllabusClose");if(smSyllabusClose)smSyllabusClose.onclick=closeSyllabus;
  document.getElementById("smSyllabusBackdrop")?.addEventListener("click",e=>{if(e.target.id==="smSyllabusBackdrop")closeSyllabus()});
- document.getElementById("smEnrollClose")?.onclick=closeEnrollment;
+ const smEnrollClose=document.getElementById("smEnrollClose");if(smEnrollClose)smEnrollClose.onclick=closeEnrollment;
  document.getElementById("smEnrollBackdrop")?.addEventListener("click",e=>{if(e.target.id==="smEnrollBackdrop")closeEnrollment()});
  document.getElementById("smEnrollForm")?.addEventListener("submit",submitEmail);
- document.getElementById("smEnrollNext")?.onclick=goToAccountStep;
- document.getElementById("smEnrollBack")?.onclick=goToStudentStep;
- document.getElementById("smEnrollGoogle")?.onclick=submitGoogle;
+ const smEnrollNext=document.getElementById("smEnrollNext");if(smEnrollNext)smEnrollNext.onclick=goToAccountStep;
+ const smEnrollBack=document.getElementById("smEnrollBack");if(smEnrollBack)smEnrollBack.onclick=goToStudentStep;
+ const smEnrollGoogle=document.getElementById("smEnrollGoogle");if(smEnrollGoogle)smEnrollGoogle.onclick=submitGoogle;
  document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>setAuthMode(b.dataset.authMode)));
 }
 function findItem(key){return batchData.find(x=>x.key===key)||skillData.find(x=>x.key===key)||window.studyMeldBatchCatalog?.list?.().find(x=>x.key===key)||null;}
