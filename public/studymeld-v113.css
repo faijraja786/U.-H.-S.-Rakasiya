@@ -2261,3 +2261,9 @@ body{font-family:Inter,system-ui,sans-serif}
  #app .account{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){#app .sidebar,#app .sidebar-overlay{transition:none}}
+
+/* v115 live-audit repairs */
+.sm-ai-stage-icon{display:inline-grid;place-items:center;width:42px;height:42px;margin:0 0 12px;border:1px solid #DBEAFE;border-radius:12px;background:#EFF6FF;color:#2563EB}
+#publicHome .sm-ai-btn-primary::after,#publicHome .sm-v63-row-cta::after{content:" →";white-space:pre}
+#auth.auth-card:focus{outline:0}
+#auth.auth-card :focus-visible{outline:3px solid #2563EB;outline-offset:3px}

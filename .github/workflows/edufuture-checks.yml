@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - feat/studymeld-v113-clean-architecture
+      - fix/studymeld-v115-live-audit-repairs
       - feature/complete-dashboards
       - feature/studymeld-v102-master-rebuild
   pull_request:
@@ -28,6 +29,7 @@ jobs:
           node --input-type=module --check < public/ai-learning.js
           node --check public/sw.js
           node --check public/studymeld-v108.js
+          node --check public/studymeld-ai-demo.js
       - name: Validate HTML structure and inline scripts
         run: node scripts/check-html-structure.mjs
       - name: Install backend dependencies
@@ -41,13 +43,13 @@ jobs:
           else
             echo "public/manifest.webmanifest not present; skipping manifest validation."
           fi
-      - name: Verify Study Meld v113 architecture and launch contracts
+      - name: Verify Study Meld v115 live-audit repairs and launch contracts
         run: |
-          grep -q 'studymeld-ai-static-v113' public/sw.js
-          grep -q 'studymeld-v113.css?v=113' public/sw.js
-          grep -q 'studymeld-v113.css?v=113' public/index.html
-          grep -q 'studymeld-v113-mark.svg?v=113' public/index.html
-          grep -q 'next.searchParams.set("v", "113")' public/learn.html
+          grep -q 'studymeld-ai-static-v115' public/sw.js
+          grep -q 'studymeld-v113.css?v=115' public/sw.js
+          grep -q 'studymeld-v113.css?v=115' public/index.html
+          grep -q 'studymeld-v113-mark.svg?v=115' public/index.html
+          grep -q 'next.searchParams.set("v", "115")' public/learn.html
           grep -q 'Dashboard' public/app.js
           grep -q 'Explore Hub' public/app.js
           grep -q 'Batches' public/app.js
@@ -100,6 +102,29 @@ jobs:
           grep -q 'studyMeldCollectEnrollmentDetails' public/studymeld-v67-journey.js
           grep -q 'sm-v102-diagram' public/ai-learning.js
           grep -q 'smChapterSpeak' public/ai-learning.js
+          grep -q 'themeButton?.addEventListener' public/studymeld-ai-demo.js
+          grep -q 'studymeld-ai-logo-dark.svg?v=115' public/studymeld-ai-demo.js
+          grep -q 'smMenuToggle' public/studymeld-ai-demo.js
+          grep -q 'class="sm-ai-stage-no">02' public/index.html
+          grep -q 'name="theme-color" content="#2563EB"' public/index.html
+          grep -q 'name="theme-color" content="#2563EB"' public/learn.html
+          grep -q '"theme_color": "#2563EB"' public/manifest.webmanifest
+          grep -q 'property="og:image"' public/index.html
+          grep -q 'name="twitter:card" content="summary_large_image"' public/index.html
+          grep -q '© 2027 StudyMeld AI' public/index.html
+          grep -q '© 2027 StudyMeld AI' public/index.html
+          grep -q 'Password reset link has been sent to your email.' public/app.js
+          ! grep -q 'Password reset link ईमेल पर भेज दिया गया है' public/app.js
+          ! grep -R -E '\\?v=113|\\?v=54' public/index.html public/learn.html public/manifest.webmanifest public/sw.js public/studymeld-ai-demo.js
+          grep -q 'Server is waking up, please wait a few seconds' public/index.html
+          grep -q 'loadPublicBatchCatalog({preserveScroll:true})' public/index.html
+          grep -q 'getAuthFocusable' public/app.js
+          grep -q 'event.key!=="Tab"' public/app.js
+          grep -q 'event.key==="Escape"' public/app.js
+          grep -q 'Content-Security-Policy' firebase.json
+          grep -q 'X-Frame-Options' firebase.json
+          grep -q 'X-Content-Type-Options' firebase.json
+          grep -q 'Referrer-Policy' firebase.json
           grep -q 'generatePrivatePracticeTest' functions/server.js
           grep -q '/api/admin/batch-roster' functions/server.js
           grep -q '/api/admin/announcements' functions/server.js

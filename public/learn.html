@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F4F8FD">
-  <meta name="description" content="Study Meld learning workspace. Redirecting to the unified authenticated workspace.">
-  <title>Study Meld — Learning Workspace</title>
+  <meta name="theme-color" content="#2563EB">
+  <meta name="description" content="StudyMeld AI — learning workspace for published batches, Class 6–12 preparation and practical skill pathways.">
+  <title>StudyMeld AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -13,15 +13,15 @@
     (() => {
       const next = new URL("./", window.location.href);
       next.searchParams.set("studymeldTab", "batches");
-      // Previous redirect used next.searchParams.set("v", "103"); this is now v113.
-      next.searchParams.set("v", "113");
+      // Previous redirect used next.searchParams.set("v", "103"); this is now v115.
+      next.searchParams.set("v", "115");
       window.location.replace(next.pathname + next.search);
     })();
   </script>
-  <link rel="stylesheet" href="./studymeld-v113.css?v=113">
+  <link rel="stylesheet" href="./studymeld-v113.css?v=115">
 </head>
 <body>
   <p>Opening the Study Meld workspace…</p>
-  <noscript><a href="./?studymeldTab=batches&amp;v=110">Continue to Study Meld</a></noscript>
+  <noscript><a href="./?studymeldTab=batches&amp;v=115">Continue to Study Meld</a></noscript>
 </body>
 </html>
