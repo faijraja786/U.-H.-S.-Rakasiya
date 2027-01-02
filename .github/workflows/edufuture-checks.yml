@@ -86,6 +86,6 @@ jobs:
           grep -q '/api/admin/batch-roster' functions/server.js
           grep -q '/api/admin/announcements' functions/server.js
           grep -q 'sm108TestModal' public/studymeld-v108.js
-          grep -q 'Batch Join' public/studymeld-v109.js
+          grep -q 'Batch Join' public/studymeld-v108.js
           ! grep -q 'data-delete-batch' public/ai-learning.js
           ! grep -q 'data-delete-editor' public/app.js
