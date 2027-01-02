@@ -9,7 +9,7 @@ const STATIC=[
  "./studymeld-ai-logo-light.svg?v=108","./studymeld-ai-logo-dark.svg?v=108","./studymeld-ai-symbol.svg?v=108",
  "./manifest.webmanifest","./icon.svg",
  "./about.html","./batches.html","./contact.html","./courses.html","./privacy.html","./refund.html","./terms.html",
- "./learning-lab.css","./learning-lab.js","./studymeld-3d-lab.css","./studymeld-3d-lab.js","./studymeld-v108.css?v=108","./studymeld-v108.js?v=108"
+ "./learning-lab.css","./learning-lab.js","./studymeld-3d-lab.css","./studymeld-3d-lab.js","./study/class-9-motion.html","./study/class-9-number-systems.html","./study/class-9-polynomials.html"
 ];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
