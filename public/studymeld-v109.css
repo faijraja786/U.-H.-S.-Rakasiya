@@ -29,3 +29,8 @@ html[data-sm-color-mode="dark"] body,html[data-sm-color-mode="dark"] #app{color-
 html.sm-high-contrast{--sm108-line:#64748B}
 html.sm-high-contrast body,html.sm-high-contrast #app{filter:contrast(1.08)}
 @media(max-width:620px){.sm109-mode-grid{grid-template-columns:1fr}.sm109-color-grid{grid-template-columns:1fr}.sm109-inline{align-items:stretch}.sm109-inline button{width:100%}}
+
+html[data-sm-color-mode="dark"] body,html[data-sm-color-mode="dark"] #app,html[data-sm-color-mode="dark"] #app .content,html[data-sm-color-mode="dark"] #app .app-main{background:#0B1220!important;color:#E5EDF9!important}
+html[data-sm-color-mode="dark"] #app .sidebar,html[data-sm-color-mode="dark"] #app .topbar,html[data-sm-color-mode="dark"] #app .ef-action-card,html[data-sm-color-mode="dark"] #app .ef-chat-compose,html[data-sm-color-mode="dark"] #app .sm108-admin,html[data-sm-color-mode="dark"] #app .sm108-modal-card{background:#111C2E!important;color:#E5EDF9!important;border-color:#26364D!important}
+html[data-sm-color-mode="dark"] #app h1,html[data-sm-color-mode="dark"] #app h2,html[data-sm-color-mode="dark"] #app h3,html[data-sm-color-mode="dark"] #app p,html[data-sm-color-mode="dark"] #app label{color:inherit}
+html[data-sm-color-mode="dark"] #app input,html[data-sm-color-mode="dark"] #app select,html[data-sm-color-mode="dark"] #app textarea{background:#0B1220!important;color:#E5EDF9!important;border-color:#334155!important}
