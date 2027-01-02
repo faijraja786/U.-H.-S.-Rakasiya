@@ -20,7 +20,7 @@
 .ef-art-title select{border:1px solid #dce9f3;border-radius:9px;background:#f8fbfe;color:#2b75a8;padding:7px 10px;font-weight:750}
 .ef-art-progress{height:10px;border-radius:20px;background:#eaf2f8;overflow:hidden}.ef-art-progress span{display:block;width:72%;height:100%;background:linear-gradient(90deg,#2584c7,#8bd1f3);border-radius:20px}
 .ef-art-main>small{display:block;margin-top:10px;font-size:11px;color:#8ba0b3}.ef-art-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:25px}.ef-art-chips span{background:#f0f7fc;border:1px solid #e1edf6;color:#46799e;border-radius:9px;padding:8px 10px;font-size:10px;font-weight:750}
-.ef-art-floating{z-index:3;right:-2%;bottom:24px;display:flex;align-items:center;gap:11px;padding:15px 18px;border-radius:16px}.ef-art-floating>span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#eaf7f0;color:#28966a;font-weight:900}
+.ef-art-floating{z-index:3;right:-2%;bottom:24px;display:flex;align-items:center;gap:11px;padding:15px 18px;border-radius:16px}.ef-art-floating>span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#EAEFF7;color:#285696;font-weight:900}
 .ef-art-floating b{display:block;font-size:12px;color:#315d7e}.ef-art-floating small{display:block;margin-top:4px;font-size:10px;color:#8aa0b2}
 .ef-public-features{width:min(1180px,calc(100% - 40px));margin:0 auto;padding:50px 0 82px}.ef-public-section-head{text-align:center;max-width:700px;margin:0 auto 32px}
 .ef-public-section-head h2{font-size:clamp(27px,4vw,42px);line-height:1.18;letter-spacing:-.04em;margin:13px 0;color:#1d4565}.ef-public-section-head p{font-size:14px;line-height:1.7;color:#7b91a5}
