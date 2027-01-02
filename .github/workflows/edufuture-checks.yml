@@ -51,7 +51,7 @@ jobs:
           grep -q 'Explore Hub' public/app.js
           grep -q 'Batches' public/app.js
           grep -q 'AI Tutor Chat' public/app.js
-          grep -q 'Batch Join &amp; Certificate Approvals' public/app.js
+          grep -q 'Batch Join & Certificate Approvals' public/app.js
           ! grep -q 'style.css?v=110' public/index.html
           ! grep -q 'studymeld-ai-design-system.css' public/index.html
           ! grep -q 'studymeld-workspace.css' public/index.html
