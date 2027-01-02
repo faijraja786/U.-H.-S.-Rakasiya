@@ -48,7 +48,7 @@ jobs:
           grep -q 'studymeld-v109.css' public/index.html
           grep -q 'saveAppearanceSettings' public/app.js
           grep -q '?v=109' public/index.html
-          grep -q 'next.searchParams.set("v", "108")' public/learn.html
+          grep -q 'next.searchParams.set("v", "109")' public/learn.html
           ! grep -q '?v=100' public/index.html
           ! grep -q '?v=100' public/sw.js
           ! grep -R -E '\?v=10[567]' public --include='*.html' --include='*.js' --include='*.css'
