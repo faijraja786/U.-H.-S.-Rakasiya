@@ -2,7 +2,7 @@
 const CACHE="studymeld-ai-static-v107";
 const STATIC=[
  "./","./index.html","./index.html?v=107","./study.html","./batches.html","./courses.html","./learn.html?v=107",
- "./style.css?v=107","./studymeld-ai-design-system.css?v=107","./studymeld-workspace.css?v=107","./studymeld-v107.css?v=107","./studymeld-v107.js?v=107",
+ "./style.css?v=107","./studymeld-ai-design-system.css?v=107","./studymeld-workspace.css?v=107","./studymeld-v107.css?v=107","./studymeld-v107.js?v=107","./studymeld-v107-phase2.js?v=107","./studymeld-v107-phase2.css?v=107",
  "./app.js?v=107","./firebase-config.js?v=107","./question-bank-tools.js?v=107","./ai-learning.js?v=107",
  "./jack-spoken.js?v=107","./adaptive-learning.js?v=107","./study-vault.js?v=107","./studymeld-workspace.js?v=107","./studymeld-v67-journey.js?v=107",
  "./studymeld-ai-core.js?v=107","./studymeld-ai-demo.js?v=107",
