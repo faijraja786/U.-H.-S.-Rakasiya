@@ -38,9 +38,9 @@ jobs:
           }
           for (const file of walk('public').filter(file => file.endsWith('.html'))) {
             const html = fs.readFileSync(file, 'utf8');
-            const scriptTag = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+            const scriptTag = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
             for (const match of html.matchAll(scriptTag)) {
-              if (!/\\bsrc\\s*=/.test(match[1]) && match[2].trim()) {
+              if (!/\bsrc\s*=/.test(match[1]) && match[2].trim()) {
                 try {
                   new Function(match[2]);
                 } catch (error) {
