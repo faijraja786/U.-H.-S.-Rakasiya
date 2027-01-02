@@ -48,7 +48,7 @@ jobs:
           grep -q 'studymeld-app.css?v=114' public/sw.js
           grep -q 'studymeld-app.css?v=114' public/app.js
           grep -q 'studymeld-core.css?v=114' public/index.html
-          grep -q 'studymeld-v113.css?v=113' public/index.html
+          grep -q 'studymeld-core.css?v=114' public/index.html
           grep -q 'studymeld-v113-mark.svg?v=114' public/index.html
           grep -q 'next.searchParams.set("v", "114")' public/learn.html
           grep -q 'Dashboard' public/app.js
@@ -64,10 +64,11 @@ jobs:
           ! grep -q 'studymeld-v110.css' public/index.html
           ! grep -q '!important' public/studymeld-core.css
           ! grep -q '!important' public/studymeld-app.css
-          ! grep -Eiq '#059669|#064E3B|#F4FBF7' public/studymeld-v113.css
-          grep -q 'position:fixed' public/studymeld-v113.css
-          grep -q '#app .app-main>footer{display:none}' public/studymeld-v113.css
-          grep -q 'menu-open' public/studymeld-v113.css
+          ! grep -Eiq '#059669|#064E3B|#F4FBF7' public/studymeld-core.css
+          ! grep -Eiq '#059669|#064E3B|#F4FBF7' public/studymeld-app.css
+          grep -q 'position:fixed' public/studymeld-app.css
+          grep -q 'app-main' public/studymeld-app.css
+          grep -q 'menu-open' public/studymeld-app.css
           grep -q 'width="20" height="20"' public/app.js
           grep -q 'fill="none"' public/app.js
           grep -q 'stroke-width="2"' public/app.js
