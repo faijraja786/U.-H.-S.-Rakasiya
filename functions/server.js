@@ -817,12 +817,15 @@ async function run(name, req) {
     case "listNotices": {
       const snap = await db.collection("notices").orderBy("createdAt","desc").limit(100).get();
       const cutoff = Date.now()-30*24*60*60*1000, notices=[];
+      const role=await roleOf(uid), manager=["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase());
+      const enrollmentSnap=manager?null:await db.collection("batchEnrollments").where("uid","==",uid).get();
+      const enrolledIds=new Set((enrollmentSnap?.docs||[]).map(x=>String(x.data().batchId||"")));
       for (const item of snap.docs) {
         const value=item.data(), created=value.createdAt?.toMillis?.()||0;
         if (!created || created<cutoff) continue;
+        if(value.target==="batch"&&!manager&&!enrolledIds.has(String(value.batchId||"")))continue;
         let mediaUrl="";
         if(value.mediaPath){try{mediaUrl=await signedStorageUrl(value.mediaPath,3600)}catch(e){console.error("Notice media signing failed:",e.message)}}
-        const role=await roleOf(uid);
         notices.push({id:item.id,title:value.title||"",body:value.body||"",mediaType:value.mediaType||"",mediaUrl,
           createdAt:value.createdAt?.toDate?.().toISOString()||null,expiresAt:value.expiresAt?.toDate?.().toISOString()||null,
           canDelete:value.createdBy===uid||["admin","superadmin"].includes(role)});
