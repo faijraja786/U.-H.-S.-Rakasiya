@@ -69,6 +69,10 @@ jobs:
           grep -q 'position:fixed' public/studymeld-app.css
           grep -q 'app-main' public/studymeld-app.css
           grep -q 'menu-open' public/studymeld-app.css
+          ! grep -Eiq 'font-size:(8|9|10|11|12)(\.[0-9]+)?px' public/studymeld-core.css
+          ! grep -Eiq 'font-size:(8|9|10|11|12)(\.[0-9]+)?px' public/studymeld-app.css
+          ! grep -Eiq 'font-weight:(300|500|550|650|750|800|850|900|950)' public/studymeld-core.css
+          ! grep -Eiq 'font-weight:(300|500|550|650|750|800|850|900|950)' public/studymeld-app.css
           grep -q 'width="20" height="20"' public/app.js
           grep -q 'fill="none"' public/app.js
           grep -q 'stroke-width="2"' public/app.js
