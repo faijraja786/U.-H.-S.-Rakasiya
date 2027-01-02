@@ -10,7 +10,7 @@ function walk(directory) {
 }
 
 const htmlFiles = walk("public").filter((file) => file.endsWith(".html"));
-const scriptTagPattern = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+const scriptTagPattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 let checked = 0;
 
 for (const file of htmlFiles) {
@@ -18,9 +18,9 @@ for (const file of htmlFiles) {
   for (const match of html.matchAll(scriptTagPattern)) {
     const attributes = match[1];
     const source = match[2];
-    if (/\\bsrc\\s*=/.test(attributes) || !source.trim()) continue;
+    if (/\bsrc\s*=/.test(attributes) || !source.trim()) continue;
 
-    const typeMatch = attributes.match(/\\btype\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
+    const typeMatch = attributes.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
     const scriptType = (typeMatch?.[1] ?? typeMatch?.[2] ?? typeMatch?.[3] ?? "").toLowerCase();
     if (scriptType && scriptType !== "module" && scriptType !== "text/javascript" && scriptType !== "application/javascript") {
       continue;
@@ -34,11 +34,11 @@ for (const file of htmlFiles) {
 
     if (result.status !== 0) {
       const detail = (result.stderr || result.stdout || "Unknown parser error").trim();
-      process.stderr.write("Inline " + inputType + " script syntax error in " + file + ":\\n" + detail + "\\n");
+      process.stderr.write("Inline " + inputType + " script syntax error in " + file + ":\n" + detail + "\n");
       process.exit(result.status || 1);
     }
     checked += 1;
   }
 }
 
-process.stdout.write("Validated " + checked + " inline JavaScript script(s) across " + htmlFiles.length + " HTML file(s).\\n");
+process.stdout.write("Validated " + checked + " inline JavaScript script(s) across " + htmlFiles.length + " HTML file(s).\n");
