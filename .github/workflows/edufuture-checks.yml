@@ -26,7 +26,7 @@ jobs:
           node --input-type=module --check < public/app.js
           node --input-type=module --check < public/ai-learning.js
           node --check public/sw.js
-          node --check public/studymeld-v108.js
+          node --check public/studymeld-v109.js
       - name: Install backend dependencies
         run: npm ci --prefix functions
       - name: Run Firestore and Auth emulator integration tests
@@ -38,10 +38,10 @@ jobs:
           else
             echo "public/manifest.webmanifest not present; skipping manifest validation."
           fi
-      - name: Verify Study Meld v108 assets and launch contracts
+      - name: Verify Study Meld v109 assets and launch contracts
         run: |
-          grep -q 'studymeld-ai-static-v108' public/sw.js
-          grep -q '?v=108' public/index.html
+          grep -q 'studymeld-ai-static-v109' public/sw.js\n          grep -q 'studymeld-v109.css?v=109' public/sw.js\n          grep -q 'async function appearanceSettingsPage' public/app.js\n          grep -q 'saveAppearanceSettings' functions/server.js\n          grep -q 'sm109-mode-card' public/app.js
+          grep -q '?v=109' public/index.html
           grep -q 'next.searchParams.set("v", "108")' public/learn.html
           ! grep -q '?v=100' public/index.html
           ! grep -q '?v=100' public/sw.js
@@ -79,7 +79,7 @@ jobs:
           grep -q 'generatePrivatePracticeTest' functions/server.js
           grep -q '/api/admin/batch-roster' functions/server.js
           grep -q '/api/admin/announcements' functions/server.js
-          grep -q 'sm108TestModal' public/studymeld-v108.js
-          grep -q 'Batch Join' public/studymeld-v108.js
+          grep -q 'sm108TestModal' public/studymeld-v109.js
+          grep -q 'Batch Join' public/studymeld-v109.js
           ! grep -q 'data-delete-batch' public/ai-learning.js
           ! grep -q 'data-delete-editor' public/app.js
