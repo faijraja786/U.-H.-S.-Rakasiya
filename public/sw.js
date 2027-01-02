@@ -1,4 +1,4 @@
-// Previous cache generation was studymeld-ai-static-v103 with assets ?v=113; v113 replaces it.
+// v113 is the single active stylesheet and static asset generation.
 const CACHE="studymeld-ai-static-v113";
 const STATIC=[
  "./","./index.html","./index.html?v=113","./study.html","./batches.html","./courses.html","./learn.html?v=113",
