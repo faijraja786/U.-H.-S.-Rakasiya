@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+<title id="title">Study Meld emblem</title>
+<defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2563EB"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs>
+<rect x="2" y="2" width="60" height="60" rx="17" fill="#EFF6FF"/>
+<path d="M32 10 49 20v24L32 54 15 44V20z" fill="none" stroke="url(#blue)" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M23 26c2.4-2.3 5.4-3.4 9-3.4 3.4 0 6.3 1 8.6 3.1M23 32h18M23 38c2.4 2.2 5.4 3.3 9 3.3 3.4 0 6.3-1 8.6-3.1" fill="none" stroke="#1D4ED8" stroke-width="3.2" stroke-linecap="round"/>
+</svg>
