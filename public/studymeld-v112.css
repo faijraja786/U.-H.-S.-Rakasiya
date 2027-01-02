@@ -1,0 +1,182 @@
+/* Study Meld v112 — final workspace flow, navigation contrast and brand polish. */
+:root{
+  --sm112-blue:#2563EB;
+  --sm112-blue-strong:#1D4ED8;
+  --sm112-ice:#EFF6FF;
+  --sm112-ink:#0F172A;
+  --sm112-muted:#475569;
+  --sm112-border:#DBEAFE;
+}
+
+/* Keep the application footer in normal document flow, after the active view. */
+#app.app-shell{
+  display:grid!important;
+  grid-template-columns:250px minmax(0,1fr)!important;
+  align-items:stretch!important;
+  width:100%!important;
+  min-height:100vh!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+#app .app-main{
+  display:flex!important;
+  flex-direction:column!important;
+  align-self:stretch!important;
+  min-width:0!important;
+  min-height:100vh!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  background:#F4F8FD!important;
+}
+#app .app-main>.topbar{position:sticky;top:0;z-index:30;flex:0 0 auto}
+#app .app-main>.content{
+  flex:1 0 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:calc(100vh - 146px)!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#app #view{display:block;min-width:0;min-height:0;height:auto;overflow:visible}
+#app .app-main>footer{
+  position:static!important;
+  inset:auto!important;
+  z-index:auto!important;
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  min-height:48px!important;
+  margin:0!important;
+  padding:14px 24px!important;
+  box-sizing:border-box!important;
+  border-top:1px solid var(--sm112-border)!important;
+  background:#FFFFFF!important;
+  color:var(--sm112-muted)!important;
+  text-align:center!important;
+  font-size:12px!important;
+  line-height:1.5!important;
+  box-shadow:none!important;
+}
+#app .app-main>footer::before,
+#app .app-main>footer::after{content:none!important;display:none!important}
+
+/* The sidebar is a light surface; selected navigation is always unmistakable. */
+#app .sidebar{
+  position:sticky!important;
+  top:0!important;
+  align-self:start!important;
+  height:100vh!important;
+  min-height:100vh!important;
+  max-height:100vh!important;
+  background:#FFFFFF!important;
+  color:var(--sm112-ink)!important;
+  border-right:1px solid var(--sm112-border)!important;
+  overflow:hidden!important;
+}
+#app .sidebar-brand,
+#app .sidebar-brand b{color:var(--sm112-ink)!important;-webkit-text-fill-color:var(--sm112-ink)!important}
+#app .sidebar-brand small{color:var(--sm112-blue-strong)!important;-webkit-text-fill-color:var(--sm112-blue-strong)!important}
+#app .sidebar-logo-image{
+  display:block!important;
+  flex:0 0 38px!important;
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  object-fit:contain!important;
+  border-radius:11px!important;
+  background:var(--sm112-ice)!important;
+  padding:4px!important;
+  box-sizing:border-box!important;
+}
+#app #nav .nav-link,
+#app #nav a,
+#app #nav button{
+  color:#334155!important;
+  background:transparent!important;
+  border:1px solid transparent!important;
+}
+#app #nav .nav-link:hover,
+#app #nav a:hover,
+#app #nav button:hover{
+  color:var(--sm112-blue-strong)!important;
+  background:#DBEAFE!important;
+}
+#app #nav .nav-link.active,
+#app #nav a.active,
+#app #nav button.active,
+#app #nav [aria-current="page"]{
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  background:var(--sm112-blue)!important;
+  border-color:var(--sm112-blue)!important;
+  font-weight:750!important;
+  box-shadow:0 5px 14px rgba(37,99,235,.18)!important;
+}
+#app #nav .nav-link.active *,
+#app #nav a.active *,
+#app #nav button.active *,
+#app #nav [aria-current="page"] *{
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+}
+#app #nav .nav-link.active .nav-icon,
+#app #nav a.active .nav-icon,
+#app #nav button.active .nav-icon{color:#FFFFFF!important}
+#app .sidebar-footer{
+  flex:0 0 auto!important;
+  margin-top:auto!important;
+  border-top:1px solid var(--sm112-border)!important;
+  background:#FFFFFF!important;
+  color:var(--sm112-muted)!important;
+}
+#app #sidebarSettings{color:#334155!important;background:transparent!important}
+#app #sidebarSettings:hover,
+#app #sidebarSettings.active{color:#FFFFFF!important;background:var(--sm112-blue)!important}
+
+/* The old EF / AI / Learn decoration was mistaken for stray dashboard copy. */
+#app .ef-hero-art .ef-hero-symbol,
+#app .ef-hero-art .ef-float{display:none!important}
+#app .ef-hero-art{color:var(--sm112-blue)!important}
+#app .ef-hero-art .ef-orbit{border-color:rgba(37,99,235,.22)!important}
+
+/* Prevent nested views and common dashboard cards from creating horizontal traps. */
+#app .app-main,
+#app .content,
+#app #view,
+#app .panel,
+#app .ef-page-panel{min-width:0;box-sizing:border-box}
+#app .content{overflow-x:clip!important}
+#app .panel{overflow:visible}
+#app .ef-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#app .ef-dashboard-stats,
+#app .ef-action-grid{min-width:0}
+#app .ef-action-card{min-width:0;max-width:100%;color:var(--sm112-ink)!important}
+#app .ef-action-card b{color:var(--sm112-ink)!important}
+#app .ef-action-card small{color:var(--sm112-muted)!important}
+
+@media(max-width:800px){
+  #app.app-shell{display:block!important;min-height:100vh!important;height:auto!important;overflow:visible!important}
+  #app .sidebar{
+    position:fixed!important;top:0!important;left:0!important;bottom:0!important;
+    width:min(310px,86vw)!important;height:100dvh!important;min-height:0!important;
+    max-height:100dvh!important;z-index:10045!important;
+    transform:translateX(-105%);overflow-y:auto!important;overflow-x:hidden!important;
+  }
+  #app.menu-open .sidebar{transform:translateX(0)}
+  #app .app-main{min-height:100dvh!important;height:auto!important;max-height:none!important;overflow:visible!important}
+  #app .app-main>.content{min-height:calc(100dvh - 118px)!important;padding:16px 12px!important}
+  #app .app-main>footer{padding:12px 14px!important}
+}
+@media(max-width:430px){
+  #app .ef-section-heading{align-items:flex-start}
+  #app .ef-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app .ef-action-grid{grid-template-columns:minmax(0,1fr)}
+  #app .ef-action-card{width:100%;text-align:left}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .sidebar,#app .nav-link{scroll-behavior:auto!important;transition:none!important}
+}
