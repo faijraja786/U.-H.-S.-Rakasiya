@@ -50,7 +50,15 @@ const localBank=[
  {keys:["fraction","rational"],q:"What is 2/3 + 1/6?",o:["1/2","2/9","5/6","1"],a:2,e:"Convert 2/3 to 4/6. Then 4/6 + 1/6 = 5/6."},
  {keys:["force","motion","newton"],q:"What is the SI unit of force?",o:["Joule","Watt","Newton","Pascal"],a:2,e:"Force is measured in newtons (N)."}
 ];
-function localQuestions(topic,count){const t=topic.toLowerCase(),item=localBank.find(x=>x.keys.some(k=>t.includes(k)));if(!item)return null;return Array.from({length:count},(_,i)=>({...item,question:item.q+" "+(i?(" (Practice "+(i+1)+")"):"")})).map(x=>({question:x.question,options:x.o,answer:x.a,explanation:x.e}));}
+function localQuestions(topic,count){
+ const t=topic.toLowerCase();
+ if(/ohm|electricity|current|resistance/.test(t)){const pairs=[[6,12],[4,20],[10,30],[8,24],[3,9],[5,25],[12,36],[9,18],[2,14],[7,21],[15,30],[4,12],[20,60],[6,30],[8,40]];return pairs.slice(0,count).map(([r,v])=>{const i=v/r,vals=[i/2,i,i*2,i+3];return {question:"A "+r+" Ω resistor is connected to a "+v+" V source. What current flows?",options:vals.map(x=>Number.isInteger(x)?x+" A":x.toFixed(1)+" A"),answer:1,explanation:"Using Ohm’s law, I = V/R = "+v+"/"+r+" = "+i+" A."};});}
+ if(/linear equation|equation|algebra/.test(t)){return Array.from({length:count},(_,i)=>{const a=(i%5)+2,x=i+3,b=i+1,c=a*x+b;return {question:"Solve "+a+"x + "+b+" = "+c+".",options:[x-1,x,x+1,x+2].map(String),answer:1,explanation:"Subtract "+b+" from both sides, then divide by "+a+". The value is x = "+x+"."};});}
+ if(/fraction|rational/.test(t)){const pairs=[[2,3,1,6],[1,2,1,4],[3,4,1,8],[2,5,1,10],[1,3,1,6],[3,5,1,5],[5,6,1,3],[1,4,3,8],[2,7,3,7],[3,8,1,4],[4,5,1,10],[1,6,1,3],[2,9,1,3],[5,8,1,8],[3,10,2,5]];return pairs.slice(0,count).map(([a,b,c,d])=>{const n=a*d+c*b,den=b*d,g=(x,y)=>y?g(y,x%y):x,div=g(n,den),num=n/div,dd=den/div;return {question:"Calculate "+a+"/"+b+" + "+c+"/"+d+".",options:[num+"/"+(dd+1),num+"/"+dd,(num+1)+"/"+dd,(a+c)+"/"+(b+d)],answer:1,explanation:"Use a common denominator: "+n+"/"+den+" simplifies to "+num+"/"+dd+"."};});}
+ if(/photosynthesis|plant|chlorophyll/.test(t)){const bank=[["Which gas is absorbed by plants during photosynthesis?",["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],2,"Plants absorb carbon dioxide and use it with water to make glucose."],["Which pigment absorbs light energy for photosynthesis?",["Haemoglobin","Chlorophyll","Melanin","Keratin"],1,"Chlorophyll in chloroplasts absorbs light energy."],["Where does photosynthesis mainly occur?",["Roots","Flowers","Leaves","Seeds"],2,"Leaves contain many chloroplasts and are the main site of photosynthesis."],["Which gas is released during photosynthesis?",["Oxygen","Carbon dioxide","Nitrogen","Methane"],0,"Oxygen is released when water molecules are split during the light reactions."],["Which raw material is absorbed by roots for photosynthesis?",["Glucose","Water","Oxygen","Starch"],1,"Roots absorb water from the soil and transport it to the leaves."]];return Array.from({length:count},(_,i)=>{const x=bank[i%bank.length];return {question:x[0],options:x[1],answer:x[2],explanation:x[3]};});}
+ if(/force|motion|newton/.test(t)){const bank=[["What is the SI unit of force?",["Joule","Watt","Newton","Pascal"],2,"Force is measured in newtons (N)."],["Which law states that an object remains at rest or in uniform motion unless acted on by a net external force?",["Newton’s first law","Newton’s second law","Newton’s third law","Law of gravitation"],0,"Newton’s first law is also called the law of inertia."],["What is the formula for force?",["F = m/a","F = ma","F = a/m","F = m + a"],1,"Newton’s second law gives force as mass multiplied by acceleration."],["What is the SI unit of acceleration?",["m/s","m/s²","kg m/s","N/kg²"],1,"Acceleration is change in velocity per unit time, measured in m/s²."],["A 2 kg object accelerates at 3 m/s². What is the net force?",["5 N","6 N","1.5 N","9 N"],1,"F = ma = 2 × 3 = 6 N."]];return Array.from({length:count},(_,i)=>{const x=bank[i%bank.length];return {question:x[0],options:x[1],answer:x[2],explanation:x[3]};});}
+ return null;
+}
 let timerId=null;
 function openTestModal(){
  if($("#sm108TestModal"))return;
@@ -117,10 +125,18 @@ function polishDashboard(){
  const iconLabels=$$(".ef-action-icon",view);iconLabels.forEach((n,i)=>{if(!n.querySelector("svg"))n.innerHTML=[icons.atom,icons.cube,icons.book,svg('<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-1.3 1-2 1.5-2 3"/>'),svg('<path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h4"/>'),svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')][i]||icons.book;});
  if(!$(".sm108-launch-grid",view)){const grid=document.createElement("div");grid.className="sm108-launch-grid";grid.innerHTML='<a href="#" data-go="aichat">'+icons.atom+'<b>AI Study Studio</b><small>Get step-by-step explanations.</small></a><a href="#" data-go="batches">'+icons.book+'<b>Guided Learning Paths</b><small>Choose a board or skill goal.</small></a><a href="#" data-go="learning">'+icons.cube+'<b>3D Interactive Lab</b><small>Explore visual concepts.</small></a>';view.append(grid);$$("[data-go]",grid).forEach(a=>a.onclick=e=>{e.preventDefault();window.studyMeldNavigate?.(a.dataset.go);});}
 }
+
+function addDashboardStats(){
+ const view=$("#view"),hero=$(".ef-dashboard-hero",view);if(!hero||$(".sm108-stats",view))return;
+ const enrolled=window.studyMeldBatchContext?.list?.()||[],tests=$(".ef-dashboard-stats .stat:nth-child(2) strong",view)?.textContent||"0",streak=localStorage.getItem("sm108-study-streak")||"0";
+ const stats=document.createElement("div");stats.className="sm108-stats";
+ stats.innerHTML='<article><span>Enrolled Batches</span><b>'+enrolled.length+'</b></article><article><span>Practice Tests</span><b>'+esc(tests)+'</b></article><article><span>Study Streak</span><b>'+esc(streak)+' days</b></article>';
+ hero.after(stats);
+}
 function init(){
  bindNavToggle();replaceBrandText();installBatchFlow();
  const home=$("#publicHome");if(home){$$(".sm-v101-preview-card,.sm-ai-stage-card",home).forEach(card=>{card.tabIndex=0;card.addEventListener("click",()=>card.classList.toggle("sm108-active"));});}
- const view=$("#view");if(view){const obs=new MutationObserver(()=>{replaceBrandText(view);mountChat();polishDashboard();mountAdmin();});obs.observe(view,{childList:true,subtree:true});}
+ const view=$("#view");if(view){const obs=new MutationObserver(()=>{replaceBrandText(view);mountChat();polishDashboard();addDashboardStats();mountAdmin();});obs.observe(view,{childList:true,subtree:true});}
  mountChat();polishDashboard();mountAdmin();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
