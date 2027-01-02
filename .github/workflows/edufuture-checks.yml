@@ -27,7 +27,29 @@ jobs:
           node --check public/sw.js
           find public -type f -name '*.js' -print0 | xargs -0 -n1 sh -c 'node --input-type=module --check < "$0"'
           node -e "const fs=require('fs'); for (const f of ['functions/package.json','public/manifest.webmanifest']) JSON.parse(fs.readFileSync(f,'utf8'));"
-          node -e 'const fs=require("fs"); const files=require("child_process").execSync("find public -type f -name \\\"*.html\\\"").toString().trim().split("\\n").filter(Boolean); for (const f of files) { const html=fs.readFileSync(f,"utf8"); for (const m of html.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)) if (m[1].trim()) new Function(m[1]); }'
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          function walk(dir) {
+            return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+              const full = path.join(dir, entry.name);
+              return entry.isDirectory() ? walk(full) : [full];
+            });
+          }
+          for (const file of walk('public').filter(file => file.endsWith('.html'))) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scriptTag = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+            for (const match of html.matchAll(scriptTag)) {
+              if (!/\\bsrc\\s*=/.test(match[1]) && match[2].trim()) {
+                try {
+                  new Function(match[2]);
+                } catch (error) {
+                  throw new Error(`Inline script syntax error in ${file}: ${error.message}`);
+                }
+              }
+            }
+          }
+          NODE
       - name: Install backend dependencies
         run: npm ci --prefix functions
       - name: Run Firestore and Auth emulator integration tests
