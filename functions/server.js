@@ -1307,6 +1307,34 @@ async function run(name, req) {
       const ref=await db.collection("studentLearning").doc(uid).collection("notes").add({className,subject,topic,notes,createdAt:FieldValue.serverTimestamp()});
       return {id:ref.id,className,subject,topic,notes};
     }
+    case "generatePrivatePracticeTest": {
+      const currentRole = await roleOf(uid);
+      if (!["student","admin","superadmin","headteacher"].includes(currentRole)) fail("permission-denied","Private Practice is available to registered students and administrators.");
+      const className = String(d.className || "").trim().slice(0,24);
+      const topic = String(d.topic || "").trim().slice(0,160);
+      const count = Number(d.count);
+      if (!/^Class (6|7|8|9|10|11|12)$/.test(className) || !topic || ![5,10,15].includes(count)) fail("invalid-argument","Choose Class 6–12, a topic and 5, 10 or 15 questions.");
+      const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+      if (!apiKey) fail("failed-precondition","AI question generation is not configured. The local practice bank can still be used.");
+      const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey);
+      const prompt = [
+        "Create exactly " + count + " original, accurate, age-appropriate multiple-choice practice questions.",
+        "Learner level: " + className + ". Topic: " + topic + ".",
+        "Return only a JSON array. Each item must contain question (string), options (exactly four strings), answer (zero-based integer 0-3), and explanation (short, accurate explanation).",
+        "Use clear professional English. Make every question directly relevant to the topic and appropriate to the class level. Avoid duplicate questions and trick wording."
+      ].join("\\n");
+      const body = JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:8192}});
+      let response;
+      try { response = await geminiHttpsRequest(endpoint, body, 120000); }
+      catch (error) { const e=new Error("AI practice generation is temporarily unavailable.");e.code=error.code==="ETIMEDOUT"?"deadline-exceeded":"unavailable";throw e; }
+      let payload={};try{payload=response.raw?JSON.parse(response.raw):{};}catch{}
+      if(!response.ok){const e=new Error(payload.error?.message||"AI practice generation failed.");e.code=response.status===429?"resource-exhausted":"unavailable";throw e;}
+      const raw=payload.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+      let questions;try{questions=JSON.parse(raw);}catch{fail("unavailable","AI returned an unreadable question set. Please retry.");}
+      if(!Array.isArray(questions)||questions.length!==count)fail("unavailable","AI did not return the requested number of questions.");
+      const clean=questions.map((q,i)=>{const options=Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[];const answer=Number(q.answer);const question=String(q.question||q.text||"").trim().slice(0,1200);if(!question||options.length!==4||options.some(x=>!x)||!Number.isInteger(answer)||answer<0||answer>3)fail("unavailable","AI question "+(i+1)+" failed validation.");return {question,options,answer,explanation:String(q.explanation||"").trim().slice(0,1200)};});
+      return {className,topic,questions:clean,source:"ai"};
+    }
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
       if (!["student","admin","superadmin","headteacher"].includes(currentRole)) fail("permission-denied","AI Study Chat केवल Student और Admin के लिए उपलब्ध है।");
