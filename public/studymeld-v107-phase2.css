@@ -31,3 +31,5 @@
 .sm-v107-cert span{display:block;margin:5px 0;color:#475569;font-size:12px}.sm-v107-cert button{background:#2563EB;color:white;border:0;border-radius:8px;padding:8px 12px}
 #app.sidebar-open .sidebar{transform:translateX(0)}
 @media(max-width:760px){.sm-v107-stats,.sm-v107-launch,.sm-v107-admin-grid{grid-template-columns:1fr}.sm-v107-home{padding:16px}.sm-v107-quiz{padding:12px}.sm-v107-quiz-body{padding:18px}}
+
+.sm-v107-cert-analytics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.sm-v107-cert-analytics>*{padding:8px;border-radius:8px;background:#EFF6FF;color:#1E3A8A}.sm-v107-cert-analytics b{font-size:20px}.sm-v107-cert-analytics span{font-size:11px}.sm-v107-admin [data-cert-search]{margin:10px 0}@media(max-width:700px){.sm-v107-cert-analytics{grid-template-columns:1fr}}
