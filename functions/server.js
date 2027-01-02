@@ -2218,6 +2218,32 @@ app.get("/api/batches", async (_req, res) => {
     return res.status(503).json({ error: { code: "unavailable", message: "Batch catalog अभी उपलब्ध नहीं है।" } });
   }
 });
+app.get("/api/admin/batch-roster", authenticate, async (req,res) => {
+  try {
+    await requireAdmin(req);
+    const [batchSnap,enrollmentSnap] = await Promise.all([db.collection("batches").get(),db.collection("batchEnrollments").get()]);
+    const enrollments = enrollmentSnap.docs.map(docSnap => {
+      const row=docSnap.data(), enrolledAt=row.enrolledAt?.toDate?.()?.toISOString?.() || null;
+      return { uid:String(row.uid||""), batchId:String(row.batchId||""), studentName:String(row.studentName||"Student").slice(0,100), city:String(row.city||"").slice(0,100), status:String(row.status||"active"), enrolledAt };
+    });
+    const batches = batchSnap.docs.map(docSnap => {
+      const data=docSnap.data(), id=docSnap.id, students=enrollments.filter(row=>row.batchId===id&&row.status!=="withdrawn");
+      return { id, batchName:String(data.batchName||data.title||data.skill||"Untitled Batch").slice(0,160), board:String(data.board||data.type||"").slice(0,80), className:String(data.className||data.level||"").slice(0,40), published:data.published===true, enrolledCount:students.length, students };
+    }).sort((a,b)=>a.batchName.localeCompare(b.batchName));
+    return res.json({data:{batches,totalEnrollments:enrollments.length}});
+  } catch(error) { const code=error.code||"internal",status=code==="permission-denied"?403:500;return res.status(status).json({error:{code,message:error.message}}); }
+});
+app.post("/api/admin/announcements", authenticate, async (req,res) => {
+  try {
+    const uid=await requireAdmin(req), d=req.body?.data||req.body||{}, title=String(d.title||"").trim().slice(0,140), body=String(d.body||"").trim().slice(0,4000), batchId=d.batchId?batchSafeId(d.batchId):"";
+    if(title.length<3||body.length<5)fail("invalid-argument","Add an announcement title and message.");
+    let batchName="";
+    if(batchId){const batchSnap=await db.collection("batches").doc(batchId).get();if(!batchSnap.exists)fail("not-found","Selected batch was not found.");batchName=String(batchSnap.data().batchName||batchSnap.data().title||"").slice(0,160);}
+    const ref=await db.collection("notices").add({title,body,target:batchId?"batch":"all",batchId:batchId||null,batchName,createdBy:uid,createdAt:FieldValue.serverTimestamp(),status:"published"});
+    await recordAdminActivity(uid,"broadcast-announcement","announcement",ref.id,{title,target:batchId?"batch":"all",batchId});
+    return res.json({data:{ok:true,id:ref.id,target:batchId?"batch":"all",batchName}});
+  } catch(error) { const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:500;return res.status(status).json({error:{code,message:error.message}}); }
+});
 app.get("/api/admin/batches/:batchId",authenticate,async(req,res)=>{
   try{
     await requireAdmin(req);
