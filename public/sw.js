@@ -4,7 +4,7 @@ const STATIC=[
  "./","./index.html","./index.html?v=109","./study.html","./batches.html","./courses.html","./learn.html?v=109",
  "./style.css?v=109","./studymeld-ai-design-system.css?v=109","./studymeld-workspace.css?v=109",
  "./app.js?v=109","./firebase-config.js?v=109","./question-bank-tools.js?v=109","./ai-learning.js?v=109",
- "./jack-spoken.js?v=109","./adaptive-learning.js?v=109","./study-vault.js?v=109","./studymeld-workspace.js?v=109","./studymeld-v108.js?v=109","./studymeld-v109.css?v=109","./studymeld-v67-journey.js?v=109",
+ "./jack-spoken.js?v=109","./adaptive-learning.js?v=109","./study-vault.js?v=109","./studymeld-workspace.js?v=109","./studymeld-v108.js?v=109","./studymeld-v108.css?v=109","./studymeld-v109.css?v=109","./studymeld-v67-journey.js?v=109",
  "./studymeld-ai-core.js?v=109","./studymeld-ai-demo.js?v=109",
  "./studymeld-ai-logo-light.svg?v=109","./studymeld-ai-logo-dark.svg?v=109","./studymeld-ai-symbol.svg?v=109",
  "./manifest.webmanifest","./icon.svg",
