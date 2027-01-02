@@ -342,10 +342,10 @@ async function appearanceSettingsPage(){
  const preset=document.getElementById("sm109Preset"),accent=document.getElementById("sm109Accent"),contrast=document.getElementById("sm109Contrast"),bg=document.getElementById("sm109Background"),fg=document.getElementById("sm109Foreground");
  preset.value=settings.preset;accent.value=settings.accent;contrast.value=settings.contrast;
  document.querySelectorAll("[data-mode]").forEach(button=>button.addEventListener("click",()=>{settings.mode=button.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>{x.classList.toggle("active",x===button);x.setAttribute("aria-pressed",String(x===button));});save();}));
- preset.addEventListener("change",()=>{settings.preset=preset.value;apply();});accent.addEventListener("change",()=>{settings.accent=accent.value;apply();});contrast.addEventListener("change",()=>{settings.contrast=contrast.value;apply();});
- bg.addEventListener("input",()=>{settings.background=bg.value;apply();});fg.addEventListener("input",()=>{settings.foreground=fg.value;apply();});
- document.querySelector(".sm109-advanced")?.addEventListener("toggle",e=>{settings.advanced=e.target.open;apply();});
- document.getElementById("sm109Reset").addEventListener("click",()=>{settings={...defaults};localStorage.removeItem("sm-appearance-v109");appearanceSettingsPage();apply();});
+ preset.addEventListener("change",()=>{settings.preset=preset.value;save();});accent.addEventListener("change",()=>{settings.accent=accent.value;save();});contrast.addEventListener("change",()=>{settings.contrast=contrast.value;save();});
+ bg.addEventListener("input",()=>{settings.background=bg.value;apply();localStorage.setItem("sm-appearance-v109",JSON.stringify(settings));});fg.addEventListener("input",()=>{settings.foreground=fg.value;apply();localStorage.setItem("sm-appearance-v109",JSON.stringify(settings));});
+ document.querySelector(".sm109-advanced")?.addEventListener("toggle",e=>{settings.advanced=e.target.open;apply();localStorage.setItem("sm-appearance-v109",JSON.stringify(settings));});
+ document.getElementById("sm109Reset").addEventListener("click",()=>{settings={...defaults};preset.value="blue";accent.value="blue";contrast.value="system";bg.value=defaults.background;fg.value=defaults.foreground;document.querySelectorAll("[data-mode]").forEach(x=>{x.classList.toggle("active",x.dataset.mode==="system");x.setAttribute("aria-pressed",String(x.dataset.mode==="system"));});const details=document.querySelector(".sm109-advanced");if(details)details.open=false;apply();save();});
  document.getElementById("sm109Save").addEventListener("click",save);apply();
 }
 async function managerSettingsPage(){
