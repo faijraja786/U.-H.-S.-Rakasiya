@@ -27,6 +27,8 @@ jobs:
           node --input-type=module --check < public/ai-learning.js
           node --check public/sw.js
           node --check public/studymeld-v108.js
+      - name: Validate HTML structure and inline scripts
+        run: node scripts/check-html-structure.mjs
       - name: Install backend dependencies
         run: npm ci --prefix functions
       - name: Run Firestore and Auth emulator integration tests
@@ -38,17 +40,32 @@ jobs:
           else
             echo "public/manifest.webmanifest not present; skipping manifest validation."
           fi
-      - name: Verify Study Meld v109 assets and launch contracts
+      - name: Verify Study Meld v113 architecture and launch contracts
         run: |
-          grep -q 'studymeld-ai-static-v109' public/sw.js
-          grep -q 'studymeld-v109.css?v=109' public/sw.js
-          grep -q 'async function appearanceSettingsPage' public/app.js
-          grep -q 'saveAppearanceSettings' functions/server.js
-          grep -q 'sm109-mode-card' public/app.js
-          grep -q 'studymeld-v109.css' public/index.html
-          grep -q 'saveAppearanceSettings' public/app.js
-          grep -q '?v=109' public/index.html
-          grep -q 'next.searchParams.set("v", "109")' public/learn.html
+          grep -q 'studymeld-ai-static-v113' public/sw.js
+          grep -q 'studymeld-v113.css?v=113' public/sw.js
+          grep -q 'studymeld-v113.css?v=113' public/index.html
+          grep -q 'studymeld-v113-mark.svg?v=113' public/index.html
+          grep -q 'next.searchParams.set("v", "113")' public/learn.html
+          grep -q 'Dashboard' public/app.js
+          grep -q 'Explore Hub' public/app.js
+          grep -q 'Batches' public/app.js
+          grep -q 'AI Tutor Chat' public/app.js
+          grep -q 'Batch Join &amp; Certificate Approvals' public/app.js
+          ! grep -q 'style.css?v=110' public/index.html
+          ! grep -q 'studymeld-ai-design-system.css' public/index.html
+          ! grep -q 'studymeld-workspace.css' public/index.html
+          ! grep -q 'studymeld-v108.css' public/index.html
+          ! grep -q 'studymeld-v109.css' public/index.html
+          ! grep -q 'studymeld-v110.css' public/index.html
+          ! grep -q '!important' public/studymeld-v113.css
+          ! grep -Eiq '#059669|#064E3B|#F4FBF7' public/studymeld-v113.css
+          grep -q 'position:fixed' public/studymeld-v113.css
+          grep -q '#app .app-main>footer{display:none}' public/studymeld-v113.css
+          grep -q 'menu-open' public/studymeld-v113.css
+          grep -q 'width="20" height="20"' public/app.js
+          grep -q 'fill="none"' public/app.js
+          grep -q 'stroke-width="2"' public/app.js
           ! grep -q '?v=100' public/index.html
           ! grep -q '?v=100' public/sw.js
           ! grep -R -E '\?v=10[567]' public --include='*.html' --include='*.js' --include='*.css'
