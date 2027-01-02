@@ -23,10 +23,10 @@ jobs:
       - name: Check backend and frontend JavaScript syntax
         run: |
           node --check functions/server.js
-          node --input-type=module --check < public/app.js
-          node --input-type=module --check < public/ai-learning.js
+          node --check functions/index.js
           node --check public/sw.js
-          node --check public/studymeld-v108.js
+          find public -type f -name '*.js' -print0 | xargs -0 -n1 sh -c 'node --input-type=module --check < "$0"'
+          node -e "const fs=require('fs'); for (const f of ['functions/package.json','public/manifest.webmanifest']) JSON.parse(fs.readFileSync(f,'utf8'));"
       - name: Install backend dependencies
         run: npm ci --prefix functions
       - name: Run Firestore and Auth emulator integration tests
@@ -40,15 +40,15 @@ jobs:
           fi
       - name: Verify Study Meld v109 assets and launch contracts
         run: |
-          grep -q 'studymeld-ai-static-v109' public/sw.js
-          grep -q 'studymeld-v109.css?v=109' public/sw.js
+          grep -q 'studymeld-ai-static-v111' public/sw.js
+          grep -q 'studymeld-v111.css?v=111' public/sw.js
           grep -q 'async function appearanceSettingsPage' public/app.js
           grep -q 'saveAppearanceSettings' functions/server.js
           grep -q 'sm109-mode-card' public/app.js
-          grep -q 'studymeld-v109.css' public/index.html
+          grep -q 'studymeld-v111.css' public/index.html
           grep -q 'saveAppearanceSettings' public/app.js
-          grep -q '?v=109' public/index.html
-          grep -q 'next.searchParams.set("v", "109")' public/learn.html
+          grep -q '?v=111' public/index.html
+          grep -q 'next.searchParams.set("v", "111")' public/learn.html
           ! grep -q '?v=100' public/index.html
           ! grep -q '?v=100' public/sw.js
           ! grep -R -E '\?v=10[567]' public --include='*.html' --include='*.js' --include='*.css'
