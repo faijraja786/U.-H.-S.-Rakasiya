@@ -47,7 +47,7 @@ jobs:
         run: |
           grep -q 'studymeld-ai-static-v115' public/sw.js
           grep -q 'studymeld-v113.css?v=115' public/sw.js
-          grep -q 'studymeld-v113.css?v=113' public/index.html
+          grep -q 'studymeld-v113.css?v=115' public/index.html
           grep -q 'studymeld-v113-mark.svg?v=115' public/index.html
           grep -q 'next.searchParams.set("v", "115")' public/learn.html
           grep -q 'Dashboard' public/app.js
@@ -112,8 +112,10 @@ jobs:
           grep -q 'property="og:image"' public/index.html
           grep -q 'name="twitter:card" content="summary_large_image"' public/index.html
           grep -q '© 2027 StudyMeld AI' public/index.html
-          grep -q '© 2027 StudyMeld AI' public/app.js
+          grep -q '© 2027 StudyMeld AI' public/index.html
           grep -q 'Password reset link has been sent to your email.' public/app.js
+          ! grep -q 'Password reset link ईमेल पर भेज दिया गया है' public/app.js
+          ! grep -R -E '\\?v=113|\\?v=54' public/index.html public/learn.html public/manifest.webmanifest public/sw.js public/studymeld-ai-demo.js
           grep -q 'Server is waking up, please wait a few seconds' public/index.html
           grep -q 'loadPublicBatchCatalog({preserveScroll:true})' public/index.html
           grep -q 'getAuthFocusable' public/app.js
