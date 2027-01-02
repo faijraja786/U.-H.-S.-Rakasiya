@@ -38,7 +38,7 @@ jobs:
           else
             echo "public/manifest.webmanifest not present; skipping manifest validation."
           fi
-      - name: Verify Study Meld v109 assets and launch contracts
+      - name: Verify Study Meld v111 assets and launch contracts
         run: |
           grep -q 'studymeld-ai-static-v111' public/sw.js
           grep -q 'studymeld-v111.css?v=111' public/sw.js
