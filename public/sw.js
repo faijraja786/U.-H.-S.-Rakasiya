@@ -1,12 +1,12 @@
-// v113 is the single active stylesheet and static asset generation.
-const CACHE="studymeld-ai-static-v113";
+// v115 static asset generation; cache all active public assets.
+const CACHE="studymeld-ai-static-v115";
 const STATIC=[
- "./","./index.html","./index.html?v=113","./study.html","./batches.html","./courses.html","./learn.html?v=113",
- "./studymeld-v113.css?v=113",
- "./app.js?v=113","./firebase-config.js?v=113","./question-bank-tools.js?v=113","./ai-learning.js?v=113",
- "./jack-spoken.js?v=113","./adaptive-learning.js?v=113","./study-vault.js?v=113","./studymeld-workspace.js?v=113","./studymeld-v108.js?v=113","./studymeld-v67-journey.js?v=113",
- "./studymeld-ai-core.js?v=113","./studymeld-ai-demo.js?v=113",
- "./studymeld-ai-logo-light.svg?v=113","./studymeld-ai-logo-dark.svg?v=113","./studymeld-v113-mark.svg?v=113",
+ "./","./index.html","./index.html?v=115","./study.html","./batches.html","./courses.html","./learn.html?v=115",
+ "./studymeld-v115.css?v=115",
+ "./app.js?v=115","./firebase-config.js?v=115","./question-bank-tools.js?v=115","./ai-learning.js?v=115",
+ "./jack-spoken.js?v=115","./adaptive-learning.js?v=115","./study-vault.js?v=115","./studymeld-workspace.js?v=115","./studymeld-v108.js?v=115","./studymeld-v67-journey.js?v=115",
+ "./studymeld-ai-core.js?v=115","./studymeld-ai-demo.js?v=115",
+ "./studymeld-ai-logo-light.svg?v=115","./studymeld-ai-logo-dark.svg?v=115","./studymeld-v115-mark.svg?v=115",
  "./manifest.webmanifest","./icon.svg",
  "./about.html","./contact.html","./privacy.html","./refund.html","./terms.html",
  "./learning-lab.css","./learning-lab.js","./studymeld-3d-lab.css","./studymeld-3d-lab.js","./study/class-9-motion.html","./study/class-9-number-systems.html","./study/class-9-polynomials.html"

@@ -183,15 +183,27 @@ function msg(t,ok=false){$("authMessage").textContent=t;$("authMessage").classNa
 function alertMsg(t){window.alert(t)}
 function panel(title,body){$("view").innerHTML='<section class="panel ef-page-panel"><header class="ef-page-heading"><span class="eyebrow">Developed by Faij Raja • LEARNING WORKSPACE</span><h2>'+esc(title)+'</h2></header><div class="ef-page-body">'+body+'</div></section>'}
 function dateText(v){if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("hi-IN")}
-function closeAuthModal(){const modal=$("auth");if(modal){modal.hidden=true;modal.style.display="none";modal.setAttribute("aria-hidden","true");}document.body.classList.remove("sm-auth-open");}
+let authReturnFocus=null;
+function getAuthFocusable(modal){
+ return [...modal.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(element=>!element.hidden&&element.getAttribute("aria-hidden")!=="true"&&element.getClientRects().length>0);
+}
+function closeAuthModal({restoreFocus=true}={}){
+ const modal=$("auth");
+ if(modal){modal.hidden=true;modal.style.display="none";modal.setAttribute("aria-hidden","true");}
+ document.body.classList.remove("sm-auth-open");
+ if(restoreFocus&&authReturnFocus?.isConnected&&!authReturnFocus.closest("[hidden]"))authReturnFocus.focus();
+ authReturnFocus=null;
+}
 function isAuthenticated(){return Boolean(auth.currentUser&&!auth.currentUser.isAnonymous)}
 function isStudyMeldOwner(current=auth.currentUser){return String(current?.email||"").trim().toLowerCase()==="faijraja28@gmail.com";}
 async function openAuthModal(mode="login"){
  try{if(typeof auth.authStateReady==="function")await auth.authStateReady();}catch(error){console.warn("StudyMeld AI auth state check:",error);}
  if(isAuthenticated()){openApp();return;}
  const modal=$("auth");if(!modal)throw new Error("Authentication modal #auth is missing.");
+ if(modal.hidden)authReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
  $("app").hidden=true;$("publicHome").hidden=false;modal.hidden=false;modal.style.display="flex";modal.style.visibility="visible";modal.style.opacity="1";modal.style.zIndex="9999";modal.setAttribute("aria-hidden","false");document.body.classList.add("sm-auth-open");setAuthMode(mode);
- const focusTarget=mode==="signup"?$("name"):$("email");setTimeout(()=>focusTarget?.focus(),0);
+ const focusTarget=mode==="signup"?$("name"):$("email");
+ requestAnimationFrame(()=>{const first=focusTarget&&!focusTarget.hidden?focusTarget:getAuthFocusable(modal)[0];first?.focus();});
 }
 function setAuthMode(mode){
  const signup=mode==="signup",name=$("name"),loginButton=$("login"),signupButton=$("signup");
@@ -204,7 +216,7 @@ function setAuthMode(mode){
  $("authTitle").textContent=signup?"Create your free account":"Welcome to StudyMeld AI";
  $("authMessage").textContent="";
 }
-function openApp(){closeAuthModal();$("publicHome").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open")) }
+function openApp(){closeAuthModal({restoreFocus:false});$("publicHome").hidden=true;$("app").hidden=false;document.dispatchEvent(new CustomEvent("studymeld:workspace-open")) }
 function openPublicHome(){closeAuthModal();$("publicHome").hidden=false;$("app").hidden=true}
 function openLogin(){openAuthModal("login");}
 function openSettings(){if(!auth.currentUser){openLogin();return;}tab="settings";openApp();render();}
@@ -216,7 +228,16 @@ if($("heroStartFree"))$("heroStartFree").onclick=()=>openAuthModal("signup");
 if($("loginBack"))$("loginBack").onclick=closeAuthModal;
 if($("authClose"))$("authClose").onclick=closeAuthModal;
 document.querySelectorAll("[data-auth-mode]").forEach(button=>button.addEventListener("click",()=>setAuthMode(button.dataset.authMode)));
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("auth")?.hidden)closeAuthModal();});
+document.addEventListener("keydown",event=>{
+ const modal=$("auth");if(!modal||modal.hidden)return;
+ if(event.key==="Escape"){event.preventDefault();closeAuthModal();return;}
+ if(event.key!=="Tab")return;
+ const focusable=getAuthFocusable(modal);if(!focusable.length){event.preventDefault();$("authClose")?.focus();return;}
+ const first=focusable[0],last=focusable[focusable.length-1];
+ if(event.shiftKey&&(document.activeElement===first||!modal.contains(document.activeElement))){event.preventDefault();last.focus();}
+ else if(!event.shiftKey&&(document.activeElement===last||!modal.contains(document.activeElement))){event.preventDefault();first.focus();}
+},true);
+document.addEventListener("click",event=>{const modal=$("auth");if(modal&&!modal.hidden&&(event.target===modal||event.target===document.body||event.target===document.documentElement))closeAuthModal();});
 document.querySelectorAll("button").forEach(button=>{if(/^start free/i.test(button.textContent.trim()))button.classList.add("start-free-btn");});
 document.addEventListener("click",event=>{const trigger=event.target?.closest?.("#navStartFree,#heroStartFree,#landingLoginBottom,#landingNavStartFree,#landingGuestAI,.start-free-btn,[data-open-auth],[data-public-enroll]");if(!trigger)return;event.preventDefault();event.stopImmediatePropagation();if(trigger.id==="landingGuestAI"){startGuest("aichat");return;}if(trigger.hasAttribute("data-public-enroll")){window.studyMeldCollectEnrollmentDetails?.(trigger.dataset.publicEnroll);return;}if(window.studyMeldOpenEnrollment){window.studyMeldOpenEnrollment();return;}openAuthModal("signup").catch(error=>console.error("StudyMeld sign-in modal unavailable:",error));},true);;
 async function startGuest(target){
@@ -230,7 +251,7 @@ $("signup").onclick=async()=>{try{const name=$("name").value.trim(),email=$("ema
 $("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){msg(e.message)}};
 $("togglePassword").onclick=()=>{const field=$("password"),show=field.type==="password";field.type=show?"text":"password";$("togglePassword").textContent=show?"Hide":"Show";$("togglePassword").setAttribute("aria-label",show?"Hide password":"Show password");$("togglePassword").setAttribute("aria-pressed",String(show))};
 $("google").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){msg(e.message)}};
-$("reset").onclick=async()=>{try{const email=$("email").value.trim();if(!email)throw Error("Enter your email first.");await sendPasswordResetEmail(auth,email);msg("Password reset link ईमेल पर भेज दिया गया है।",true)}catch(e){msg(e.message)}};
+$("reset").onclick=async()=>{try{const email=$("email").value.trim();if(!email)throw Error("Enter your email first.");await sendPasswordResetEmail(auth,email);msg("Password reset link has been sent to your email.",true)}catch(e){msg(e.message)}};
 if($("profileToggle")&&$("profileMenu"))$("profileToggle").onclick=()=>{const menu=$("profileMenu"),open=menu.hidden;menu.hidden=!open;$("profileToggle").setAttribute("aria-expanded",String(open))};
 if($("profileSettingsAction"))$("profileSettingsAction").onclick=()=>{if($("profileMenu"))$("profileMenu").hidden=true;if($("profileToggle"))$("profileToggle").setAttribute("aria-expanded","false");openSettings();};
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")){if($("profileMenu"))$("profileMenu").hidden=true;if($("profileToggle"))$("profileToggle").setAttribute("aria-expanded","false");}});
