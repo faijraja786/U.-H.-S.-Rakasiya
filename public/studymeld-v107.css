@@ -56,3 +56,14 @@ body,#publicHome,#app,.content{background-color:#F5F9FF;color:#1E293B}
 .sm-v107-private-actions button{padding:10px 16px;border:1px solid #BFDBFE;border-radius:9999px;background:#EFF6FF;color:#1D4ED8;font-weight:750;cursor:pointer}
 .sm-v107-private-actions button[type=submit]{background:#2563EB;color:#fff;border-color:#2563EB}
 @media(max-width:700px){.sm-v107-steps,.sm-v107-subgrid{grid-template-columns:1fr}.sm-v107-discovery{padding-left:16px;padding-right:16px}.sm-v107-discovery-head{text-align:left}#app .ef-chat-compose{flex-wrap:wrap}#app .ef-chat-compose textarea{flex-basis:100%}}
+
+/* Independent workspace scroll regions and responsive sidebar behaviour */
+#app .sidebar{height:100vh;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;position:sticky;top:0;align-self:flex-start}
+#app .content{height:100vh;max-height:100vh;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#app .sidebar::-webkit-scrollbar,#app .content::-webkit-scrollbar{width:7px}
+#app .sidebar::-webkit-scrollbar-thumb,#app .content::-webkit-scrollbar-thumb{background:#BFDBFE;border-radius:9999px}
+#app .sidebar::-webkit-scrollbar-track,#app .content::-webkit-scrollbar-track{background:transparent}
+#auth.auth-card{border-color:#DBEAFE;background:#fff;box-shadow:0 28px 90px rgba(15,23,42,.2)}
+#auth .sm-auth-tabs{background:#EFF6FF;border-color:#DBEAFE}
+#auth .sm-auth-tabs button{color:#1D4ED8}
+#auth .sm-auth-tabs button.active{background:#2563EB;color:#fff}
