@@ -817,12 +817,15 @@ async function run(name, req) {
     case "listNotices": {
       const snap = await db.collection("notices").orderBy("createdAt","desc").limit(100).get();
       const cutoff = Date.now()-30*24*60*60*1000, notices=[];
+      const role=await roleOf(uid), manager=["admin","superadmin","headteacher"].includes(String(role||"").toLowerCase());
+      const enrollmentSnap=manager?null:await db.collection("batchEnrollments").where("uid","==",uid).get();
+      const enrolledIds=new Set((enrollmentSnap?.docs||[]).map(x=>String(x.data().batchId||"")));
       for (const item of snap.docs) {
         const value=item.data(), created=value.createdAt?.toMillis?.()||0;
         if (!created || created<cutoff) continue;
+        if(value.target==="batch"&&!manager&&!enrolledIds.has(String(value.batchId||"")))continue;
         let mediaUrl="";
         if(value.mediaPath){try{mediaUrl=await signedStorageUrl(value.mediaPath,3600)}catch(e){console.error("Notice media signing failed:",e.message)}}
-        const role=await roleOf(uid);
         notices.push({id:item.id,title:value.title||"",body:value.body||"",mediaType:value.mediaType||"",mediaUrl,
           createdAt:value.createdAt?.toDate?.().toISOString()||null,expiresAt:value.expiresAt?.toDate?.().toISOString()||null,
           canDelete:value.createdBy===uid||["admin","superadmin"].includes(role)});
@@ -1306,6 +1309,34 @@ async function run(name, req) {
       const notes=String(payload.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("")||"").trim();if(!notes)fail("unavailable","AI Notes खाली मिले।");
       const ref=await db.collection("studentLearning").doc(uid).collection("notes").add({className,subject,topic,notes,createdAt:FieldValue.serverTimestamp()});
       return {id:ref.id,className,subject,topic,notes};
+    }
+    case "generatePrivatePracticeTest": {
+      const currentRole = await roleOf(uid);
+      if (!["student","admin","superadmin","headteacher"].includes(currentRole)) fail("permission-denied","Private Practice is available to registered students and administrators.");
+      const className = String(d.className || "").trim().slice(0,24);
+      const topic = String(d.topic || "").trim().slice(0,160);
+      const count = Number(d.count);
+      if (!/^Class (6|7|8|9|10|11|12)$/.test(className) || !topic || ![5,10,15].includes(count)) fail("invalid-argument","Choose Class 6–12, a topic and 5, 10 or 15 questions.");
+      const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+      if (!apiKey) fail("failed-precondition","AI question generation is not configured. The local practice bank can still be used.");
+      const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(apiKey);
+      const prompt = [
+        "Create exactly " + count + " original, accurate, age-appropriate multiple-choice practice questions.",
+        "Learner level: " + className + ". Topic: " + topic + ".",
+        "Return only a JSON array. Each item must contain question (string), options (exactly four strings), answer (zero-based integer 0-3), and explanation (short, accurate explanation).",
+        "Use clear professional English. Make every question directly relevant to the topic and appropriate to the class level. Avoid duplicate questions and trick wording."
+      ].join("\\n");
+      const body = JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:8192}});
+      let response;
+      try { response = await geminiHttpsRequest(endpoint, body, 120000); }
+      catch (error) { const e=new Error("AI practice generation is temporarily unavailable.");e.code=error.code==="ETIMEDOUT"?"deadline-exceeded":"unavailable";throw e; }
+      let payload={};try{payload=response.raw?JSON.parse(response.raw):{};}catch{}
+      if(!response.ok){const e=new Error(payload.error?.message||"AI practice generation failed.");e.code=response.status===429?"resource-exhausted":"unavailable";throw e;}
+      const raw=payload.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+      let questions;try{questions=JSON.parse(raw);}catch{fail("unavailable","AI returned an unreadable question set. Please retry.");}
+      if(!Array.isArray(questions)||questions.length!==count)fail("unavailable","AI did not return the requested number of questions.");
+      const clean=questions.map((q,i)=>{const options=Array.isArray(q.options)?q.options.slice(0,4).map(x=>String(x||"").trim().slice(0,300)):[];const answer=Number(q.answer);const question=String(q.question||q.text||"").trim().slice(0,1200);if(!question||options.length!==4||options.some(x=>!x)||!Number.isInteger(answer)||answer<0||answer>3)fail("unavailable","AI question "+(i+1)+" failed validation.");return {question,options,answer,explanation:String(q.explanation||"").trim().slice(0,1200)};});
+      return {className,topic,questions:clean,source:"ai"};
     }
     case "aiTutorChat": {
       const currentRole = await roleOf(uid);
@@ -2189,6 +2220,32 @@ app.get("/api/batches", async (_req, res) => {
     console.error("Public batch catalog error:", error);
     return res.status(503).json({ error: { code: "unavailable", message: "Batch catalog अभी उपलब्ध नहीं है।" } });
   }
+});
+app.get("/api/admin/batch-roster", authenticate, async (req,res) => {
+  try {
+    await requireAdmin(req);
+    const [batchSnap,enrollmentSnap] = await Promise.all([db.collection("batches").get(),db.collection("batchEnrollments").get()]);
+    const enrollments = enrollmentSnap.docs.map(docSnap => {
+      const row=docSnap.data(), enrolledAt=row.enrolledAt?.toDate?.()?.toISOString?.() || null;
+      return { uid:String(row.uid||""), batchId:String(row.batchId||""), studentName:String(row.studentName||"Student").slice(0,100), city:String(row.city||"").slice(0,100), status:String(row.status||"active"), enrolledAt };
+    });
+    const batches = batchSnap.docs.map(docSnap => {
+      const data=docSnap.data(), id=docSnap.id, students=enrollments.filter(row=>row.batchId===id&&row.status!=="withdrawn");
+      return { id, batchName:String(data.batchName||data.title||data.skill||"Untitled Batch").slice(0,160), board:String(data.board||data.type||"").slice(0,80), className:String(data.className||data.level||"").slice(0,40), published:data.published===true, enrolledCount:students.length, students };
+    }).sort((a,b)=>a.batchName.localeCompare(b.batchName));
+    return res.json({data:{batches,totalEnrollments:enrollments.length}});
+  } catch(error) { const code=error.code||"internal",status=code==="permission-denied"?403:500;return res.status(status).json({error:{code,message:error.message}}); }
+});
+app.post("/api/admin/announcements", authenticate, async (req,res) => {
+  try {
+    const uid=await requireAdmin(req), d=req.body?.data||req.body||{}, title=String(d.title||"").trim().slice(0,140), body=String(d.body||"").trim().slice(0,4000), batchId=d.batchId?batchSafeId(d.batchId):"";
+    if(title.length<3||body.length<5)fail("invalid-argument","Add an announcement title and message.");
+    let batchName="";
+    if(batchId){const batchSnap=await db.collection("batches").doc(batchId).get();if(!batchSnap.exists)fail("not-found","Selected batch was not found.");batchName=String(batchSnap.data().batchName||batchSnap.data().title||"").slice(0,160);}
+    const ref=await db.collection("notices").add({title,body,target:batchId?"batch":"all",batchId:batchId||null,batchName,createdBy:uid,createdAt:FieldValue.serverTimestamp(),status:"published"});
+    await recordAdminActivity(uid,"broadcast-announcement","announcement",ref.id,{title,target:batchId?"batch":"all",batchId});
+    return res.json({data:{ok:true,id:ref.id,target:batchId?"batch":"all",batchName}});
+  } catch(error) { const code=error.code||"internal",status=code==="permission-denied"?403:code==="not-found"?404:code==="invalid-argument"?400:500;return res.status(status).json({error:{code,message:error.message}}); }
 });
 app.get("/api/admin/batches/:batchId",authenticate,async(req,res)=>{
   try{
