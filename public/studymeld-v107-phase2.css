@@ -1,0 +1,33 @@
+/* v107 Phase 2 interaction surfaces */
+.sm-v107-3d-card{display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px;border:1px solid #DBEAFE;border-radius:16px;background:#fff;color:#1E293B;cursor:pointer;min-width:0}
+.sm-v107-3d-scene{height:145px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:radial-gradient(circle at 50% 45%,#DBEAFE,#EFF6FF 58%,#F8FAFC)}
+.sm-v107-3d-object{width:78px;height:78px;display:block;border:2px solid #2563EB;transform:rotateX(58deg) rotateZ(35deg);box-shadow:12px 10px 0 -2px #93C5FD,24px 20px 0 -4px #BFDBFE;transition:transform .5s}
+.sm-v107-3d-card.atom .sm-v107-3d-object{border-radius:50%;border-style:dashed;box-shadow:0 0 0 12px #BFDBFE,0 0 0 25px #DBEAFE}
+.sm-v107-3d-card.solar .sm-v107-3d-object{border-radius:50%;background:#FBBF24;box-shadow:30px 0 0 -25px #2563EB,0 0 0 22px #DBEAFE}
+.sm-v107-3d-card.circuit .sm-v107-3d-object{width:110px;height:55px;border-radius:8px;box-shadow:inset 0 0 0 8px #BFDBFE}
+.sm-v107-3d-card.is-rotating .sm-v107-3d-object{transform:rotateX(20deg) rotateY(55deg) rotateZ(145deg) scale(1.12)}
+.sm-v107-3d-tag,.sm-v107-kicker{font-size:10px;font-weight:800;letter-spacing:.12em;color:#2563EB}
+.sm-v107-3d-card strong{font-size:16px;color:#0F172A}.sm-v107-3d-card small,.sm-v107-3d-hint{color:#475569;line-height:1.5}
+.sm-v107-home{padding:24px;margin:0 0 22px;border:1px solid #DBEAFE;border-radius:18px;background:#fff}
+.sm-v107-home h1{margin:6px 0;color:#0F172A;font-size:28px}.sm-v107-home p{color:#475569}
+.sm-v107-stats,.sm-v107-launch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.sm-v107-stats article,.sm-v107-launch a{padding:16px;border:1px solid #DBEAFE;border-radius:14px;background:#F8FBFF;text-decoration:none;color:#1E293B}
+.sm-v107-stats span,.sm-v107-launch small{display:block;color:#475569;font-size:12px}.sm-v107-stats b{display:block;margin-top:7px;font-size:26px;color:#1D4ED8}
+.sm-v107-launch a{display:flex;flex-direction:column;gap:9px}.sm-v107-launch svg{color:#2563EB}.sm-v107-launch strong{color:#0F172A}
+.sm-v107-quiz{position:fixed;z-index:11000;inset:0;overflow:auto;background:#F5F9FF;padding:24px}
+.sm-v107-quiz-top,.sm-v107-quiz-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+.sm-v107-quiz-body{max-width:760px;margin:26px auto;padding:26px;border:1px solid #DBEAFE;border-radius:18px;background:#fff}
+.sm-v107-quiz-body h2{color:#0F172A;line-height:1.4}.sm-v107-options{display:grid;gap:10px;margin:22px 0}
+.sm-v107-options button,.sm-v107-quiz-nav button,.sm-v107-quiz-top button,.sm-v107-review button{padding:12px 15px;border:1px solid #BFDBFE;border-radius:10px;background:#fff;color:#1E293B;text-align:left}
+.sm-v107-options button[aria-pressed=true]{border-color:#2563EB;background:#EFF6FF}
+.sm-v107-quiz-nav button:last-child,.sm-v107-review~button{background:#2563EB;color:#fff}
+.sm-v107-score{font-size:42px;font-weight:850;color:#1D4ED8}.sm-v107-review{margin:12px 0;padding:14px;border:1px solid #DBEAFE;border-radius:12px}
+.sm-v107-review.correct{border-left:5px solid #16A34A}.sm-v107-review.wrong{border-left:5px solid #DC2626}
+.sm-v107-review p,.sm-v107-review small{color:#475569}
+.sm-v107-admin{margin:0 0 22px;padding:20px;border:1px solid #DBEAFE;border-radius:16px;background:#fff}
+.sm-v107-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.sm-v107-admin-grid section{min-width:0}
+.sm-v107-admin [data-batches] button,.sm-v107-cert,.sm-v107-admin form{display:block;width:100%;margin:8px 0;padding:12px;border:1px solid #DBEAFE;border-radius:10px;background:#F8FBFF}
+.sm-v107-admin form label{display:block;margin:10px 0;font-size:12px;font-weight:700}.sm-v107-admin input{display:block;width:100%;padding:9px;border:1px solid #BFDBFE;border-radius:8px}
+.sm-v107-cert span{display:block;margin:5px 0;color:#475569;font-size:12px}.sm-v107-cert button{background:#2563EB;color:white;border:0;border-radius:8px;padding:8px 12px}
+#app.sidebar-open .sidebar{transform:translateX(0)}
+@media(max-width:760px){.sm-v107-stats,.sm-v107-launch,.sm-v107-admin-grid{grid-template-columns:1fr}.sm-v107-home{padding:16px}.sm-v107-quiz{padding:12px}.sm-v107-quiz-body{padding:18px}}
