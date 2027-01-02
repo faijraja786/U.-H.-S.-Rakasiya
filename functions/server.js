@@ -265,6 +265,27 @@ async function run(name, req) {
       });
       return { role: await roleOf(uid) };
     }
+    case "getAppearanceSettings": {
+      const snap = await db.doc("roles/" + uid).get();
+      return { appearance: snap.exists && snap.data().appearance && typeof snap.data().appearance === "object" ? snap.data().appearance : null };
+    }
+    case "saveAppearanceSettings": {
+      const a = d.appearance && typeof d.appearance === "object" ? d.appearance : {};
+      const modes = ["system","light","dark"], contrasts = ["system","off","on"];
+      const presets = ["blue","emerald","slate","sand","midnight"], accents = ["blue","emerald","indigo","amber","rose"];
+      const hex = value => /^#[0-9a-fA-F]{6}$/.test(String(value || "")) ? String(value) : null;
+      const appearance = {
+        mode: modes.includes(a.mode) ? a.mode : "system",
+        contrast: contrasts.includes(a.contrast) ? a.contrast : "system",
+        preset: presets.includes(a.preset) ? a.preset : "blue",
+        accent: accents.includes(a.accent) ? a.accent : "blue",
+        background: hex(a.background) || "#F4F8FD",
+        foreground: hex(a.foreground) || "#1E293B",
+        advanced: Boolean(a.advanced)
+      };
+      await db.doc("roles/" + uid).set({ appearance, appearanceUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      return { ok: true, appearance };
+    }
     case "saveStudentProfile": {
       const currentRole = await roleOf(uid);
       if (currentRole !== "student") fail("permission-denied", "केवल Student अपना profile पूरा कर सकता है।");
