@@ -1,0 +1,82 @@
+/* Study Meld v110 — appearance-safe surfaces and control geometry. */
+:root{
+  --sm110-radius:11px;
+  --sm110-bg:var(--sm108-bg,#F4F8FD);
+  --sm110-card:var(--sm108-card,#FFFFFF);
+  --sm110-text:var(--sm108-text,#1E293B);
+  --sm110-line:var(--sm108-line,#DBEAFE);
+  --sm110-accent:var(--sm108-blue,#2563EB);
+  --sm110-muted:var(--sm108-muted,#64748B);
+}
+html,body,#publicHome,#app,.app-shell,.app-main,.content{
+  background-color:var(--sm110-bg)!important;
+  color:var(--sm110-text);
+}
+#app .sidebar,#app .topbar,#app .ef-action-card,#app .ef-chat-compose,
+#app .sm108-admin,#app .sm108-modal-card,.sm109-appearance,.sm109-mode-card{
+  background-color:var(--sm110-card)!important;
+  color:var(--sm110-text)!important;
+  border-color:var(--sm110-line);
+}
+#app h1,#app h2,#app h3,#app p,#app label,#app small,
+#publicHome h1,#publicHome h2,#publicHome h3,#publicHome p{
+  color:inherit;
+}
+#app input,#app select,#app textarea,#publicHome input,#publicHome select,#publicHome textarea{
+  background-color:var(--sm110-card);
+  color:var(--sm110-text);
+  border-color:var(--sm110-line);
+}
+#app a,#publicHome a{color:var(--sm110-accent)}
+#app button,#app [role="button"],#app input[type="button"],#app input[type="submit"],
+#publicHome button,#publicHome [role="button"],#auth button,
+html body button,html body [role="button"],html body input[type="button"],html body input[type="submit"]{
+  border-radius:var(--sm110-radius)!important;
+}
+#app button:focus-visible,#app [role="button"]:focus-visible,
+#publicHome button:focus-visible,#auth button:focus-visible,
+#app input:focus-visible,#app select:focus-visible,#app textarea:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--sm110-accent) 65%,transparent)!important;
+  outline-offset:2px;
+}
+html[data-sm-color-mode="dark"]{
+  color-scheme:dark;
+}
+html[data-sm-color-mode="dark"] body,
+html[data-sm-color-mode="dark"] #app,
+html[data-sm-color-mode="dark"] #publicHome{
+  background-color:var(--sm110-bg)!important;
+  color:var(--sm110-text)!important;
+}
+html[data-sm-color-mode="dark"] #app .sidebar,
+html[data-sm-color-mode="dark"] #app .topbar,
+html[data-sm-color-mode="dark"] #app .ef-action-card,
+html[data-sm-color-mode="dark"] #app .ef-chat-compose,
+html[data-sm-color-mode="dark"] #app .sm108-admin,
+html[data-sm-color-mode="dark"] #app .sm108-modal-card,
+html[data-sm-color-mode="dark"] .sm109-appearance,
+html[data-sm-color-mode="dark"] .sm109-mode-card{
+  background-color:var(--sm110-card)!important;
+  color:var(--sm110-text)!important;
+  border-color:var(--sm110-line)!important;
+}
+html[data-sm-color-mode="dark"] #app input,
+html[data-sm-color-mode="dark"] #app select,
+html[data-sm-color-mode="dark"] #app textarea{
+  background-color:var(--sm110-card)!important;
+  color:var(--sm110-text)!important;
+  border-color:var(--sm110-line)!important;
+}
+html.sm-high-contrast,html[data-sm-contrast="on"]{
+  --sm110-line:var(--sm108-text,#1E293B);
+}
+html.sm-high-contrast button,html.sm-high-contrast input,
+html.sm-high-contrast select,html.sm-high-contrast textarea{
+  border-width:2px!important;
+}
+@media(max-width:430px){
+  #app .sidebar{max-width:min(88vw,320px)}
+  #app .app-main,#app .content{min-width:0;max-width:100%;overflow-x:hidden}
+  #app .sm109-appearance{padding:16px}
+  #app .sm109-mode-grid,#app .sm109-color-grid{grid-template-columns:minmax(0,1fr)}
+}
