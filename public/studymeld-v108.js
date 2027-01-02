@@ -135,7 +135,7 @@ function addDashboardStats(){
 }
 function init(){
  bindNavToggle();replaceBrandText();installBatchFlow();
- const home=$("#publicHome");if(home){$$(".sm-v101-preview-card,.sm-ai-stage-card",home).forEach(card=>{card.tabIndex=0;card.addEventListener("click",()=>card.classList.toggle("sm108-active"));});}
+ const home=$("#publicHome");if(home){$(".sm-v101-preview-card,.sm-ai-stage-card",home).forEach(card=>{card.tabIndex=0;card.addEventListener("click",()=>card.classList.toggle("sm108-active"));});if(!$(".sm108-public-feature-grid",home)){const features=document.createElement("section");features.className="sm108-public-feature-grid";features.setAttribute("aria-label","Study Meld learning features");features.innerHTML='<article>'+icons.book+'<h3>Interactive Learning Paths</h3><p>Choose a learning goal and follow a clear sequence of topics and activities.</p></article><article>'+icons.atom+'<h3>AI Tutor Preview</h3><p>Explore guided explanations and ask focused questions in the learning workspace.</p></article><article>'+svg('<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/>')+'<h3>Smart Progress Insights</h3><p>Review your practice activity, test results and learning milestones.</p></article><article>'+icons.cube+'<h3>3D Science &amp; Maths</h3><p>Explore visual models that make abstract concepts easier to understand.</p></article>';$(".sm-ai-hero",home)?.after(features);}}
  const view=$("#view");if(view){const obs=new MutationObserver(()=>{replaceBrandText(view);mountChat();polishDashboard();addDashboardStats();mountAdmin();});obs.observe(view,{childList:true,subtree:true});}
  mountChat();polishDashboard();mountAdmin();
 }
