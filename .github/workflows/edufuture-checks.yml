@@ -40,14 +40,14 @@ jobs:
           fi
       - name: Verify Study Meld v109 assets and launch contracts
         run: |
-          grep -q 'studymeld-ai-static-v109' public/sw.js
-          grep -q 'studymeld-v109.css?v=109' public/sw.js
+          grep -q 'studymeld-ai-static-v112' public/sw.js
+          grep -q 'studymeld-v112.css?v=112' public/sw.js
           grep -q 'async function appearanceSettingsPage' public/app.js
           grep -q 'saveAppearanceSettings' functions/server.js
           grep -q 'sm109-mode-card' public/app.js
-          grep -q 'studymeld-v109.css' public/index.html
+          grep -q 'studymeld-v112.css' public/index.html
           grep -q 'saveAppearanceSettings' public/app.js
-          grep -q '?v=109' public/index.html
+          grep -q '?v=112' public/index.html
           grep -q 'next.searchParams.set("v", "112")' public/learn.html
           ! grep -q '?v=100' public/index.html
           ! grep -q '?v=100' public/sw.js
