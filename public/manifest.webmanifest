@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F7F9FC",
-  "theme_color": "#0B1020",
+  "background_color": "#F4F8FD",
+  "theme_color": "#2563EB",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -22,7 +22,7 @@
       "purpose": "any maskable"
     },
     {
-      "src": "./studymeld-ai-symbol.svg?v=103",
+      "src": "./studymeld-ai-symbol.svg?v=110",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
